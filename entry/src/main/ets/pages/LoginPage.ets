@@ -18,6 +18,7 @@ import { CasLoginService, LoginOutcome, hasPendingSms } from '../service/CasLogi
 import { ProbeCreds, getProbeCreds, clearProbeCreds } from '../probe/CasProbe.ts';
 import { AutoLoginCredentialStore } from '../data/AutoLoginCredentialStore.ts';
 import { CommunityAuthService } from '../service/CommunityAuthService.ts';
+import type { CommunityAuthDecision, CommunityAuthKind } from '../corelogic/CommunityAuthLogic.ts';
 import { info, warn } from '../core/log/BitLog.ts';
 
 @Entry
@@ -142,16 +143,21 @@ struct LoginPage {
   private async autoConnectCommunity(ctx: Context, sid: string, password: string): Promise<string> {
     try {
       const d = await CommunityAuthService.login(ctx, sid, password);
-      if (d.kind === 'ok') {
-        info('LoginPage: community auto-connect ok');
-        return '；BIT101 社区已自动连接';
-      }
-      info('LoginPage: community auto-connect skip, kind=' + d.kind);
-      return '；社区未自动连接（可稍后在话廊登录）';
+      return this.communityNoteOf(d.kind);
     } catch (e) {
       warn('LoginPage community auto-connect fail: ' + JSON.stringify(e));
       return '；社区未自动连接（可稍后在话廊登录）';
     }
+  }
+
+  /** 社区连接结果 → 一句提示（成功/降级都如实说，不把失败说成已连接）。 */
+  private communityNoteOf(kind: CommunityAuthKind): string {
+    if (kind === 'ok') {
+      info('LoginPage: community auto-connect ok');
+      return '；BIT101 社区已自动连接';
+    }
+    info('LoginPage: community auto-connect skip, kind=' + kind);
+    return '；社区未自动连接（可稍后在话廊登录）';
   }
 
   /**
@@ -191,11 +197,15 @@ struct LoginPage {
       if (out.status === 'ok') {
         this.errorTone = 'success';
         this.needSms = false;
-        // 短信路径手头没有明文密码；仅当 opt-in 存过凭据时补连社区（不凭空猜）
+        // F01-06：短信路径手头没有明文密码，走 renew 的摘要轻量优先链；
+        // 不再手工 load() 密钥库明文密码传给社区（摘要命中时根本不碰密钥库）
         let communityNote: string = '';
-        const cred = await AutoLoginCredentialStore.load();
-        if (cred !== null) {
-          communityNote = await this.autoConnectCommunity(ctx, cred.username, cred.password);
+        try {
+          const d: CommunityAuthDecision = await CommunityAuthService.renew(ctx);
+          communityNote = this.communityNoteOf(d.kind);
+        } catch (e) {
+          warn('LoginPage community renew after sms fail: ' + JSON.stringify(e));
+          communityNote = '；社区未自动连接（可稍后在话廊登录）';
         }
         this.statusText = out.message + communityNote;
         this.finishLogin(communityNote);

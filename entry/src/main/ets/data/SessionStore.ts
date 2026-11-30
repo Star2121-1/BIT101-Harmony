@@ -18,6 +18,7 @@ import { CardCookieStore } from './CardCookieStore.ts';
 import { AutoLoginCredentialStore } from './AutoLoginCredentialStore.ts';
 import { RenewThrottleStore } from './RenewThrottleStore.ts';
 import { FakeCookieStore } from './FakeCookieStore.ts';
+import { CommunityDigestStore } from './CommunityDigestStore.ts';
 import { getTaskRepository } from './SeatTaskStore.ts';
 import { CampusCardStore } from './CampusCardStore.ts';
 import { CampusNetTrafficStore } from './CampusNetTrafficStore.ts';
@@ -122,6 +123,8 @@ export class SessionStore {
     await AutoLoginCredentialStore.clear();
     await RenewThrottleStore.clear();
     await FakeCookieStore.clear();  // 社区票据（换账号不能留旧会话）
+    // F01-06：社区摘要是社区凭据等价物，换账号绝不能拿旧摘要换票
+    await CommunityDigestStore.clear();
     await SeatCookieStore.clear();  // 座位独立 cookie（方案 A′，换账号不能留旧座位会话）
     // ⑤ F01-05：座位预约任务（对齐 Android SessionCleanup.kt:42 seatTaskStore.tasks.set("")）。
     //    任务按账号隔离，换账号不能看到旧账号的监控任务；仍走仓库单例，不另开写入者。

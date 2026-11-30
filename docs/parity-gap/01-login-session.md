@@ -287,3 +287,18 @@ v1.0 / 2026-11-24
 | F01-05 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.59；`SeatTaskRepository.clearAll()` 清内存 + `Prefs.remove(STORAGE_KEY)` 清落盘（防「内存清了落盘残留」）；`SessionStore.logoutAll()` 调仓库单例（单一入口，不另开写入者）；仍不清课表缓存/TermStore。`test-p1batch` 静态守卫 + 拆红反证（删 clearAll 调用即红，`evidence/p1batch-20261127/red-logout-clearall.log`）。真机需验：登录后产生任务 → 登出 → 换账号不看到旧任务。 |
 
 *v1.2 F01-05 进度 / 2026-11-27*
+
+### 7.3 F01-06 社区摘要缓存 + 轻量优先链（2026-11-30，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| F01-06 | ⚠️ 代码完成 + 静态绿，**真机待验** | alpha.63；**用户拍板我方方案，Android 无等价实现**——2026-11-30 用户明确只补社区摘要缓存 + 轻量优先链，不做 `webVpnVerify`（服务端代做 CAS 会放大风控）；核对 Android 当前 `DefaultLoginRepo.kt:176-214` 的 `loginBIT101` 实际走 webVpnVerifyInit→webVpnVerify→register，**没有可照搬的 `communityPasswordDigest` 缓存实现**，本项不是 1:1 移植，文档不写「对齐 Android 某行」。 |
+
+实现与红线（可证伪）：
+
+1. **摘要来源**：社区 `/user/login` 的 `password` 字段本来就是 md5 值；为满足「再次自动连接不再从密钥库读明文密码」，缓存值 = 社区登录成功那次用的 `md5(学校密码)`，服务端契约不可改，加盐/二次派生无法回填该字段。**如实标注风险**：该摘要是社区凭据等价物（可 replay `/user/login`，pass-the-hash），落沙箱 Prefs 比 `AssetStoreKit` 弱；缓解为「只在社区登录成功且有票据后才写」「`save` 运行期只收 32 位小写十六进制、明文密码进不来」「登出 `SessionStore.logoutAll()` 立即清、换账号不残留」「日志只记长度」。新增 `data/CommunityDigestStore.ts`（键 `bit101_community_digest_v1` / `..._sid_v1`），`save/load/has/clear`。
+2. **轻量优先链**：`CommunityAuthService.renew()` 先读摘要 → `loginWithDigest()` 直接换票（全程不 `AutoLoginCredentialStore.load()`）；摘要为空或失败才回落原有明文凭据路径；`need_user` 不回落（不绕过验证码）；401 的 `canRefresh` 闸门未改（仍只刷一次）。`LoginPage.doSubmitSms` 改走 `renew()`，不再手取明文密码拼给社区；失败仍只返回一句提示，不阻断校园登录。
+3. **红线守住**：源码全仓静态扫描无任何 `CommunityDigestStore.save(..., password)` 路径；无 `webVpnVerify` / 服务端代做 CAS / 自动打码 / 绕过验证码；社区摘要字段里绝不写学校明文密码（对齐差距文档 R06 语义，虽 Android 当前无此字段）。
+4. **测试**：新增 `tools/test-f01d06.mjs`（57 断言，已登记进 `tools/run-tests.sh`），纯逻辑断言 + 源码静态守卫。QA 独立验证补齐 `renew()` 集成层守卫（方法体切片校验 `gate→return viaDigest→凭据读取` 顺序，删掉 return 即 EXIT=1），连同「明文进摘要 / logoutAll 清摘要 / need_user 回落 / 格式闸门」共 5 组拆红真红绿；**全测 107/107 套件 5123 断言 EXIT=0，assembleHap BUILD SUCCESSFUL、ERROR=0**，日志 `evidence/f01d06-20261130/qa-final-*`。真机待验项：摘要命中后确实不再读密钥库、登出/换账号清摘要、摘要失效回落提示。
+
+*v1.3 F01-06 进度 / 2026-11-30*

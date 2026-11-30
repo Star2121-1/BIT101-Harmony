@@ -1,0 +1,6 @@
+(node:25604) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== F01-06 社区摘要缓存 + 轻量优先链 ===
+
+ALL PASS pass=56 fail=0

@@ -1,5 +1,10 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-11-30 alpha.63（versionCode 62→63）F01-06 社区摘要缓存 + 轻量优先链**：
+> - **用户拍板我方方案，Android 无等价实现**：只补 `communityPasswordDigest` 等价摘要缓存 + 轻量优先链，**明确不碰 `webVpnVerify`**（服务端代做 CAS 放大风控）；Android 当前 `loginBIT101` 实走 webVpnVerify→register，无摘要缓存可照搬，故非 1:1 移植。
+> - 新增 `data/CommunityDigestStore.ts`（`bit101_community_digest_v1`，只存社区成功那次的 md5 摘要 + 学号，运行期格式闸门拒绝明文密码；**Prefs 落盘比密钥库弱的风险已在差距文档 §7.3 如实标注**）；`CommunityAuthService.renew()` 摘要优先换票、失败/为空才回落明文凭据，`need_user` 不回落、401 仍只刷一次；`LoginPage` 短信路径改走 `renew()`；`SessionStore.logoutAll()` 补清摘要。
+> - `tools/test-f01d06.mjs` 登记进全测（57 断言）；静态守卫确认「无明文密码写入社区摘要」「全仓无 webVpnVerify / 代做 CAS」。QA 独立验证发现纯函数层有 need_user 不回落守卫、但 `renew()` 集成层无守卫（删掉 `return viaDigest;` 仍全绿）⇒ 已补方法体切片守卫（校验 gate→return→凭据读取顺序），删除该 return 后拆红 EXIT=1、恢复绿，红线可证伪。共 5 组拆红真红绿。**全测 107/107 套件 5123 断言 EXIT=0；assembleHap BUILD SUCCESSFUL、ERROR=0**；证据 `evidence/f01d06-20261130/`。⚠️ 代码完成 + 静态绿，**真机待验，不判 ✅**。
+
 > **2026-11-30 alpha.62（versionCode 61→62）剩余项批次 C（卡片三件套 / Grid 组件 / NFC 只读基础轮与诊断导出 / 社区分页与 tags）**：
 > - **T01 卡片 F06/F07/F12**：`WidgetPage` 渲染 `actionOf()` 动作栏；F07 因卡片源禁用滚动 API（ArkTS 11706006，Round1 编译出现 9 处），最终用 `shownLines()` + `page.items.slice(from)` 数据裁剪让目标行落在首屏——**不是真滚动**，不冒称；F12 刷新按钮走 `postCardAction action:'message'`，`FormExtension.onFormEvent` 复用 `WidgetRefreshLogic.decide()` 的 30min/50 次配额闸门不绕过，2×2 用等分宽度/小字号/省略号防溢出（鸿蒙无 `onAppWidgetOptionsChanged` 等价回调）。`EntryAbility` 读 `bit101QuickReserve` 经 `sanitizeQuickReserveTaskId`（`[A-Za-z0-9_-]` ≤64，脏值丢弃）写 AppStorage，**只进座位页显示待确认态，绝不代用户预约**。
 > - **T02 组件 F09**：补 `GridProgressRing/GridSheet/GridSkeleton/GridSnackbar/GridTextField/GridTopBanner` 六个 `.ets`；`GridTokens` 补 inverseSurface/inverseOnSurface（3 palette×明暗 6 组），`gridStyle` 补 6 组 resolve 函数；ArkTS 无 TextField 用 TextInput、Sheet 用 PanGesture。
