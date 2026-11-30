@@ -196,3 +196,16 @@ v1.0 / 2026-11-24
 | F10 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.59；`GridChip` 文本挂 `.accessibilityText`（选中态「label，已选中」）、`GridCard` 根挂 `.accessibilityText`（选中/禁用语义），复用既有 `style()/cardStyle()` 状态判定不另起状态。`test-p1batch` 静态守卫。真机需验：TalkBack/Vision 读屏朗读选中态。 |
 
 *v1.3 F08/F10 进度 / 2026-11-27*
+
+### 7.4 F06/F07/F09/F12 卡片三件套与组件补齐（2026-11-30，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| F06 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.62；`WidgetPage` 渲染 `actionOf()` 动作栏；`EntryAbility` 解析卡片 want `bit101QuickReserve`，经 `WidgetDeepLink.sanitizeQuickReserveTaskId`（只认 `[A-Za-z0-9_-]`、≤64 字，脏值丢弃）写 AppStorage，**只打开 App 到座位页显示待确认态，绝不代用户预约**（Android 后台一键预约不照搬）。真机需验：有 quickReserve 任务时卡片出现动作键、点击落座位页且仍需本人确认。 |
+| F07 | ⚠️ 代码完成（**平台能力降级，非真滚动**）+ 静态绿，**真机待集中验** | alpha.62；卡片源 `WidgetPage.ets` 禁用 `Scroll/Scroller/ScrollAlign/ScrollDirection/scrollable/scrollBar`（ArkTS 11706006，Round1 编译出现 9 处），无法照搬 Android 滚动方案；最终用 `shownLines()` + `page.items.slice(from)` 数据裁剪让目标行落在首屏（仅 COURSE 页且 scrollTo 在合法区间生效），分区标题/行 ink 沿用既有实现。`test-widget` 反守卫过滤注释后覆盖全部 6 项禁用 API。真机需验：课程行多时首屏确为当前时段。 |
+| F09 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.62；新增 6 个 `.ets`：`GridProgressRing/GridSheet/GridSkeleton/GridSnackbar/GridTextField/GridTopBanner`；`GridTokens` 补 inverseSurface/inverseOnSurface（3 palette×明暗 6 组），`gridStyle` 补 resolveRingStyle 等 6 组状态函数；`test-gridcomponents`/`test-gridtokens` 覆盖。ArkTS 无 TextField 用 TextInput、Sheet 用 PanGesture。真机需验：各组件状态矩阵视觉。 |
+| F12 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.62；刷新按钮走 `postCardAction action:'message'`，`FormExtension.onFormEvent` 复用 `WidgetRefreshLogic.decide()` 的 30min/50 次配额闸门不绕过；鸿蒙无 `onAppWidgetOptionsChanged` 等价回调，靠 `onUpdateForm` wantParams + 2×2 等分宽度/小字号/省略号防溢出（不引入 Scroll）。拆红验过删配额闸门即红。真机需验：连点刷新不超配额、2×2/4×4 切换页签不溢出。 |
+
+> 本批不判 ✅（G5 集中验收未做）。全测 **106/106 套件 5066 断言**、BUILD SUCCESSFUL，证据 `evidence/batchc-20261130/`（稳态 Round2）。
+
+*v1.4 F06/F07/F09/F12 进度 / 2026-11-30*

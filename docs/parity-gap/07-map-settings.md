@@ -330,3 +330,12 @@ v1.0 / 2026-11-24
 | G07-09 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.59；新增 `data/UpdateSettings.ts` 布尔偏好（默认 true，对齐 Android `AboutPage.kt:380 initial=true`）；`AboutPage.aboutToAppear` 串行——先 `loadVersion()` 拿版本号再 `doCheckUpdate()`（防竞态拿空版本号打 /version），仅开时发只读 GET；关闭后进页不请求，手动「检查更新」按钮始终可用。`test-p1batch` 静态守卫。真机需验：关闭开关后进关于页不请求、打开则请求、切换落盘。 |
 
 *v1.3 G07-09 进度 / 2026-11-27*
+
+### 7.4 G07-14 署名可点击 + G07-17 版本失败提示（2026-11-27，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| G07-14 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.61；`map.html` 的 `#attrib` 从 `pointer-events:none` 的纯文本改为可点链接（指向 `openstreetmap.org/copyright`，目标在新窗口的 `target=_blank` 已去掉以确保被 ArkWeb 主框架导航拦截捕获）；`MapPage` 复用 G07-06 的 `shouldHandOff/isHttpUrl` + `onLoadIntercept` 交系统浏览器，署名文字保留。`test-p1batch3` 静态守卫。真机需验：点署名能拉起浏览器、不破坏地图。 |
+| G07-17 | ✅ 既有实现，核实登记（**无代码改动**） | `AboutPage` 已有失败态文案「检查失败（网络或服务不可用），请稍后重试」+ 成功态明确「服务端公告针对 Android 版，鸿蒙版更新请到应用市场」（不谎报鸿蒙最新）。`test-p1batch3` 静态守卫确认在。 |
+
+*v1.4 G07-14/17 进度 / 2026-11-27*

@@ -15,9 +15,10 @@
  * - WidgetLogic 的 WidgetPage（数据类型）与本 struct 同名 ⇒ import 重命名为 WidgetPageData
  */
 
-import { WidgetPage as WidgetPageData, PageKind, ClassState } from '../corelogic/WidgetLogic.ts';
-import { type WidgetLine } from '../corelogic/WidgetLogic.ts';
+import { WidgetPage as WidgetPageData, PageKind, ClassState, actionOf } from '../corelogic/WidgetLogic.ts';
+import { type WidgetLine, type WidgetAction } from '../corelogic/WidgetLogic.ts';
 import { gridTokens, getPaletteName } from '../core/theme/GridTokens.ts';
+import { courseColors } from '../core/theme/CoursePalette.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { contentIdForKind } from '../corelogic/WidgetDeepLink.ts';
 import { warn } from '../core/log/BitLog.ts';
@@ -27,6 +28,8 @@ interface CardRouterParams {
   bit101Content: string;
   /** F03：条目级定位键（DDL uid / 课程名 / 考试名 / 动态 id），无条目时省略。 */
   bit101Focus?: string;
+  /** F06：座位页的任务 id（卡片点击只带目标，不直接预约）。 */
+  bit101QuickReserve?: string;
 }
 
 /** `postCardAction` 的 router 动作。 */
@@ -35,6 +38,17 @@ interface CardRouterAction {
   bundleName: string;
   abilityName: string;
   params: CardRouterParams;
+}
+
+/** F12：message 动作的参数（显式 interface，ArkTS 不接受对象字面量当类型）。 */
+interface CardMessageParams {
+  refresh: string;
+}
+
+/** `postCardAction` 的 message 动作（F12：卡片上点「↻」请求一次受配额约束的刷新）。 */
+interface CardMessageAction {
+  action: string;
+  params: CardMessageParams;
 }
 
 // ── 卡片主组件 ─────────────────────────────────────────────────────────────
@@ -52,6 +66,13 @@ struct WidgetPage {
    */
   @LocalStorageProp('widgetPalette') widgetPalette: string = 'brand';
   @LocalStorageProp('widgetDark') widgetDark: boolean = false;
+  /**
+   * F12：卡片尺寸。⚠️ 平台差异如实说明：`form_dimension` 由 `onUpdateForm` 的 wantParams
+   * 尽力而为读取，**部分机型/发行版不下发**，此时为空串 ⇒ 走标准（4*4）字号布局。
+   * 2*2（值含 `2x2` / `2*2`）才启用小字号。ArkTS 卡片不支持 Scroll/Scroller，
+   * 所以不做横向滚动兜底，改以「小字号 + 等分宽度 + 单行省略号」保证 2*2 不溢出。
+   */
+  @LocalStorageProp('widgetDimension') widgetDimension: string = '';
   @State private currentTabIndex: number = 0;
   /** F03：最近点中的条目键（行 onClick 先写它再 openApp，深链带上做条目级定位）。 */
   @State private tappedFocus: string = '';
@@ -94,13 +115,25 @@ struct WidgetPage {
     return pages[idx];
   }
 
-  /** 当前页的列表行（空页/越界 ⇒ 空数组）。 */
-  private currentPageItems(): WidgetLine[] {
+  /**
+   * F07：卡片渲染环境不支持 Scroller/Scroll（编译门 11706006），
+   * 改用**数据裁剪**实现「首屏定位当前时段」：课程页从逻辑层算好的
+   * `page.scrollTo` 下标起切片，让当前时段排首行；其余页原样。
+   * 逻辑层 WidgetLogic.scrollTo 字段与语义不变，卡片只消费它。
+   */
+  private shownLines(): WidgetLine[] {
     const page: WidgetPageData | null = this.currentPage();
     if (page === null) {
       return [];
     }
-    return page.items;
+    if (page.kind !== PageKind.COURSE) {
+      return page.items;
+    }
+    const from: number = page.scrollTo;
+    if (from <= 0 || from >= page.items.length) {
+      return page.items;
+    }
+    return page.items.slice(from);
   }
 
   /** 当前页空态文案（页自带 emptyText 优先，否则「暂无数据」）。 */
@@ -130,6 +163,83 @@ struct WidgetPage {
     return '';
   }
 
+  /** 当前页底部动作（登录/一键预约/立即预约）；逻辑层 actionOf 是唯一判据，UI 不再另判。 */
+  private action(): WidgetAction | null {
+    const p: WidgetPageData | null = this.currentPage();
+    return p === null ? null : actionOf(p);
+  }
+
+  /** 动作按钮文案（无动作返回空串，UI 判长度）。 */
+  private actionLabel(): string {
+    const a: WidgetAction | null = this.action();
+    return a === null ? '' : a.label;
+  }
+
+  /** F06：只有 actionOf 给出 quickReserveTaskId 时才带 want 参数；没有源绝不伪造 taskId。 */
+  private openAppWithAction(): void {
+    this.tappedFocus = '';
+    const a: WidgetAction | null = this.action();
+    if (a === null) {
+      return;
+    }
+    const page: WidgetPageData | null = this.currentPage();
+    const kind: string = page === null ? 'COURSE' : page.kind;
+    const params: CardRouterParams = { bit101Content: contentIdForKind(kind) };
+    if (this.tappedFocus.length > 0) {
+      params.bit101Focus = this.tappedFocus;
+    }
+    if (a.quickReserveTaskId !== null && a.quickReserveTaskId.length > 0) {
+      // 与 corelogic/WidgetDeepLink.KEY_CARD_RESERVE 同键（显式字段名避免动态下标）
+      params.bit101QuickReserve = a.quickReserveTaskId;
+    }
+    const action: CardRouterAction = {
+      action: 'router',
+      bundleName: 'cn.bit101.next',
+      abilityName: 'EntryAbility',
+      params: params
+    };
+    try {
+      postCardAction(this, action);
+    } catch (e) {
+      warn('widget action fail: ' + JSON.stringify(e));
+    }
+  }
+
+  /** F07：header 行（「未完成 · 3」/调休说明）只做说明，不渲染成可点条目。 */
+  private isHeader(line: WidgetLine): boolean {
+    return line.header;
+  }
+
+  /** F07：课程行的 ink 只从 CoursePalette 取，非课程行走 onSurface。 */
+  private lineInk(line: WidgetLine): string {
+    if (line.colorIndex < 0) {
+      return this.tk().onSurface;
+    }
+    return courseColors(line.colorIndex, this.widgetDark).ink;
+  }
+
+  /** F12：2*2 小卡片才缩小页签字号；平台不给 form_dimension 时按标准档。 */
+  private isSmallWidget(): boolean {
+    const d: string = this.widgetDimension.trim().toLowerCase();
+    return d.indexOf('2x2') >= 0 || d.indexOf('2*2') >= 0;
+  }
+
+  /** F12：小卡片页签字号 8，其余 10（页签等分宽度，避免被挤出卡片）。 */
+  private tabFontSize(): number {
+    return this.isSmallWidget() ? 8 : 10;
+  }
+
+  /** F12：用户点标题栏「↻」→ message 动作；配额闸门在 FormExtension 内，不走这里。 */
+  private requestRefresh(): void {
+    const params: CardMessageParams = { refresh: '1' };
+    const action: CardMessageAction = { action: 'message', params: params };
+    try {
+      postCardAction(this, action);
+    } catch (e) {
+      warn('widget refresh message fail: ' + JSON.stringify(e));
+    }
+  }
+
   /** 一行的背景色（按高亮态；普通方法才能写分支语句，@Builder 里只放 UI 语法）。 */
   private lineBg(line: WidgetLine): string {
     if (line.highlight === ClassState.ONGOING) {
@@ -154,6 +264,14 @@ struct WidgetPage {
           .fontSize(11)
           .fontColor(this.tk().onPrimary)
           .opacity(0.8)
+        // F12：手动刷新入口。只发 message 通知扩展进程；30min/50 次闸门在 FormExtension。
+        Text('↻')
+          .fontSize(14)
+          .fontColor(this.tk().onPrimary)
+          .padding({ left: 6, right: 2 })
+          .onClick(() => {
+            this.requestRefresh();
+          })
       }
       .width('100%')
       .height(36)
@@ -165,14 +283,16 @@ struct WidgetPage {
       if (this.shownPages().length > 0) {
         Column() {
           // Tab 切换栏（keyGenerator 单参：kind 每类一页，唯一）
+          // F12：ArkTS 卡片不支持 Scroll/Scroller（编译门 11706006），2*2 改为
+          //     「小字号 + 小内边距 + 等分宽度 + 单行省略号」防溢出；form_dimension 拿不到走标准档。
           Row() {
             ForEach(this.shownPages(), (page: WidgetPageData, index: number) => {
               Text(page.title)
-                .fontSize(10)
+                .fontSize(this.tabFontSize())
                 .fontColor(index === this.currentTabIndex
                   ? this.tk().primary : this.tk().onSurfaceVariant)
                 .fontWeight(index === this.currentTabIndex ? FontWeight.Bold : FontWeight.Normal)
-                .padding({ left: 2, right: 2, top: 4, bottom: 4 })
+                .padding({ left: 1, right: 1, top: 4, bottom: 4 })
                 // ⚠️ 每个页签等分宽度：2×2 卡片只有 ~160vp 宽，五个两字页签按内容宽度排
                 //    会溢出（2026-10-31 真机：座位被切掉一半、自习整块跑到卡片外点不到）。
                 .layoutWeight(1)
@@ -194,6 +314,21 @@ struct WidgetPage {
 
           // 当前页内容
           this.currentPageView()
+
+          // F06：actionOf 给出的动作键（登录/一键预约/立即预约）。只带目标进 App，
+          // 真正的预约必须用户在座位页再点一次「确认」。
+          if (this.actionLabel().length > 0) {
+            Button(this.actionLabel())
+              .width('100%')
+              .height(28)
+              .fontSize(11)
+              .margin({ top: 6 })
+              .backgroundColor(this.tk().primary)
+              .fontColor(this.tk().onPrimary)
+              .onClick(() => {
+                this.openAppWithAction();
+              })
+          }
         }
         .width('100%')
         .layoutWeight(1)
@@ -237,9 +372,10 @@ struct WidgetPage {
     } else {
       Column() {
         // 列表内容
-        if (this.currentPageItems().length > 0) {
+        if (this.shownLines().length > 0) {
+          // ArkTS 卡片只支持基础 List，不能带 scroller；F07 用 shownLines() 裁剪首屏
           List({ space: 4 }) {
-            ForEach(this.currentPageItems(), (line: WidgetLine) => {
+            ForEach(this.shownLines(), (line: WidgetLine) => {
               ListItem() {
                 this.widgetLine(line)
               }
@@ -300,7 +436,11 @@ struct WidgetPage {
           }
           Text(line.main)
             .fontSize(12)
-            .fontColor(line.muted ? this.tk().textPlaceholder : this.tk().onSurface)
+            // F07：header 行加粗 + onSurfaceVariant 且不可点；课程行只从 CoursePalette 取 ink。
+            .fontColor(this.isHeader(line)
+              ? this.tk().onSurfaceVariant
+              : (line.muted ? this.tk().textPlaceholder : this.lineInk(line)))
+            .fontWeight(this.isHeader(line) ? FontWeight.Bold : FontWeight.Normal)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
@@ -328,7 +468,7 @@ struct WidgetPage {
     // M8-6：点条目直接落到对应的 App 页签（不是只把 App 拉起来）
     // F03：带 focusKey 做条目级定位（header 行/空行不点，避免落到无关的条目）
     .onClick(() => {
-      if (line.header || line.focusKey === null || line.focusKey.length === 0) {
+      if (this.isHeader(line) || line.focusKey === null || line.focusKey.length === 0) {
         return;
       }
       this.tappedFocus = line.focusKey;

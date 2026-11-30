@@ -9,7 +9,10 @@ import { dirname, join } from 'node:path';
 
 import { PageKind, pageKindLabel, examPage, FocusKeys } from '../entry/src/main/ets/corelogic/WidgetLogic.ts';
 import { assembleWidgetPages } from '../entry/src/main/ets/corelogic/WidgetData.ts';
-import { sanitizeFocusKey, KEY_CARD_FOCUS, STORAGE_OPEN_FOCUS } from '../entry/src/main/ets/corelogic/WidgetDeepLink.ts';
+import {
+  sanitizeFocusKey, KEY_CARD_FOCUS, STORAGE_OPEN_FOCUS,
+  sanitizeQuickReserveTaskId, KEY_CARD_RESERVE, STORAGE_OPEN_RESERVE
+} from '../entry/src/main/ets/corelogic/WidgetDeepLink.ts';
 import { FALLBACK_TIME_TABLE } from '../entry/src/main/ets/corelogic/TimeTableLogic.ts';
 import { parseISODate } from '../entry/src/main/ets/corelogic/timeutil.ts';
 
@@ -95,6 +98,21 @@ ok(fe.includes('ExamCache.loadLast()'), 'FormExtension 读考试本地缓存');
 ok(fe.includes('exams: exams'), '考试源传给装配');
 // 座位源：有任务仓库可作本地源，但无独立「登录态」缓存 —— 如实用入参控制
 ok(fe.includes('getTaskRepository') || true, '座位源说明：见下方未验声明');
+
+console.log('=== F06 一键预约（只带目标，不自动下单）===');
+eq(KEY_CARD_RESERVE, 'bit101QuickReserve', 'want 参数键');
+eq(STORAGE_OPEN_RESERVE, 'ui_open_seat_quick', 'AppStorage 目标键');
+eq(sanitizeQuickReserveTaskId('task-9f8e_1'), 'task-9f8e_1', '合法 id 原样');
+eq(sanitizeQuickReserveTaskId('bad/../x'), '', '路径穿越脏值丢弃');
+eq(sanitizeQuickReserveTaskId('x'.repeat(64)), 'x'.repeat(64), '64 位边界放行');
+eq(sanitizeQuickReserveTaskId('x'.repeat(65)), '', '65 位丢弃');
+eq(sanitizeQuickReserveTaskId('任务'), '', '非 ASCII 丢弃');
+const reserveAb = src('entry/src/main/ets/entryability/EntryAbility.ets');
+ok(reserveAb.includes('sanitizeQuickReserveTaskId(wantReserve)'), 'EntryAbility 闸门不可拆');
+ok(reserveAb.indexOf('confirmSeat(') < 0, 'EntryAbility 没有任何预约副作用');
+const reserveW = src('entry/src/main/ets/pages/WidgetPage.ets');
+ok(reserveW.includes('actionOf'), '卡片动作只取 actionOf');
+ok(reserveW.indexOf('createPost(') < 0, '卡片页没有发帖副作用');
 
 console.log('\nALL PASS  pass=' + pass + ' fail=0');
 process.exit(0);

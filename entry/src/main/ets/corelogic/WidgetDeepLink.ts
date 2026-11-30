@@ -84,3 +84,26 @@ export function sanitizeFocusKey(raw: string): string {
 
 /** `AppStorage` 里传递深链目标的键（EntryAbility 写、Index 读并清空）。 */
 export const STORAGE_OPEN_CONTENT: string = 'ui_open_content';
+
+/**
+ * F06：卡片「一键预约」的 want 参数键。
+ * ⚠️ 卡片点击**不等于**下单：只把本地任务 id 带进 App，目标页必须再让用户本人确认。
+ */
+export const KEY_CARD_RESERVE: string = 'bit101QuickReserve';
+/** `AppStorage` 里传递一键预约目标任务的键（EntryAbility 写、SeatPage @Watch 读）。 */
+export const STORAGE_OPEN_RESERVE: string = 'ui_open_seat_quick';
+
+/**
+ * 校验卡片带来的座位任务 id：只允许 `[A-Za-z0-9_-]`，1~64 位。
+ * 卡片 payload 来自 JSON，脏值不能变成导航/预约指令；非法一律返回空串。
+ */
+export function sanitizeQuickReserveTaskId(raw: string): string {
+  const s: string = raw.trim();
+  if (s.length === 0 || s.length > 64) {
+    return '';
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(s)) {
+    return '';
+  }
+  return s;
+}

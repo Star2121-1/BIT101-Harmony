@@ -1,0 +1,8 @@
+=== S06 深浅档（对齐 Android CourseColorLogic）===
+=== G07-14 ODbL 署名可点击（静态守卫）===
+=== G07-17 版本失败提示（既有实现登记）===
+=== G06-P2-7 搜索契约（保留本地兜底，文档登记）===
+
+ALL PASS  pass=64 fail=0
+(node:18188) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

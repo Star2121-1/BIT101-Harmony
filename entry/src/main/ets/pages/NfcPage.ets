@@ -5,7 +5,8 @@
  * 明确不做写卡、HCE、支付、闸机。
  */
 
-import { router } from '@kit.ArkUI';
+import { router, promptAction } from '@kit.ArkUI';
+import { pasteboard } from '@kit.BasicServicesKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
@@ -25,6 +26,7 @@ import {
 import {
   loadCard, saveCard, forgetCard, loadStudentInput, saveStudentInput
 } from '../data/SavedCardStore.ts';
+import { dumpText, hasDumpData, type DumpInput } from '../corelogic/NfcDump.ts';
 import { info, warn } from '../core/log/BitLog.ts';
 
 @Entry
@@ -49,6 +51,11 @@ struct NfcPage {
   @State probeLines: ProbeLine[] = [];
   @State identity: CardIdentity | null = null;
   @State probeError: string = '';
+  /** F05-04：独立「基础轮」只读探测（不并入 quickScan 自动路径）。 */
+  @State firstRoundMode: boolean = false;
+  @State firstRoundBusy: boolean = false;
+  @State firstRoundLines: ProbeLine[] = [];
+  @State firstRoundError: string = '';
   /** 同一张卡贴着会连续触发 readerMode，按 UID 去重，不重复跑几十条 APDU。 */
   private lastProbedUid: string = '';
   // 认证门研究（#168）
@@ -62,6 +69,8 @@ struct NfcPage {
   @State deepBusy: boolean = false;
   @State deepLines: DumpLine[] = [];
   @State deepError: string = '';
+  /** F05-06：默认只列有数据的流水；展开后条数 == deepLines.length。 */
+  @State showAllProbe: boolean = false;
   // Mifare Classic 全扇区只读 dump（#153）
   @State classicMode: boolean = false;
   @State classicBusy: boolean = false;
@@ -120,6 +129,8 @@ struct NfcPage {
     this.probeLines = [];
     this.identity = null;
     this.probeError = '';
+    this.firstRoundLines = [];
+    this.firstRoundError = '';
     this.authLines = [];
     this.authReport = null;
     this.authError = '';
@@ -147,6 +158,8 @@ struct NfcPage {
       this.lastProbedUid = r.uid;
       if (this.classicMode) {
         this.runClassic(tagInfo);
+      } else if (this.firstRoundMode) {
+        this.runFirstRound(tagInfo);
       } else if (this.deepMode) {
         this.runDeep(tagInfo);
       } else if (this.authMode) {
@@ -205,6 +218,27 @@ struct NfcPage {
       warn('NFC page probe fail: ' + JSON.stringify(e));
     }).finally(() => {
       this.probing = false;
+    });
+  }
+
+  /** F05-04：独立基础轮（不并入 quickScan），每一步仍过 NfcService 的只读闸门。 */
+  private runFirstRound(tagInfo: import('@kit.ConnectivityKit').tag.TagInfo): void {
+    this.firstRoundBusy = true;
+    this.firstRoundError = '';
+    this.firstRoundLines = [];
+    const sid: string | null = this.studentIdInput.trim().length > 0
+      ? this.studentIdInput.trim() : null;
+    NfcService.probeFirstRound(tagInfo, sid, (lines: ProbeLine[]) => {
+      this.firstRoundLines = lines;
+    }).then((result) => {
+      this.firstRoundLines = result.lines;
+      this.firstRoundError = result.error;
+      info('NFC firstRound done lines=' + result.lines.length);
+    }).catch((e: Error) => {
+      this.firstRoundError = '基础轮失败：' + e.message;
+      warn('NFC firstRound fail: ' + JSON.stringify(e));
+    }).finally(() => {
+      this.firstRoundBusy = false;
     });
   }
 
@@ -316,6 +350,51 @@ struct NfcPage {
     }
   }
 
+  /** F05-06：导出文本只拼已读到的状态；不在此处触发任何读卡/写卡动作。 */
+  private dumpInput(): DumpInput {
+    const input: DumpInput = {
+      uid: this.uid,
+      techs: this.techs,
+      apdu: this.apdu,
+      classic: this.classic,
+      ndef: this.ndef,
+      error: this.error,
+      identity: this.identity,
+      probeLines: this.probeLines,
+      firstRoundLines: this.firstRoundLines,
+      deepLines: this.deepLines,
+      classicLines: this.classicLines,
+      authReport: this.authReport
+    };
+    return input;
+  }
+
+  /** 当前展示的深度流水：默认过滤全零/空数据，展开后全部。 */
+  private shownDeepLines(): DumpLine[] {
+    if (this.showAllProbe) {
+      return this.deepLines;
+    }
+    const out: DumpLine[] = [];
+    for (let i = 0; i < this.deepLines.length; i++) {
+      if (hasDumpData(this.deepLines[i])) {
+        out.push(this.deepLines[i]);
+      }
+    }
+    return out;
+  }
+
+  /** 用户点「复制诊断文本」才写剪贴板（参考 DiagnosticsPage.copyAll）。 */
+  private async copyDump(): Promise<void> {
+    try {
+      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, dumpText(this.dumpInput()));
+      await pasteboard.getSystemPasteboard().setData(data);
+      promptAction.showToast({ message: 'NFC 诊断文本已复制' });
+    } catch (e) {
+      warn('NFC dump copy fail: ' + JSON.stringify(e));
+      promptAction.showToast({ message: '复制失败（剪贴板不可用）' });
+    }
+  }
+
   aboutToDisappear(): void {
     NfcService.stop();
     info('NFC page disappear, reader stopped');
@@ -392,32 +471,55 @@ struct NfcPage {
               Row() {
                 Button('快速读名片')
                   .fontSize(11).layoutWeight(1).height(36)
-                  .backgroundColor(!this.authMode && !this.deepMode && !this.classicMode
+                  .backgroundColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
                     ? this.tk().primary : this.tk().surface2)
-                  .fontColor(!this.authMode && !this.deepMode && !this.classicMode
+                  .fontColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
                     ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => { this.authMode = false; this.deepMode = false; this.classicMode = false; })
+                  .onClick(() => {
+                    this.authMode = false; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
+                  })
                 Button('研究 6982')
                   .fontSize(11).layoutWeight(1).height(36).margin({ left: 4 })
                   .backgroundColor(this.authMode ? this.tk().primary : this.tk().surface2)
                   .fontColor(this.authMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => { this.authMode = true; this.deepMode = false; this.classicMode = false; })
+                  .onClick(() => {
+                    this.authMode = true; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
+                  })
               }.width('100%')
               Row() {
                 Button('深度 dump')
                   .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
                   .backgroundColor(this.deepMode ? this.tk().primary : this.tk().surface2)
                   .fontColor(this.deepMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => { this.deepMode = true; this.authMode = false; this.classicMode = false; })
+                  .onClick(() => {
+                    this.deepMode = true; this.authMode = false; this.classicMode = false; this.firstRoundMode = false;
+                  })
                 Button('Classic dump')
                   .fontSize(11).layoutWeight(1).height(36).margin({ top: 6, left: 4 })
                   .backgroundColor(this.classicMode ? this.tk().primary : this.tk().surface2)
                   .fontColor(this.classicMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => { this.classicMode = true; this.authMode = false; this.deepMode = false; })
+                  .onClick(() => {
+                    this.classicMode = true; this.authMode = false; this.deepMode = false; this.firstRoundMode = false;
+                  })
+              }.width('100%')
+              Row() {
+                // F05-04：独立基础轮按钮，绝不并入 quickScan 自动路径
+                Button('基础轮（PSE/SFI）')
+                  .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
+                  .backgroundColor(this.firstRoundMode ? this.tk().primary : this.tk().surface2)
+                  .fontColor(this.firstRoundMode ? this.tk().onPrimary : this.tk().onSurface)
+                  .onClick(() => {
+                    this.firstRoundMode = true; this.authMode = false; this.deepMode = false; this.classicMode = false;
+                  })
               }.width('100%')
             }.width('100%').margin({ top: 12 })
             if (this.authMode) {
               Text('只读探测：看 0004 的 6982 是质询-应答门还是权限位门。不认证、不破密钥、不猜门后内容。')
+                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                .width('100%').padding({ top: 8 })
+            }
+            if (this.firstRoundMode) {
+              Text('基础轮只读探测：MF → PSE 1PAY.SYS.DDF01（预期 9000）→ SFI 1 记录 1~3 → PPSE（预期 6A82）。拿不到如实显示状态字，不递归下钻。')
                 .fontSize(11).fontColor(this.tk().onSurfaceVariant)
                 .width('100%').padding({ top: 8 })
             }
@@ -545,6 +647,33 @@ struct NfcPage {
                 .width('100%').padding({ top: 8 })
             }
 
+            if (this.firstRoundMode &&
+              (this.firstRoundBusy || this.firstRoundLines.length > 0 || this.firstRoundError.length > 0)) {
+              Text('基础轮只读探测（' + this.firstRoundLines.length + ' 步）')
+                .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
+                .width('100%').padding({ top: 20 })
+              if (this.firstRoundBusy) {
+                Text('正在跑 MF / PSE / SFI 1 记录 / PPSE，请保持贴卡…')
+                  .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                  .width('100%').padding({ top: 6 })
+              }
+              if (this.firstRoundError.length > 0) {
+                Text('⚠️ ' + this.firstRoundError)
+                  .fontSize(11).fontColor(this.tk().error)
+                  .width('100%').padding({ top: 6 })
+              }
+              ForEach(this.firstRoundLines, (l: ProbeLine, idx: number) => {
+                Column() {
+                  Text(l.label + ' → ' + l.sw + (l.swText !== null ? '（' + l.swText + '）' : ''))
+                    .fontSize(10).fontColor(this.tk().onSurface)
+                  Text('APDU ' + l.apdu + (l.data.length > 0 ? '  DATA ' + l.data : ''))
+                    .fontSize(9).fontColor(this.tk().onSurfaceVariant).padding({ top: 2 })
+                }
+                .width('100%').padding(6)
+                .backgroundColor(this.tk().surface).borderRadius(6).margin({ top: 4 })
+              }, (l: ProbeLine, idx: number) => 'first-' + idx + '-' + l.sw)
+            }
+
             if (this.authMode && (this.authBusy || this.authLines.length > 0 || this.authError.length > 0)) {
               Text('认证门研究（6982）')
                 .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
@@ -581,9 +710,21 @@ struct NfcPage {
             }
 
             if (this.deepMode && (this.deepBusy || this.deepLines.length > 0 || this.deepError.length > 0)) {
-              Text('深度只读 dump（' + this.deepLines.length + ' 条）')
+              Text('深度只读 dump（显示 ' + this.shownDeepLines().length + '/' + this.deepLines.length + ' 条）')
                 .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
                 .width('100%').padding({ top: 20 })
+              Row() {
+                Text(this.showAllProbe ? '展开全部' : '仅看有数据')
+                  .fontSize(11).fontColor(this.tk().primary)
+                  .onClick(() => {
+                    this.showAllProbe = !this.showAllProbe;
+                  })
+                Blank()
+                Text('复制诊断文本').fontSize(11).fontColor(this.tk().primary)
+                  .onClick(() => {
+                    this.copyDump();
+                  })
+              }.width('100%').padding({ top: 6 })
               if (this.deepBusy) {
                 Text('正在逐段读卡内文件，请保持贴卡…（已收 ' + this.deepLines.length + ' 条）')
                   .fontSize(12).fontColor(this.tk().onSurfaceVariant)
@@ -594,7 +735,7 @@ struct NfcPage {
                   .fontSize(11).fontColor(this.tk().error)
                   .width('100%').padding({ top: 6 })
               }
-              ForEach(this.deepLines, (l: DumpLine, idx: number) => {
+              ForEach(this.shownDeepLines(), (l: DumpLine, idx: number) => {
                 Column() {
                   Text(l.context + ' · ' + l.target + ' · ' + l.op + ' → ' + l.sw +
                     (l.swText !== null ? '（' + l.swText + '）' : ''))

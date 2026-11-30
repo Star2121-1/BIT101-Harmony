@@ -21,7 +21,8 @@ import { CommunityService, COMMUNITY_MODES, CommunityListResult, ReportType } fr
 import { CommunityAuthService } from '../service/CommunityAuthService.ts';
 import { CommunityWriteService } from '../service/CommunityWriteService.ts';
 import { FakeCookieStore } from '../data/FakeCookieStore.ts';
-import { posterSubtitle, type CommunityPost } from '../corelogic/CommunityLogic.ts';
+import { posterSubtitle, nextCommunityPage, type CommunityPost } from '../corelogic/CommunityLogic.ts';
+import { normalizeTags } from '../corelogic/CommunityWriteLogic.ts';
 import { info, warn } from '../core/log/BitLog.ts';
 
 @Entry
@@ -35,6 +36,10 @@ export struct CommunityPage {
   @State query: string = '';
   @State posts: CommunityPost[] = [];
   @State loading: boolean = false;
+  /** G06-P2-6：分页从 0 起；hasMore 由「上一页非空」尽力推断（服务端无总数）。 */
+  @State page: number = 0;
+  @State hasMore: boolean = true;
+  @State loadingMore: boolean = false;
   @State stateKind: string = 'idle'; // idle | ok | needLogin | failed
   @State msg: string = '';
   @State loggedIn: boolean = false;
@@ -50,6 +55,9 @@ export struct CommunityPage {
   @State composeText: string = '';
   @State composeAnonymous: boolean = false;
   @State composePublic: boolean = true;
+  /** G06-P2-8：标签只是本地编辑态，发布时才随 createPost 一起提交。 */
+  @State composeTagInput: string = '';
+  @State composeTags: string[] = [];
   @State composeBusy: boolean = false;
   @State actionMsg: string = '';
   @State showCommentFor: number = 0;      // 0 = 无；>0 = 对应该帖子 id
@@ -104,12 +112,20 @@ export struct CommunityPage {
     this.loading = true;
     this.stateKind = 'idle';
     this.msg = '';
+    // 切 tab / 搜索 / 发帖成功后都走 load()：重置分页并清空旧列表，避免混入上一查询
+    this.page = 0;
+    this.hasMore = true;
+    this.loadingMore = false;
+    this.posts = [];
     try {
       const ctx: Context = getContext(this) as Context;
       const mode: string = COMMUNITY_MODES[this.modeIndex];
-      const res: CommunityListResult = await CommunityService.list(ctx, mode, 0, this.query);
+      const res: CommunityListResult = await CommunityService.list(ctx, mode, this.page, this.query);
       this.stateKind = res.kind;
       this.posts = res.posts;
+      if (res.kind === 'ok') {
+        this.hasMore = res.posts.length > 0;
+      }
       this.msg = res.message;
       this.loggedIn = await FakeCookieStore.has();
       info('community page state=' + res.kind + ' n=' + res.posts.length);
@@ -119,6 +135,49 @@ export struct CommunityPage {
       this.msg = '社区取数异常';
     }
     this.loading = false;
+  }
+
+  /**
+   * G06-P2-6：触底加载下一页。加载中门闩由 nextCommunityPage 统一判定；
+   * **只有成功后才 page++**，连续触底不会重复拉同一页。
+   */
+  private async loadMore(): Promise<void> {
+    const next: number | null = nextCommunityPage({
+      page: this.page, loading: this.loadingMore, hasMore: this.hasMore
+    });
+    if (next === null || this.loading) {
+      return;
+    }
+    this.loadingMore = true;
+    try {
+      const ctx: Context = getContext(this) as Context;
+      const mode: string = COMMUNITY_MODES[this.modeIndex];
+      const res: CommunityListResult = await CommunityService.list(ctx, mode, next, this.query);
+      if (res.kind !== 'ok') {
+        this.stateKind = res.kind;
+        this.msg = res.message;
+        this.hasMore = false;
+        return;
+      }
+      this.posts = this.posts.concat(res.posts);
+      this.page = next;
+      this.hasMore = res.posts.length > 0;
+    } catch (e) {
+      warn('community loadMore fail: ' + JSON.stringify(e));
+      this.msg = '社区翻页失败';
+      this.hasMore = false;
+    } finally {
+      this.loadingMore = false;
+    }
+  }
+
+  /** G06-P2-8：标签只在本地编辑；这里不碰任何写服务。 */
+  private addComposeTag(): void {
+    const next: string[] = this.composeTags.slice();
+    next.push(this.composeTagInput);
+    this.composeTags = normalizeTags(next);
+    this.composeTagInput = '';
+    this.actionMsg = '';
   }
 
   /** 用户本人输密码登录；密码只在这个调用栈里，成功后立刻清 UI 状态。 */
@@ -201,7 +260,7 @@ export struct CommunityPage {
     this.actionMsg = '';
     const ctx: Context = getContext(this) as Context;
     const out = await CommunityWriteService.createPost(ctx, this.composeTitle, this.composeText,
-      this.composeAnonymous, this.composePublic, []);
+      this.composeAnonymous, this.composePublic, normalizeTags(this.composeTags));
     this.composeBusy = false;
     this.actionMsg = out.result.message;
     if (out.result.kind === 'needLogin') {
@@ -211,6 +270,8 @@ export struct CommunityPage {
     if (out.result.kind === 'ok') {
       this.composeTitle = '';
       this.composeText = '';
+      this.composeTags = [];
+      this.composeTagInput = '';
       this.showCompose = false;
       await this.load();
     }
@@ -319,6 +380,36 @@ export struct CommunityPage {
             .onChange((v: string) => {
               this.composeText = v;
             })
+          Text('标签（可选，最多 5 个；去空/去重/限长 24）')
+            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          Row() {
+            TextInput({ placeholder: '输入标签', text: this.composeTagInput })
+              .height(36).layoutWeight(1).accessibilityText('帖子标签输入框')
+              .onChange((v: string) => {
+                this.composeTagInput = v;
+              })
+            Button('添加').fontSize(12).margin({ left: 8 })
+              .onClick(() => {
+                this.addComposeTag();
+              })
+          }.width('100%')
+          Row() {
+            ForEach(this.composeTags, (tag: string, idx: number) => {
+              Row() {
+                Text(tag).fontSize(11).fontColor(this.tk().primary)
+                Text(' ×').fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                  .onClick(() => {
+                    const next: string[] = this.composeTags.slice();
+                    next.splice(idx, 1);
+                    this.composeTags = next;
+                  })
+              }
+              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+              .margin({ right: 6 })
+              .borderRadius(10)
+              .backgroundColor(this.tk().surfaceElevated)
+            }, (tag: string, idx: number) => tag + '_' + idx)
+          }.width('100%')
           Row() {
             Text('匿名').fontSize(12).onClick(() => {
               this.composeAnonymous = !this.composeAnonymous;
@@ -450,8 +541,19 @@ export struct CommunityPage {
             }
           }, (p: CommunityPost) => p.id.toString())
         }.layoutWeight(1)
+        // G06-P2-6：触底翻页；门闩与页号推进都在 loadMore 里
+        .onReachEnd(() => {
+          this.loadMore();
+        })
         // 原版 PostersTabPage.kt L113-119：每帖后 0.5dp 分隔线 onSurface@0.08
         .divider({ strokeWidth: 0.5, color: withAlpha(this.tk().onSurface, 0.08) })
+      }
+      if (this.loadingMore) {
+        Text('正在加载下一页…').fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .width('100%').textAlign(TextAlign.Center).padding(6)
+      } else if (!this.hasMore && this.posts.length > 0) {
+        Text('没有更多帖子了').fontSize(11).fontColor(this.tk().textPlaceholder)
+          .width('100%').textAlign(TextAlign.Center).padding(6)
       }
 
       // 评论弹层（仅 loggedIn + 用户点「评」后出现；发送按钮才触发写请求）

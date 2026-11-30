@@ -19,7 +19,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { bundleManager } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { BUNDLE_NAME, ENTRY_ABILITY } from '../corelogic/NotifyDeepLink.ts';
-import { quickScan } from '../corelogic/CardProbeLogic.ts';
+import { quickScan, firstRoundSteps } from '../corelogic/CardProbeLogic.ts';
 import { runQuickProbe } from '../corelogic/CardProbeRunner.ts';
 import type { ProbeLine } from '../corelogic/CardProbeRunner.ts';
 import { runDeepScan } from '../corelogic/DeepScanLogic.ts';
@@ -221,6 +221,54 @@ export class NfcService {
       }
     }
     return { uid: uid, lines: lines, error: err };
+  }
+
+  /**
+   * F05-04：独立「基础轮」只读探测（MF → PSE → SFI1 记录 1~3 → PPSE）。
+   * ⚠️ 不并入 quickScan 自动路径：用户必须本人切到「基础轮」再开始读卡。
+   * PSE 预期 9000、PPSE 预期 6A82；拿不到就如实显示，不伪造成功。
+   */
+  static async probeFirstRound(tagInfo: tag.TagInfo, studentId: string | null,
+    onProgress?: (lines: ProbeLine[]) => void): Promise<NfcProbeResult> {
+    const uid: string = NfcService.uidHex(tagInfo.uid);
+    if (!hasTech(tagInfo.technology, tag.ISO_DEP)) {
+      return { uid: uid, lines: [], error: '这张卡不支持 APDU（非 CPU 卡）' };
+    }
+    let iso: tag.IsoDepTag;
+    try {
+      iso = tag.getIsoDep(tagInfo);
+      iso.connect();
+    } catch (e) {
+      warn('NfcService firstRound connect fail: ' + JSON.stringify(e));
+      return { uid: uid, lines: [], error: '连接卡片失败：' + (e as Error).message };
+    }
+    const transmit = async (apdu: number[]): Promise<number[]> => await iso.transmit(apdu);
+    const collected: ProbeLine[] = [];
+    let err: string = '';
+    try {
+      await runQuickProbe(firstRoundSteps(), {
+        studentId: studentId,
+        decodeGbk: gbkDecoder,
+        transmit: transmit,
+        onLine: (line: ProbeLine) => {
+          collected.push(line);
+          if (onProgress !== undefined) {
+            onProgress(collected.slice());
+          }
+        }
+      });
+      info('NfcService firstRound done uid=' + uid + ' steps=' + collected.length);
+    } catch (e) {
+      err = '基础轮中断：' + (e as Error).message;
+      warn('NfcService firstRound fail: ' + JSON.stringify(e));
+    } finally {
+      try {
+        iso.resetConnection();
+      } catch (e) {
+        warn('NfcService firstRound resetConnection fail: ' + JSON.stringify(e));
+      }
+    }
+    return { uid: uid, lines: collected, error: err };
   }
 
   /**

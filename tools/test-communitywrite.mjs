@@ -7,10 +7,15 @@ function ok(cond, label) {
   assert.ok(cond, label);
   pass++;
 }
+function eq(actual, expected, label) {
+  assert.deepEqual(actual, expected, label);
+  pass++;
+}
 
 const SRC = new URL('../entry/src/main/ets/corelogic/CommunityWriteLogic.ts', import.meta.url);
 const { communityObj, validateComment, validateReport, validatePost, likeBody, commentBody,
-  reportBody, postBody, parseLikeResponse, parsePostResponse, classifyWriteStatus } = await import(SRC.href);
+  reportBody, postBody, parseLikeResponse, parsePostResponse, classifyWriteStatus,
+  normalizeTags, MAX_TAG_LENGTH, MAX_TAG_COUNT } = await import(SRC.href);
 
 // ── obj 字符串构造（对齐 Android "poster$id"/"comment$id"）──
 ok(communityObj('poster', 123) === 'poster123', '帖子 obj = poster+id');
@@ -111,6 +116,26 @@ ok(classifyWriteStatus(401, '点赞').message.indexOf('重新登录') >= 0, 'nee
         hook + ' 里不自动触发写操作');
     }
   }
+}
+
+// ── G06-P2-8：发帖标签规范化 ──
+{
+  eq(normalizeTags(['  算法  ', '', '  ', 'ACM', '算法']), ['算法', 'ACM'], '去空 + 去重 + 保序');
+  eq(normalizeTags(['x'.repeat(MAX_TAG_LENGTH), 'x'.repeat(MAX_TAG_LENGTH + 1)]),
+    ['x'.repeat(MAX_TAG_LENGTH)], '超长标签丢弃');
+  eq(normalizeTags(['a', 'b', 'c', 'd', 'e', 'f']).length, MAX_TAG_COUNT, '最多 5 个标签');
+  eq(normalizeTags([]), [], '空数组原样空');
+  const body = JSON.parse(postBody('t', 'x', false, true, normalizeTags(['  tag  ', 'tag'])));
+  ok(JSON.stringify(body.tags) === JSON.stringify(['tag']), '发帖 body 只带规范化后的标签');
+  ok(body.claimId === 0, 'claimId 恒 0（不认领他人内容）');
+  const page = readFileSync(new URL('../entry/src/main/ets/pages/CommunityPage.ets', import.meta.url), 'utf8');
+  ok(page.indexOf('normalizeTags(this.composeTags)') >= 0, '发布时传本地标签（不再固定 []）');
+  ok(page.indexOf('createPost(ctx, this.composeTitle, this.composeText,\n      this.composeAnonymous, this.composePublic, [])') < 0,
+    '发帖不再固定传空标签');
+  const methodAt = page.indexOf('private async doCompose()');
+  const composeBody = methodAt >= 0 ? page.slice(methodAt, page.indexOf('private async doComment()', methodAt)) : '';
+  ok(composeBody.indexOf('createPost') >= 0 && composeBody.indexOf('normalizeTags') >= 0,
+    'createPost 只在用户点击的 doCompose 里且带规范化 tags');
 }
 
 console.log(`ALL PASS pass=${pass} fail=0`);

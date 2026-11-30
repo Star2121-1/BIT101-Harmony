@@ -18,6 +18,7 @@
  */
 
 import { webview } from '@kit.ArkWeb';
+import { common } from '@kit.AbilityKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
@@ -30,6 +31,7 @@ import {
 import { loadMapScale, saveMapScale } from '../data/MapSettingsStore.ts';
 import { consumeMapTarget } from '../corelogic/MapTarget.ts';
 import type { MapTarget } from '../corelogic/MapTarget.ts';
+import { shouldHandOff, isHttpUrl } from '../corelogic/WebNavPolicy.ts';
 
 /** 倍率口径单一来源 corelogic/MapScaleLogic.ts（G07-05），这里只做本地别名。 */
 const SCALE_MIN: number = MAP_SCALE_MIN;
@@ -61,6 +63,22 @@ export struct MapPage {
   /** 读回上次缩放倍率（G07-05：切 Tab / 杀进程重启都保持）。 */
   private async loadScale(): Promise<void> {
     this.mapScale = await loadMapScale();
+  }
+
+  /**
+   * G07-14：ODbL 署名链接（openstreetmap.org/copyright）交系统浏览器。
+   * 复用 G07-06 的 WebNavPolicy 判据（非内部域一律交出），不在 WebView 内打开。
+   */
+  private handOffExternal(url: string): boolean {
+    if (!isHttpUrl(url) || !shouldHandOff(url)) {
+      return false;
+    }
+    const ctx = getContext(this) as common.UIAbilityContext;
+    ctx.startAbility({ action: 'ohos.want.action.viewData', uri: url })
+      .catch((e: Error) => {
+        warn('MapPage handoff fail: ' + JSON.stringify(e));
+      });
+    return true;
   }
 
   /**
@@ -126,6 +144,9 @@ export struct MapPage {
         .domStorageAccess(true)
         .javaScriptAccess(true)
         .zoomAccess(false)
+        .onLoadIntercept((event: OnLoadInterceptEvent) => {
+          return this.handOffExternal(event.data.getRequestUrl());
+        })
         .onPageEnd(() => this.onPageEnd())
 
       // ── 左上 FAB 列（对齐 Android：设置 + 4 校区，50vp / 间距 10vp）──

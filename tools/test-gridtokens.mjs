@@ -55,6 +55,8 @@ const EXPECTED_LIGHT = {
   // 面色族 + 文字档 + 按压档（warm 亮色）
   surface2: '#F4EFE8', surface3: '#EAE3DA', disabledBg: '#E3DBD1', skeleton: '#E7E0D7',
   textPlaceholder: '#726759', textDisabled: '#8A7F72', pressed: '#73401E', pressedHeld: '#6A3A1B',
+  // F09：Snackbar 反色卡（WarmColor.kt）
+  inverseSurface: '#2E2822', inverseOnSurface: '#F7F1EA',
 };
 
 const EXPECTED_DARK = {
@@ -73,6 +75,7 @@ const EXPECTED_DARK = {
   // 面色族 + 文字档 + 按压档（warm 暗色）
   surface2: '#272219', surface3: '#332C24', disabledBg: '#2A251F', skeleton: '#231F1A',
   textPlaceholder: '#A79A8C', textDisabled: '#857B72', pressed: '#D6A98A', pressedHeld: '#E6C3A8',
+  inverseSurface: '#E8DFD4', inverseOnSurface: '#1E1A16',
 };
 
 // ── Classic 档逐值转录（Android palette/ClassicColor.kt，展示名「暖棕配色」）──
@@ -84,6 +87,7 @@ const EXPECTED_CLASSIC_LIGHT = {
   background: '#FFF8F5', onBackground: '#221A15', outline: '#85746B', outlineVariant: '#D7C2B8',
   surface2: '#F4DED3', surface3: '#D7C2B8', disabledBg: '#CDB7A7', skeleton: '#E5D0C5',
   textPlaceholder: '#61524A', textDisabled: '#74645C', pressed: '#74411E', pressedHeld: '#6B3B1B',
+  inverseSurface: '#382E29', inverseOnSurface: '#FFEDE5',
 };
 
 const EXPECTED_CLASSIC_DARK = {
@@ -94,6 +98,7 @@ const EXPECTED_CLASSIC_DARK = {
   background: '#1A120D', onBackground: '#F0DFD7', outline: '#9F8D84', outlineVariant: '#52443C',
   surface2: '#52443C', surface3: '#5F5049', disabledBg: '#3D332D', skeleton: '#2A211B',
   textPlaceholder: '#C1ADA4', textDisabled: '#A7958C', pressed: '#E6AC82', pressedHeld: '#F6C6A0',
+  inverseSurface: '#F0DFD7', inverseOnSurface: '#382E29',
 };
 
 // ── Brand 档逐值转录（Android palette/BrandColor.kt，展示名「BIT101经典配色」）──
@@ -106,6 +111,7 @@ const EXPECTED_BRAND_LIGHT = {
   background: '#F7F9FC', onBackground: '#191C21', outline: '#757D8B', outlineVariant: '#C6CEDA',
   surface2: '#E4E9F1', surface3: '#C6CEDA', disabledBg: '#D3DAE6', skeleton: '#DCE3EE',
   textPlaceholder: '#5A626E', textDisabled: '#737B88', pressed: '#173F7E', pressedHeld: '#123466',
+  inverseSurface: '#2C3138', inverseOnSurface: '#F0F3F8',
 };
 
 const EXPECTED_BRAND_DARK = {
@@ -116,6 +122,7 @@ const EXPECTED_BRAND_DARK = {
   background: '#101418', onBackground: '#E2E6EC', outline: '#8B93A0', outlineVariant: '#39414C',
   surface2: '#262D37', surface3: '#39414C', disabledBg: '#1F252D', skeleton: '#1A2027',
   textPlaceholder: '#A6AEBA', textDisabled: '#818995', pressed: '#C2D8F9', pressedHeld: '#D6E5FC',
+  inverseSurface: '#E2E6EC', inverseOnSurface: '#161B21',
 };
 
 const EXPECTED_NUM = {
@@ -234,6 +241,26 @@ eq(gridTokens(false).primary, brandL.primary, '不传 palette 默认 = brand 档
 
 console.log('\n=== 访问器契约 ===');
 eq(allGridTokens().length, 6, 'allGridTokens 返回 3 palette × 明暗两档');
+
+console.log('\n=== F09 inverse* 三 palette × 明暗六组（逐值对齐 Android palette/*.kt）===');
+const INVERSE_EXPECTED = [
+  ['warm', false, '#2E2822', '#F7F1EA'],
+  ['warm', true, '#E8DFD4', '#1E1A16'],
+  ['classic', false, '#382E29', '#FFEDE5'],
+  ['classic', true, '#F0DFD7', '#382E29'],
+  ['brand', false, '#2C3138', '#F0F3F8'],
+  ['brand', true, '#E2E6EC', '#161B21'],
+];
+for (const [name, dark, surface, onSurface] of INVERSE_EXPECTED) {
+  const t = gridTokens(dark, name);
+  eq(t.inverseSurface, surface, name + '.' + (dark ? 'dark' : 'light') + '.inverseSurface');
+  eq(t.inverseOnSurface, onSurface, name + '.' + (dark ? 'dark' : 'light') + '.inverseOnSurface');
+  rate(contrastRatio(t.inverseOnSurface, t.inverseSurface), 4.5,
+    name + '.' + (dark ? 'dark' : 'light') + ' Snackbar 前景对比度');
+  // 亮深卡 / 暗浅卡：方向必须相反，防止有人把反色写成同色系
+  eq(dark ? t.inverseSurface > t.inverseOnSurface : t.inverseSurface < t.inverseOnSurface,
+    true, name + '.' + (dark ? 'dark' : 'light') + ' 反色方向');
+}
 
 console.log('\n' + (failed === 0 ? 'ALL PASS' : 'FAILED') + '  pass=' + passed + ' fail=' + failed);
 process.exit(failed === 0 ? 0 : 1);

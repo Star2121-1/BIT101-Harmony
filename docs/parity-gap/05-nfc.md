@@ -325,3 +325,15 @@ v1.0 / 2026-11-24
 > ⚠️ **红线不变**：F05-07/11 均为纯展示/判定逻辑，不涉及写卡、HCE、破密钥、支付。NFC 其余项（F05-03/04/05/06/08/09/10）按风险另批评估。
 
 *v1.2 F05-07/11 进度 / 2026-11-27*
+
+### 7.3 F05-03 / F05-04 / F05-06 只读基础轮与诊断导出（2026-11-30，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| F05-03 | ⚠️ 代码完成 + 静态绿，**贴卡真机待验** | alpha.62；`CardProbeLogic.tlvTextOf` 递归摊平构造型 TLV（不漏嵌套 SFI）；`DeepScanLogic` 遇 tag `4F` 取 AID（5~16 字节、去重、最多 3 个）追加一次 `SELECT by DF name`，仍经 `isReadOnly` 闸门、INS=A4/CLA 0~3，不递归下钻。`test-cardprobe`/`test-deepscan` 覆盖并拆红。 |
+| F05-04 | ⚠️ 代码完成 + 静态绿，**贴卡真机待验** | alpha.62；`CardProbeLogic.firstRoundSteps` 补基础轮（SELECT MF / PSE `1PAY.SYS.DDF01` / READ RECORD SFI=1 记录 1~3 / PPSE 对照）为**独立可选按钮**，不并入 quickScan 以免拖慢；`readRecordBySfi` 用 P2=(SFI<<3)|4、INS=B2。`test-cardprobe`/`test-nfcwire` 静态守卫确认无 `0x82`/写 INS。 |
+| F05-06 | ⚠️ 代码完成 + 静态绿，**贴卡真机待验** | alpha.62；新增 `corelogic/NfcDump.ts`（`dumpText/hasDumpData`）导出纯文本：日期一律「疑似」、`studentIdHit` 说明与 `guessedStudentId` 分行，不把推论写成确定结论；`NfcPage` 接 pasteboard 复制按钮 + `showAllProbe=false` 默认只列有数据行、展开后全量。`test-nfcdump` 覆盖。 |
+
+> ⚠️ **红线不变**：本批全程只读——无 `0x82`、无写 NDEF、不试第二密钥、不猜 6982 门后，不做 HCE/支付/破密钥。真机需贴卡验：PSE=9000 / PPSE=6A82 拿不到时如实显示、AID 追加只读 SELECT 不超 3 条、复制文本含 UID/tech/流水且推断均标「疑似」。
+
+*v1.3 F05-03/04/06 进度 / 2026-11-30*

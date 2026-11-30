@@ -156,6 +156,40 @@ export function readRecordCurrentEf(record: number, length: number = 0): number[
   return [0x00, 0xB2, record, 0x04, le];
 }
 
+/**
+ * READ RECORD（按 SFI 寻址）：00 B2 record (SFI<<3|4) length。
+ * ⚠️ P2=(sfi<<3)|4，与 READ BINARY 的 P1=0x80|SFI 是两套编码，别混（真卡踩过坑）。
+ * 仍是只读白名单 INS=B2，调用方发出前还要过 isReadOnly。
+ */
+export function readRecordBySfi(sfi: number, record: number, length: number = 0): number[] {
+  if (sfi < 1 || sfi > 30 || record < 1 || record > 254 || length < 0 || length > 256) {
+    return [];
+  }
+  const le: number = length === 256 ? 0 : length;
+  return [0x00, 0xB2, record, ((sfi << 3) | 4) & 0xff, le];
+}
+
+/**
+ * 只读「基础轮」步骤（F05-04）：MF → PSE → SFI=1 的记录 1~3 → PPSE(对照)。
+ * PSE 真卡预期 9000、PPSE 预期 6A82；拿不到就由 runner 如实显示状态字，
+ * 不把「没读到」包装成成功，也不递归进目录（那是深度扫描的职责）。
+ */
+export function firstRoundSteps(): ProbeStep[] {
+  const steps: ProbeStep[] = [
+    { label: 'SELECT 主文件 3F00（基础轮起点）', apdu: selectMasterFile() },
+    { label: 'SELECT PSE 1PAY.SYS.DDF01（真卡预期 9000）', apdu: selectPse() },
+  ];
+  for (let record = 1; record <= 3; record++) {
+    steps.push({
+      label: 'READ RECORD SFI 1 · 记录 ' + record,
+      apdu: readRecordBySfi(1, record),
+      sfi: 1
+    });
+  }
+  steps.push({ label: 'SELECT PPSE 2PAY.SYS.DDF01（对照，预期 6A82）', apdu: selectPpse() });
+  return steps;
+}
+
 /** SELECT by FID：00 A4 02 00 02 <fid高> <fid低>。 */
 export function selectByFileId(fid: number): number[] {
   if (fid < 0 || fid > 0xFFFF) {
@@ -426,4 +460,27 @@ export function aidsOf(tlvs: Tlv[]): number[][] {
     }
   }
   return out;
+}
+
+/**
+ * TLV 流水 → 给人看的诊断文本（F05-03）。
+ * 构造型递归由 parseTlvs 完成：喂 `6F...A5 03 88 01 01` 能摊出 `88=01`，
+ * 不会因为只解析最外层而漏掉 SFI。单字节值写成 `TAG=XX`，多字节写长度。
+ * @param maxEntries 最多列几条（默认 16），防脏数据把诊断页刷爆。
+ */
+export function tlvTextOf(bytes: number[], maxEntries: number = 16): string {
+  if (maxEntries <= 0) {
+    return '';
+  }
+  const tlvs: Tlv[] = parseTlvs(bytes);
+  const out: string[] = [];
+  for (let i = 0; i < tlvs.length && out.length < maxEntries; i++) {
+    const t: Tlv = tlvs[i];
+    if (t.value.length === 1) {
+      out.push(t.tag + '=' + hexByte(t.value[0]));
+    } else {
+      out.push(t.tag + '(len=' + t.value.length + ')');
+    }
+  }
+  return out.join(' ');
 }

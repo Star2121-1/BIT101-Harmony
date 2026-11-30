@@ -157,6 +157,13 @@ export interface GridTokens {
   tertiaryContainer: string;
   /** 第三色容器上的文字。warm 亮=#8A5A00。 */
   onTertiaryContainer: string;
+  /**
+   * F09：反色面（Snackbar 底）。
+   * 亮色是深卡、暗色是浅卡 —— 100% 不透明，半透明会让 Action 掉到 AA 以下。
+   */
+  inverseSurface: string;
+  /** F09：反色面上的文字/图标（Snackbar 前景）。 */
+  inverseOnSurface: string;
 
   // ── 面色族 + 文字档 + 按压档（随 palette，对应 `PaletteScheme`）──
   /** 次级面（Chip 未选底、提示条底）。 */
@@ -241,6 +248,8 @@ export interface PaletteScheme {
   onTertiary: string;
   tertiaryContainer: string;
   onTertiaryContainer: string;
+  inverseSurface: string;
+  inverseOnSurface: string;
   surface: string;
   onSurface: string;
   onSurfaceVariant: string;
@@ -337,6 +346,8 @@ const PALETTE_CLASSIC: PaletteTokens = {
     onTertiary: '#FFFFFF',
     tertiaryContainer: '#E8E5AC',
     onTertiaryContainer: '#49491E',
+    inverseSurface: '#382E29',
+    inverseOnSurface: '#FFEDE5',
     surface: '#FFF8F5',
     onSurface: '#221A15',
     onSurfaceVariant: '#52443C',
@@ -367,6 +378,8 @@ const PALETTE_CLASSIC: PaletteTokens = {
     onTertiary: '#323209',
     tertiaryContainer: '#49491E',
     onTertiaryContainer: '#E8E5AC',
+    inverseSurface: '#F0DFD7',
+    inverseOnSurface: '#382E29',
     surface: '#1A120D',
     onSurface: '#F0DFD7',
     onSurfaceVariant: '#D7C2B8',
@@ -404,6 +417,8 @@ const PALETTE_WARM: PaletteTokens = {
     onTertiary: '#FFFFFF',
     tertiaryContainer: '#FBEBCC',
     onTertiaryContainer: '#8A5A00',
+    inverseSurface: '#2E2822',
+    inverseOnSurface: '#F7F1EA',
     surface: '#FFFFFF',
     onSurface: '#1E1A16',
     onSurfaceVariant: '#5F564E',
@@ -434,6 +449,8 @@ const PALETTE_WARM: PaletteTokens = {
     onTertiary: '#3D2A00',
     tertiaryContainer: '#3A2E12',
     onTertiaryContainer: '#F2BE55',
+    inverseSurface: '#E8DFD4',
+    inverseOnSurface: '#1E1A16',
     surface: '#1E1A16',
     onSurface: '#F3EDE6',
     onSurfaceVariant: '#C4B8AA',
@@ -472,6 +489,8 @@ const PALETTE_BRAND: PaletteTokens = {
     onTertiary: '#FFFFFF',
     tertiaryContainer: '#F5E7C6',
     onTertiaryContainer: '#4A3800',
+    inverseSurface: '#2C3138',
+    inverseOnSurface: '#F0F3F8',
     surface: '#FFFFFF',
     onSurface: '#191C21',
     onSurfaceVariant: '#454C58',
@@ -502,6 +521,8 @@ const PALETTE_BRAND: PaletteTokens = {
     onTertiary: '#3D2E00',
     tertiaryContainer: '#4F3D14',
     onTertiaryContainer: '#E3BC63',
+    inverseSurface: '#E2E6EC',
+    inverseOnSurface: '#161B21',
     surface: '#161B21',
     onSurface: '#E2E6EC',
     onSurfaceVariant: '#BEC5D0',
@@ -604,6 +625,8 @@ export function gridTokens(isDark: boolean, paletteName: PaletteName = DEFAULT_P
     onTertiary: ps.onTertiary,
     tertiaryContainer: ps.tertiaryContainer,
     onTertiaryContainer: ps.onTertiaryContainer,
+    inverseSurface: ps.inverseSurface,
+    inverseOnSurface: ps.inverseOnSurface,
     surface: ps.surface,
     surfaceElevated: mixHex(ps.primary, ps.surface, 0.0824),
     onSurface: ps.onSurface,

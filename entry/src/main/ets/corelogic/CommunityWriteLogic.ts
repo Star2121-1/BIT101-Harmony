@@ -11,6 +11,29 @@
  * 真正的写请求必须由用户在 UI 主动点击后，经 CommunityWriteService 发出。
  */
 
+/** 单个标签最长字符数（防超长脏 tag 进发帖请求）。 */
+export const MAX_TAG_LENGTH = 24;
+/** 一篇帖子最多标签数（与 Android 发帖面板保持一致量级）。 */
+export const MAX_TAG_COUNT = 5;
+
+/**
+ * 标签规范化：去空白、丢空串、按原顺序去重、限单条长度与总个数。
+ * 纯本地编辑态，绝不触发任何网络写操作。
+ */
+export function normalizeTags(raw: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < raw.length && out.length < MAX_TAG_COUNT; i++) {
+    const t: string = raw[i].trim();
+    if (t.length === 0 || t.length > MAX_TAG_LENGTH) {
+      continue;
+    }
+    if (out.indexOf(t) < 0) {
+      out.push(t);
+    }
+  }
+  return out;
+}
+
 /** 对象类型——poster / comment 两种可点赞、可评论、可举报的对象。 */
 export type CommunityObjectKind = 'poster' | 'comment';
 

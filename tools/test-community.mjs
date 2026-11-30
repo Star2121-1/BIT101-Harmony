@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  parsePosters, posterSubtitle, searchPosts, parseReportTypes
+  parsePosters, posterSubtitle, searchPosts, parseReportTypes, nextCommunityPage
 } from '../entry/src/main/ets/corelogic/CommunityLogic.ts';
 
 let pass = 0;
@@ -102,6 +102,27 @@ console.log('\n=== 举报类型解析 ===');
   eq(parseReportTypes('[]').length, 0, '空数组 → 空');
   eq(parseReportTypes('not json').length, 0, '非 JSON → 空（不猜 typeId）');
   eq(parseReportTypes('{}').length, 0, '非数组 → 空');
+}
+
+console.log('\n=== G06-P2-6 分页门闩 ===');
+{
+  eq(nextCommunityPage({ page: 0, loading: false, hasMore: true }), 1, '首页触底取第 1 页');
+  eq(nextCommunityPage({ page: 3, loading: false, hasMore: true }), 4, '后续页 +1');
+  eq(nextCommunityPage({ page: 3, loading: true, hasMore: true }), null, '加载中不重复取');
+  eq(nextCommunityPage({ page: 3, loading: false, hasMore: false }), null, '无更多不取');
+  eq(nextCommunityPage({ page: -2, loading: false, hasMore: true }), 0, '脏页号归零');
+  eq(nextCommunityPage({ page: 2.7, loading: false, hasMore: true }), 3, '小数页号截断后 +1');
+
+  const page = code('../entry/src/main/ets/pages/CommunityPage.ets');
+  ok(has(page, '.onReachEnd(') && !has(page, 'onReachEnded'),
+    '列表触底挂 loadMore（ArkUI 正确 API 名，不是 onReachEnded）');
+  ok(has(page, 'nextCommunityPage({'), '下一页由纯函数判定');
+  ok(has(page, 'CommunityService.list(ctx, mode, this.page, this.query)'), 'load 用当前页（重置后为 0）');
+  ok(has(page, 'this.posts = this.posts.concat(res.posts)'), '追加而不是替换');
+  ok(has(page, 'this.page = next'), '成功后才推进页号');
+  ok(!has(page, 'this.page++'), '没有先自增再请求（防重复同页）');
+  ok(has(page, 'this.posts = []'), '切 tab/搜索重置时清空列表');
+  ok(has(page, '@State loadingMore: boolean = false'), '加载中门闩状态存在');
 }
 
 console.log('\nALL PASS pass=' + pass + ' fail=0');

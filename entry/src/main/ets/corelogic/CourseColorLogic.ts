@@ -42,3 +42,20 @@ export function fnv1a32(input: string): number {
 export function of(name: string): number {
   return fnv1a32(name) % PALETTE_SIZE;
 }
+
+/**
+ * S06：深浅档数（对齐 Android CourseColorLogic.SHADE_STEPS = 9）。
+ * 原版靠 Math.random() 给同色块做层次，GRID 重构删掉后一片蓝完全一样；
+ * 这里用哈希**高位**（低 8 位已被 of() 的 %12 用掉）取档，同一门课永远同档，可跨端重算。
+ */
+export const SHADE_STEPS = 9;
+
+/** 课名 → 深淡档（0..8，0 最深/最实；对齐 Android `(fnv1a32 ushr 8) % SHADE_STEPS`）。 */
+export function shadeOf(name: string): number {
+  return (fnv1a32(name) >>> 8) % SHADE_STEPS;
+}
+
+/** 课名 → 块底透明度（1.0 最实 .. 0.64 最淡；对齐 Android `1f - shade*0.045f`）。 */
+export function fillAlphaOf(name: string): number {
+  return 1 - shadeOf(name) * 0.045;
+}

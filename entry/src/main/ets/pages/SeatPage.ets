@@ -45,7 +45,7 @@ import {
 } from '../corelogic/SeatSmsChallengeLogic.ts';
 import { SmsChallengeDialog } from '../components/SmsChallengeDialog.ets';
 import { getTaskRepository } from '../data/SeatTaskStore.ts';
-import { createTask, isTerminalStatus, TaskMode } from '../model/SeatTask.ts';
+import { createTask, isTerminalStatus, TaskMode, TaskStatus } from '../model/SeatTask.ts';
 import type { ReservationTask } from '../model/SeatTask.ts';
 import {
   seatRules, RULES_DISCLAIMER, quotaSubtitle, updatedAgoText,
@@ -63,6 +63,9 @@ import {
   FormMode, modeLabel, dateLabel, tomorrowOf, primaryButtonLabel, pickedSeatTitle,
   pickedSeatHint, pickButtonLabel, dateOptions, validateForm, validateMapEntry,
 } from '../corelogic/SeatFormLogic.ts';
+import {
+  STORAGE_OPEN_RESERVE, sanitizeQuickReserveTaskId
+} from '../corelogic/WidgetDeepLink.ts';
 
 @Entry
 @Component
@@ -84,6 +87,13 @@ export struct SeatPage {
   @StorageLink(STORAGE_SEAT_RESERVE_DONE) @Watch('onSeatReserveDone') seatReserveDone: number = 0;
   /** 阶段3：座位图预约成功提示（含签到时限文案），列表 tab 顶部直出。 */
   @StorageLink(STORAGE_SEAT_RESERVE_MSG) seatReserveMsg: string = '';
+  /**
+   * F06：桌面卡片带进来的**待确认任务 id**。@Watch 只把它落到本地确认态，
+   * 绝不自动预约；要真下单必须由用户本人再点确认条上的按钮。
+   */
+  @StorageProp(STORAGE_OPEN_RESERVE) @Watch('onCardQuickReserve') cardQuickReserve: string = '';
+  @State quickReserveTarget: string | null = null;
+  @State quickReserveMsg: string = '';
 
   /**
    * S-02：自动重登触发学校短信二验时，在座位页就地弹码框（对齐 Android 顶层 SmsCodeDialog）。
@@ -357,6 +367,60 @@ export struct SeatPage {
     if (this.seatReserveDone <= 0) return;
     this.seatTab = 'list';
     void this.refreshAll();
+  }
+
+  /**
+   * F06：卡片深链到达。⚠️ 这里只进入**待确认态**：没有发请求、没有预约。
+   * 再校验一次是纵深防御（EntryAbility 已校验一次，任务 id 决定要不要下单）。
+   */
+  private onCardQuickReserve(): void {
+    const raw: string = this.cardQuickReserve;
+    if (raw.length === 0) {
+      this.quickReserveTarget = null;
+      this.quickReserveMsg = '';
+      return;
+    }
+    const safe: string = sanitizeQuickReserveTaskId(raw);
+    if (safe.length === 0) {
+      this.quickReserveTarget = null;
+      this.quickReserveMsg = '卡片带来的预约目标格式不对，已忽略';
+      warn('card quick reserve target rejected');
+      return;
+    }
+    this.quickReserveTarget = safe;
+    this.quickReserveMsg = '从卡片带来的预约目标（任务 ' + safe + '），请本人确认';
+    this.seatTab = 'book';
+    info('card quick reserve target pending, len=' + safe.length);
+  }
+
+  /** 用户放弃卡片带来的预约目标（本地状态 + AppStorage 清干净）。 */
+  private clearQuickReserve(): void {
+    this.quickReserveTarget = null;
+    this.quickReserveMsg = '';
+    AppStorage.setOrCreate<string>(STORAGE_OPEN_RESERVE, '');
+  }
+
+  /**
+   * F06：用户本人点「确认」后的唯一真实预约入口。
+   * 找不到本地任务 / 任务没有 FOUND 态的空位信息 ⇒ 如实提示，绝不伪造座位或 taskId。
+   */
+  private async confirmQuickReserve(): Promise<void> {
+    const id: string | null = this.quickReserveTarget;
+    if (id === null || this.reserveBusy) {
+      return;
+    }
+    const task = getTaskRepository().getTask(id);
+    if (task === null || task.status !== TaskStatus.FOUND || task.foundSeatId.length === 0) {
+      this.quickReserveMsg = '本机没有这个任务可确认的空位信息，请在座位页重新选座';
+      return;
+    }
+    // 复用既有二次确认链路；仍是同一个用户点击调用栈，没有后台自动下单。
+    this.reserveTarget = task.foundSeatId;
+    this.reserveSeatNo = task.foundSeatNo;
+    this.segParams.segment = task.segment;
+    this.queryDay = task.reserveDate;
+    this.clearQuickReserve();
+    await this.confirmReserve();
   }
 
   /** 阶段3：从新建预约表单跳独立座位图页（三种用途共用一页，mode 决定标题/底栏/可点语义）。 */
@@ -861,6 +925,10 @@ export struct SeatPage {
           Column() {
             // 预约 tab = 新建预约表单（对齐 Android NewTaskScreen，阶段2）
             this.newTaskForm()
+            // F06：卡片带来的预约目标 —— 只展示确认条，绝不自动预约（铁律 0.6）
+            if (this.quickReserveTarget !== null || this.quickReserveMsg.length > 0) {
+              this.quickReserveBar()
+            }
             // ── 取消确认条 ──（我的预约取消走二次确认，铁律 0.6）
             if (this.cancelTarget !== null || this.cancelResult.length > 0) {
               this.cancelBlock()
@@ -941,6 +1009,37 @@ export struct SeatPage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
+  }
+
+  /**
+   * F06：卡片一键预约的确认条。卡片点击只写 AppStorage → @Watch 进这里，
+   * 真预约只在用户点「确认预约」后走 confirmQuickReserve → confirmReserve。
+   */
+  @Builder
+  quickReserveBar() {
+    Column() {
+      Text(this.quickReserveMsg)
+        .fontSize(12).fontColor(this.tk().stateAttention).width('100%')
+      if (this.quickReserveTarget !== null) {
+        Row() {
+          Button('放弃').fontSize(12).height(32)
+            .backgroundColor(this.tk().surface2).fontColor(this.tk().onSurface)
+            .onClick(() => {
+              this.clearQuickReserve();
+            })
+          Button(this.reserveBusy ? '确认中…' : '确认预约').fontSize(12).height(32)
+            .margin({ left: 8 }).layoutWeight(1)
+            .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
+            .enabled(!this.reserveBusy)
+            .onClick(() => {
+              this.confirmQuickReserve();
+            })
+        }
+        .width('100%').margin({ top: 8 })
+      }
+    }
+    .width('100%').padding(12).margin({ bottom: 8 })
+    .backgroundColor(this.tk().secondaryContainer).borderRadius(8)
   }
 
   /** 底部固定预约栏（对齐 Android ReserveBottomBar，铁律 0.6）：

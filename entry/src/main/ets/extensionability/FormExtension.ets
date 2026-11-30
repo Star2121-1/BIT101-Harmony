@@ -86,6 +86,7 @@ export default class FormExtension extends FormExtensionAbility {
    */
   onAddForm(want: Want): formBindingData.FormBindingData {
     const formId: string = String(want.parameters?.['ohos.extra.param.key.form_id'] ?? '');
+    const dimension: string = this.dimensionOf(want.parameters);
     hilog.info(DOMAIN, this.TAG, 'onAddForm: %{public}s', formId);
     // ⚠️⚠️ 卡片跑在**独立进程**，主进程 EntryAbility 里的 `Prefs.init` 根本不会执行到
     //   这里。不补这一句，下面所有 Prefs/CourseCache/DdlStore 读取都会抛
@@ -97,7 +98,8 @@ export default class FormExtension extends FormExtensionAbility {
       // 预览实例（画廊里的那张）：没有真 formId，推不进去也不该占配额
       hilog.info(DOMAIN, this.TAG, 'onAddForm preview (no formId), skip quota');
       return formBindingData.createFormBindingData({
-        widgetPayload: '', widgetPalette: DEFAULT_PALETTE, widgetDark: false
+        widgetPayload: '', widgetPalette: DEFAULT_PALETTE, widgetDark: false,
+        widgetDimension: dimension
       });
     }
     // 新卡片这一次必须给数据（force：不卡 30 分钟间隔），同时记一次计数并约下次刷新
@@ -108,12 +110,26 @@ export default class FormExtension extends FormExtensionAbility {
       hilog.error(DOMAIN, this.TAG, 'onAddForm quota/push fail: %{public}s', JSON.stringify(e));
     });
     return formBindingData.createFormBindingData({
-      widgetPayload: '', widgetPalette: DEFAULT_PALETTE, widgetDark: false
+      widgetPayload: '', widgetPalette: DEFAULT_PALETTE, widgetDark: false,
+      widgetDimension: dimension
     });
   }
 
-  /** 装配 payload 并推送（onAddForm / onUpdateForm 共用）。@return 是否推送成功 */
-  private async assembleAndPush(formId: string): Promise<boolean> {
+  /**
+   * F12：尽力读取卡片尺寸。⚠️ `form_dimension` 不是所有机型/API 都会透传，
+   * 拿不到就留空串（卡片页按标准档布局），绝不猜 2*2。
+   */
+  private dimensionOf(wantParams?: Record<string, Object>): string {
+    if (wantParams === undefined) {
+      return '';
+    }
+    const raw: string = String(wantParams['form_dimension'] ?? '');
+    const clean: string = raw.trim();
+    return clean.length > 32 ? clean.substring(0, 32) : clean;
+  }
+
+  /** 装配 payload 并推送（onAddForm / onUpdateForm / onFormEvent 共用）。@return 是否推送成功 */
+  private async assembleAndPush(formId: string, dimension: string = ''): Promise<boolean> {
     try {
       const theme: WidgetTheme = await this.readTheme();
       const payload = await this.assemblePayload();
@@ -121,7 +137,7 @@ export default class FormExtension extends FormExtensionAbility {
         hilog.warn(DOMAIN, this.TAG, 'assembleAndPush: payload empty, formId=%{public}s', formId);
         return false;
       }
-      await this.setFormBindingData(formId, payload, theme);
+      await this.setFormBindingData(formId, payload, theme, dimension);
       hilog.info(DOMAIN, this.TAG, 'assembleAndPush success: %{public}s, len=%{public}d',
         formId, payload.length);
       await this.markDelivered(formId);
@@ -185,6 +201,27 @@ export default class FormExtension extends FormExtensionAbility {
     const gate: RefreshDecision = await this.consumeQuota(firstSeen);
     if (!gate.allowed) {
       hilog.info(DOMAIN, this.TAG, 'onUpdateForm skipped: %{public}s', gate.reason);
+      await this.scheduleNext(formId, gate.nextAt);
+      return;
+    }
+    await this.assembleAndPush(formId, this.dimensionOf(wantParams));
+    await this.scheduleNext(formId, gate.nextAt);
+  }
+
+  /**
+   * F12：卡片上点「↻」发来的 message 事件。
+   * ⚠️ 用户点击**不能**绕过刷新配额：这里同样走 consumeQuota(false) → decide()
+   *   （30 分钟最小间隔 + 每天 50 次），被拦下就顺手推后下次刷新时间。
+   */
+  async onFormEvent(formId: string, message: string): Promise<void> {
+    Prefs.init(this.context);
+    if (message.indexOf('refresh') < 0) {
+      hilog.info(DOMAIN, this.TAG, 'onFormEvent unknown message, ignored');
+      return;
+    }
+    const gate: RefreshDecision = await this.consumeQuota(false);
+    if (!gate.allowed) {
+      hilog.info(DOMAIN, this.TAG, 'onFormEvent skipped: %{public}s', gate.reason);
       await this.scheduleNext(formId, gate.nextAt);
       return;
     }
@@ -310,11 +347,13 @@ export default class FormExtension extends FormExtensionAbility {
    * `@LocalStorageProp('widgetPayload')` 收同一个 key。
    * ⚠️ API 12 起 formBindingData 没有 getFormBindingData（编译门实录 2026-10-22）。
    */
-  private async setFormBindingData(formId: string, payload: string, theme: WidgetTheme): Promise<void> {
+  private async setFormBindingData(formId: string, payload: string, theme: WidgetTheme,
+    dimension: string = ''): Promise<void> {
     const formData = formBindingData.createFormBindingData({
       widgetPayload: payload,
       widgetPalette: theme.palette,
-      widgetDark: theme.dark
+      widgetDark: theme.dark,
+      widgetDimension: dimension
     });
     await formProvider.updateForm(formId, formData);
   }

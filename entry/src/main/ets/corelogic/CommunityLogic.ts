@@ -113,6 +113,29 @@ export function searchPosts(posts: CommunityPost[], query: string): CommunityPos
   });
 }
 
+/** 分页状态（UI 传来，纯函数不持有状态）。 */
+export interface CommunityPageState {
+  page: number;
+  loading: boolean;
+  hasMore: boolean;
+}
+
+/**
+ * 触底后该取哪一页；不该取返回 null。
+ * ⚠️ 加载中门闩 + hasMore=false 都不取；**成功后才由调用方 page++**，
+ * 连续触底不会重复拉同一页。hasMore 是「上一页非空」的尽力推断（服务端不返回总数）。
+ */
+export function nextCommunityPage(state: CommunityPageState): number | null {
+  if (state.loading || !state.hasMore) {
+    return null;
+  }
+  const p: number = state.page;
+  if (!Number.isFinite(p) || p < 0) {
+    return 0;
+  }
+  return Math.trunc(p) + 1;
+}
+
 /** 举报类型（Android common.ReportType { id, text }）。 */
 export interface ReportType {
   id: number;

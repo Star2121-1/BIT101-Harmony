@@ -239,3 +239,22 @@ v1.0 / 2026-11-24
 > G06-P0-3 不判 ✅（G5 未签字）；派生成果为纯逻辑层，待消息中心页落地后接线并真机验。
 
 *v1.1 进度登记 / 2026-11-27*
+
+### 7.2 G06-P2-7 搜索契约（2026-11-27，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| G06-P2-7 | ⚠️ 登记为**保留本地兜底**（契约未实证，代码不改） | `CommunityService.list` 已把 `search` 参数透传服务端（`parts.push('search='+encodeURIComponent(q))`），同时保留 `searchPosts(posts,q)` 本地二次过滤作兜底——服务端契约尚未真机核对，删掉本地过滤会让结果依赖未验证的服务端行为，风险更大。`test-p1batch3` 静态守卫锁定「先服务端检索、再本地兜底」顺序。真机核对 `mode/search` 序列化值后再决定是否删兜底。 |
+
+*v1.2 G06-P2-7 进度 / 2026-11-27*
+
+### 7.3 G06-P2-6 分页 + G06-P2-8 发帖 tags（2026-11-30，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| G06-P2-6 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.62；`corelogic/CommunityLogic.nextCommunityPage` 纯逻辑判 page 递增/loading/hasMore；`CommunityPage` 列表 `.onReachEnd(` 触底加载更多（Round1 曾误写 `onReachEnded` 编译报 10505001，已修），`loadingMore` 门闩防连续触底重复请求同一 page。`test-community.mjs:117` 严格断言（`.onReachEnd(` 存在且无 `onReachEnded`），拆红验过。真机需验：第 2 页追加列表末尾、连续触底不重页。 |
+| G06-P2-8 | ⚠️ 代码完成 + 静态绿，**真机待集中验** | alpha.62；`CommunityWriteLogic.normalizeTags` 去空/去重/限长/最多 5 个；`CommunityPage` 发帖表单加 tags 输入、添加、删除 chips，`postBody.tags` 用规范化结果，无点击时仍 `[]`。`test-communitywrite` 覆盖。**发帖仍只在用户本人点「发布」时触发**，未进任何自动路径。真机需验：加删标签后发布请求体含所填 tags。 |
+
+> 本批不判 ✅（G5 集中验收未做）。全测 **106/106 套件 5066 断言**、BUILD SUCCESSFUL，证据 `evidence/batchc-20261130/`（稳态 Round2）。
+
+*v1.3 G06-P2-6/P2-8 进度 / 2026-11-30*

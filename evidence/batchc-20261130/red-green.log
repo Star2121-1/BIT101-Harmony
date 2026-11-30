@@ -1,0 +1,512 @@
+
+===== 批次C 拆红反证 2026-11-30T08:00:02.805Z =====
+CASE 1 sanitizeQuickReserveTaskId 放行脏 taskId
+  mutation : entry/src/main/ets/corelogic/WidgetDeepLink.ts :: if (!/^[A-Za-z0-9_-]+$/.test(s)) { -> if (false) {
+  RED      : 变红 ✓ code=1 FAILED  pass=59 fail=2 | FAIL: 空格/标点脏值丢弃 | FAIL: 注入样式脏值丢弃
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=61 fail=0
+CASE 2 tlvTextOf 不输出 88=01
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: if (t.value.length === 1) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: tlvTextOf 摊出埋在 A5 里的 SFI 88=01
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 3 firstRoundSteps 少一条 READ RECORD
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: for (let record = 1; record <= 3; record++) -> for (let record = 1; record <= 2; record++)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 基础轮 = MF + PSE + 3 记录 + PPSE 共 6 步
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 4 readRecordBySfi 的 P2 写错
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: ((sfi << 3) | 4) & 0xff -> 0x04
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: SFI1 记录1 → P2=0C
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 5 AID 流水 target 前缀写错
+  mutation : entry/src/main/ets/corelogic/DeepScanLogic.ts :: 'AID ' + hex -> 'AIDX ' + hex
+  RED      : 变红 ✓ code=1     throw new Error('FAIL: ' + name + (extra ? ' | ' + extra : '')); | Error: FAIL: 同一 AID 出现多次只 SELECT 一次 | got=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=29 fail=0
+CASE 6 SETUP-FAIL [dumpText 把核对说明当学号] 找不到原文：'学号（已核对）: ' + textOf(id.studentId)
+CASE 7 hasDumpData 把全零当有效数据
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: return !isAllZero(bytes); -> return true;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 全零 → 默认折叠
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 8 normalizeTags 不去空/不限长
+  mutation : entry/src/main/ets/corelogic/CommunityWriteLogic.ts :: if (t.length === 0 || t.length > MAX_TAG_LENGTH) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 去空 + 去重 + 保序
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=67 fail=0
+CASE 9 nextCommunityPage 不挡加载中/无更多
+  mutation : entry/src/main/ets/corelogic/CommunityLogic.ts :: if (state.loading || !state.hasMore) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 加载中不重复取
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 10 resolveRingStyle 不可用态丢掉「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: centerText: unavailable ? '—' : '' -> centerText: ''
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 11 resolveSheetMetaStyle 缺值不显示「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: display: text.length === 0 ? '—' : text -> display: text
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 12 resolveSkeletonStyle 换错底色
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: color: t.skeleton, -> color: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 13 resolveSnackbarStyle 丢掉反色底
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: container: t.inverseSurface, -> container: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 14 resolveTextFieldStyle 丢掉聚焦/错误描边
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: border: isError ? t.error : (activeFocus ? t.primary : t.outlineVariant), -> border: t.outlineVariant,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 15 resolveTopBannerStyle compact 失效
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: height: compact ? TOP_BANNER_COMPACT_HEIGHT : TOP_BANNER_HEIGHT -> height: TOP_BANNER_HEIGHT
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 16 warm light inverseSurface 色值改坏
+  mutation : entry/src/main/ets/core/theme/GridTokens.ts :: inverseSurface: '#2E2822', -> inverseSurface: '#000000',
+  RED      : 变红 ✓ code=1 FAIL light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | FAIL warm.light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | FAILED  pass=364 fail=2
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | ALL PASS  pass=366 fail=0
+CASE 17 F12 手动刷新绕过配额闸门
+  mutation : entry/src/main/ets/extensionability/FormExtension.ets :: consumeQuota(false) -> consumeQuota(true)
+  RED      : 未变红 ✗ code=0 ALL PASS  pass=61 fail=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=61 fail=0
+CASE 18 F07 丢失 scrollTo 消费
+  mutation : entry/src/main/ets/pages/WidgetPage.ets :: scrollToIndex(page.scrollTo, false, ScrollAlign.START) -> scrollToIndex(0, false, ScrollAlign.START)
+  RED      : 变红 ✓ code=1 FAILED  pass=60 fail=1 | FAIL: F07 onAppear 滚到 scrollTo
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=61 fail=0
+CASE 19 基础轮按钮不再独立启用
+  mutation : entry/src/main/ets/pages/NfcPage.ets :: this.firstRoundMode = true; -> this.firstRoundMode = false;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 独立「基础轮」按钮（不并入 quickScan 自动路径）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=37 fail=0
+
+RESULT HARNESS FAILED cases=19 failures=2
+
+===== 批次C 拆红反证 2026-11-30T08:01:06.464Z =====
+CASE 1 sanitizeQuickReserveTaskId 放行脏 taskId
+  mutation : entry/src/main/ets/corelogic/WidgetDeepLink.ts :: if (!/^[A-Za-z0-9_-]+$/.test(s)) { -> if (false) {
+  RED      : 变红 ✓ code=1 FAILED  pass=59 fail=2 | FAIL: 空格/标点脏值丢弃 | FAIL: 注入样式脏值丢弃
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=61 fail=0
+CASE 2 tlvTextOf 不输出 88=01
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: if (t.value.length === 1) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: tlvTextOf 摊出埋在 A5 里的 SFI 88=01
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 3 firstRoundSteps 少一条 READ RECORD
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: for (let record = 1; record <= 3; record++) -> for (let record = 1; record <= 2; record++)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 基础轮 = MF + PSE + 3 记录 + PPSE 共 6 步
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 4 readRecordBySfi 的 P2 写错
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: ((sfi << 3) | 4) & 0xff -> 0x04
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: SFI1 记录1 → P2=0C
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 5 AID 流水 target 前缀写错
+  mutation : entry/src/main/ets/corelogic/DeepScanLogic.ts :: 'AID ' + hex -> 'AIDX ' + hex
+  RED      : 变红 ✓ code=1     throw new Error('FAIL: ' + name + (extra ? ' | ' + extra : '')); | Error: FAIL: 同一 AID 出现多次只 SELECT 一次 | got=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=29 fail=0
+CASE 6 dumpText 把核对说明当学号
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: '  学号（已核对）: ' + textOf(id.studentId) -> '  学号（已核对）: ' + textOf(id.studentIdNote)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 核对后的学号独立成行
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 7 hasDumpData 把全零当有效数据
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: return !isAllZero(bytes); -> return true;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 全零 → 默认折叠
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 8 normalizeTags 不去空/不限长
+  mutation : entry/src/main/ets/corelogic/CommunityWriteLogic.ts :: if (t.length === 0 || t.length > MAX_TAG_LENGTH) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 去空 + 去重 + 保序
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=67 fail=0
+CASE 9 nextCommunityPage 不挡加载中/无更多
+  mutation : entry/src/main/ets/corelogic/CommunityLogic.ts :: if (state.loading || !state.hasMore) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 加载中不重复取
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 10 resolveRingStyle 不可用态丢掉「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: centerText: unavailable ? '—' : '' -> centerText: ''
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 11 resolveSheetMetaStyle 缺值不显示「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: display: text.length === 0 ? '—' : text -> display: text
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 12 resolveSkeletonStyle 换错底色
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: color: t.skeleton, -> color: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 13 resolveSnackbarStyle 丢掉反色底
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: container: t.inverseSurface, -> container: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 14 resolveTextFieldStyle 丢掉聚焦/错误描边
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: border: isError ? t.error : (activeFocus ? t.primary : t.outlineVariant), -> border: t.outlineVariant,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 15 resolveTopBannerStyle compact 失效
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: height: compact ? TOP_BANNER_COMPACT_HEIGHT : TOP_BANNER_HEIGHT -> height: TOP_BANNER_HEIGHT
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 16 warm light inverseSurface 色值改坏
+  mutation : entry/src/main/ets/core/theme/GridTokens.ts :: inverseSurface: '#2E2822', -> inverseSurface: '#000000',
+  RED      : 变红 ✓ code=1 FAIL light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | FAIL warm.light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | FAILED  pass=364 fail=2
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | ALL PASS  pass=366 fail=0
+CASE 17 F12 手动刷新绕过配额闸门
+  mutation : entry/src/main/ets/extensionability/FormExtension.ets :: const gate: RefreshDecision = await this.consumeQuota(false); -> const gate: RefreshDecision = await this.consumeQuota(true);
+  RED      : 变红 ✓ code=1 FAILED  pass=60 fail=1 | FAIL: F12 手动刷新也过 30min/50 次闸门（不许 force）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=61 fail=0
+CASE 18 F07 丢失 scrollTo 消费
+  mutation : entry/src/main/ets/pages/WidgetPage.ets :: scrollToIndex(page.scrollTo, false, ScrollAlign.START) -> scrollToIndex(0, false, ScrollAlign.START)
+  RED      : 变红 ✓ code=1 FAILED  pass=60 fail=1 | FAIL: F07 onAppear 滚到 scrollTo
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=61 fail=0
+CASE 19 基础轮按钮不再独立启用
+  mutation : entry/src/main/ets/pages/NfcPage.ets :: this.firstRoundMode = true; -> this.firstRoundMode = false;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 独立「基础轮」按钮（不并入 quickScan 自动路径）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=37 fail=0
+
+RESULT ALL RED/GREEN OK cases=19
+
+===== 批次C 拆红反证 2026-11-30T08:24:37.719Z =====
+CASE 1 sanitizeQuickReserveTaskId 放行脏 taskId
+  mutation : entry/src/main/ets/corelogic/WidgetDeepLink.ts :: if (!/^[A-Za-z0-9_-]+$/.test(s)) { -> if (false) {
+  RED      : 变红 ✓ code=1 FAILED  pass=60 fail=2 | FAIL: 空格/标点脏值丢弃 | FAIL: 注入样式脏值丢弃
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=62 fail=0
+CASE 2 tlvTextOf 不输出 88=01
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: if (t.value.length === 1) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: tlvTextOf 摊出埋在 A5 里的 SFI 88=01
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 3 firstRoundSteps 少一条 READ RECORD
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: for (let record = 1; record <= 3; record++) -> for (let record = 1; record <= 2; record++)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 基础轮 = MF + PSE + 3 记录 + PPSE 共 6 步
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 4 readRecordBySfi 的 P2 写错
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: ((sfi << 3) | 4) & 0xff -> 0x04
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: SFI1 记录1 → P2=0C
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 5 AID 流水 target 前缀写错
+  mutation : entry/src/main/ets/corelogic/DeepScanLogic.ts :: 'AID ' + hex -> 'AIDX ' + hex
+  RED      : 变红 ✓ code=1     throw new Error('FAIL: ' + name + (extra ? ' | ' + extra : '')); | Error: FAIL: 同一 AID 出现多次只 SELECT 一次 | got=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=29 fail=0
+CASE 6 dumpText 把核对说明当学号
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: '  学号（已核对）: ' + textOf(id.studentId) -> '  学号（已核对）: ' + textOf(id.studentIdNote)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 核对后的学号独立成行
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 7 hasDumpData 把全零当有效数据
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: return !isAllZero(bytes); -> return true;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 全零 → 默认折叠
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 8 normalizeTags 不去空/不限长
+  mutation : entry/src/main/ets/corelogic/CommunityWriteLogic.ts :: if (t.length === 0 || t.length > MAX_TAG_LENGTH) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 去空 + 去重 + 保序
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=67 fail=0
+CASE 9 nextCommunityPage 不挡加载中/无更多
+  mutation : entry/src/main/ets/corelogic/CommunityLogic.ts :: if (state.loading || !state.hasMore) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 加载中不重复取
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 10 resolveRingStyle 不可用态丢掉「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: centerText: unavailable ? '—' : '' -> centerText: ''
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 11 resolveSheetMetaStyle 缺值不显示「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: display: text.length === 0 ? '—' : text -> display: text
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 12 resolveSkeletonStyle 换错底色
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: color: t.skeleton, -> color: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 13 resolveSnackbarStyle 丢掉反色底
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: container: t.inverseSurface, -> container: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 14 resolveTextFieldStyle 丢掉聚焦/错误描边
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: border: isError ? t.error : (activeFocus ? t.primary : t.outlineVariant), -> border: t.outlineVariant,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 15 resolveTopBannerStyle compact 失效
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: height: compact ? TOP_BANNER_COMPACT_HEIGHT : TOP_BANNER_HEIGHT -> height: TOP_BANNER_HEIGHT
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 16 warm light inverseSurface 色值改坏
+  mutation : entry/src/main/ets/core/theme/GridTokens.ts :: inverseSurface: '#2E2822', -> inverseSurface: '#000000',
+  RED      : 变红 ✓ code=1 FAIL light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | FAIL warm.light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | FAILED  pass=364 fail=2
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | ALL PASS  pass=366 fail=0
+CASE 17 F12 手动刷新绕过配额闸门
+  mutation : entry/src/main/ets/extensionability/FormExtension.ets :: const gate: RefreshDecision = await this.consumeQuota(false); -> const gate: RefreshDecision = await this.consumeQuota(true);
+  RED      : 变红 ✓ code=1 FAILED  pass=61 fail=1 | FAIL: F12 手动刷新也过 30min/50 次闸门（不许 force）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=62 fail=0
+CASE 18 F07 丢失 scrollTo 目标行标记（卡片禁用滚动 API 后的等价判据）
+  mutation : entry/src/main/ets/pages/WidgetPage.ets :: this.isScrollTarget(index) -> false
+  RED      : 变红 ✓ code=1 FAILED  pass=61 fail=1 | FAIL: F07 卡片不能滚屏，改为标记 scrollTo 目标行
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=62 fail=0
+CASE 19 G06 触底 API 名写错（编译门 10505001）
+  mutation : entry/src/main/ets/pages/CommunityPage.ets :: .onReachEnd(() => { -> .onReachEnded(() => {
+  RED      : 未变红 ✗ code=0 ALL PASS pass=45 fail=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 20 基础轮按钮不再独立启用
+  mutation : entry/src/main/ets/pages/NfcPage.ets :: this.firstRoundMode = true; -> this.firstRoundMode = false;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 独立「基础轮」按钮（不并入 quickScan 自动路径）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=37 fail=0
+
+RESULT HARNESS FAILED cases=20 failures=1
+
+===== 批次C 拆红反证 2026-11-30T08:26:46.022Z =====
+CASE 1 sanitizeQuickReserveTaskId 放行脏 taskId
+  mutation : entry/src/main/ets/corelogic/WidgetDeepLink.ts :: if (!/^[A-Za-z0-9_-]+$/.test(s)) { -> if (false) {
+  RED      : 变红 ✓ code=1 FAILED  pass=60 fail=2 | FAIL: 空格/标点脏值丢弃 | FAIL: 注入样式脏值丢弃
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=62 fail=0
+CASE 2 tlvTextOf 不输出 88=01
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: if (t.value.length === 1) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: tlvTextOf 摊出埋在 A5 里的 SFI 88=01
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 3 firstRoundSteps 少一条 READ RECORD
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: for (let record = 1; record <= 3; record++) -> for (let record = 1; record <= 2; record++)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 基础轮 = MF + PSE + 3 记录 + PPSE 共 6 步
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 4 readRecordBySfi 的 P2 写错
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: ((sfi << 3) | 4) & 0xff -> 0x04
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: SFI1 记录1 → P2=0C
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 5 AID 流水 target 前缀写错
+  mutation : entry/src/main/ets/corelogic/DeepScanLogic.ts :: 'AID ' + hex -> 'AIDX ' + hex
+  RED      : 变红 ✓ code=1     throw new Error('FAIL: ' + name + (extra ? ' | ' + extra : '')); | Error: FAIL: 同一 AID 出现多次只 SELECT 一次 | got=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=29 fail=0
+CASE 6 dumpText 把核对说明当学号
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: '  学号（已核对）: ' + textOf(id.studentId) -> '  学号（已核对）: ' + textOf(id.studentIdNote)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 核对后的学号独立成行
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 7 hasDumpData 把全零当有效数据
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: return !isAllZero(bytes); -> return true;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 全零 → 默认折叠
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 8 normalizeTags 不去空/不限长
+  mutation : entry/src/main/ets/corelogic/CommunityWriteLogic.ts :: if (t.length === 0 || t.length > MAX_TAG_LENGTH) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 去空 + 去重 + 保序
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=67 fail=0
+CASE 9 nextCommunityPage 不挡加载中/无更多
+  mutation : entry/src/main/ets/corelogic/CommunityLogic.ts :: if (state.loading || !state.hasMore) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 加载中不重复取
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 10 resolveRingStyle 不可用态丢掉「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: centerText: unavailable ? '—' : '' -> centerText: ''
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 11 resolveSheetMetaStyle 缺值不显示「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: display: text.length === 0 ? '—' : text -> display: text
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 12 resolveSkeletonStyle 换错底色
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: color: t.skeleton, -> color: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 13 resolveSnackbarStyle 丢掉反色底
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: container: t.inverseSurface, -> container: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 14 resolveTextFieldStyle 丢掉聚焦/错误描边
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: border: isError ? t.error : (activeFocus ? t.primary : t.outlineVariant), -> border: t.outlineVariant,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 15 resolveTopBannerStyle compact 失效
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: height: compact ? TOP_BANNER_COMPACT_HEIGHT : TOP_BANNER_HEIGHT -> height: TOP_BANNER_HEIGHT
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 16 warm light inverseSurface 色值改坏
+  mutation : entry/src/main/ets/core/theme/GridTokens.ts :: inverseSurface: '#2E2822', -> inverseSurface: '#000000',
+  RED      : 变红 ✓ code=1 FAIL light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | FAIL warm.light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | FAILED  pass=364 fail=2
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | ALL PASS  pass=366 fail=0
+CASE 17 F12 手动刷新绕过配额闸门
+  mutation : entry/src/main/ets/extensionability/FormExtension.ets :: const gate: RefreshDecision = await this.consumeQuota(false); -> const gate: RefreshDecision = await this.consumeQuota(true);
+  RED      : 变红 ✓ code=1 FAILED  pass=61 fail=1 | FAIL: F12 手动刷新也过 30min/50 次闸门（不许 force）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=62 fail=0
+CASE 18 F07 丢失 scrollTo 目标行标记（卡片禁用滚动 API 后的等价判据）
+  mutation : entry/src/main/ets/pages/WidgetPage.ets :: this.isScrollTarget(index) -> false
+  RED      : 变红 ✓ code=1 FAILED  pass=61 fail=1 | FAIL: F07 卡片不能滚屏，改为标记 scrollTo 目标行
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=62 fail=0
+CASE 19 G06 触底 API 名写错（编译门 10505001）
+  mutation : entry/src/main/ets/pages/CommunityPage.ets :: .onReachEnd(() => { -> .onReachEnded(() => {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 列表触底挂 loadMore（ArkUI 正确 API 名，不是 onReachEnded）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 20 基础轮按钮不再独立启用
+  mutation : entry/src/main/ets/pages/NfcPage.ets :: this.firstRoundMode = true; -> this.firstRoundMode = false;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 独立「基础轮」按钮（不并入 quickScan 自动路径）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=37 fail=0
+
+RESULT ALL RED/GREEN OK cases=20
+
+===== 批次C 拆红反证 2026-11-30T08:46:01.033Z =====
+CASE 1 sanitizeQuickReserveTaskId 放行脏 taskId
+  mutation : entry/src/main/ets/corelogic/WidgetDeepLink.ts :: if (!/^[A-Za-z0-9_-]+$/.test(s)) { -> if (false) {
+  RED      : 变红 ✓ code=1 FAILED  pass=62 fail=2 | FAIL: 空格/标点脏值丢弃 | FAIL: 注入样式脏值丢弃
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=64 fail=0
+CASE 2 tlvTextOf 不输出 88=01
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: if (t.value.length === 1) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: tlvTextOf 摊出埋在 A5 里的 SFI 88=01
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 3 firstRoundSteps 少一条 READ RECORD
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: for (let record = 1; record <= 3; record++) -> for (let record = 1; record <= 2; record++)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 基础轮 = MF + PSE + 3 记录 + PPSE 共 6 步
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 4 readRecordBySfi 的 P2 写错
+  mutation : entry/src/main/ets/corelogic/CardProbeLogic.ts :: ((sfi << 3) | 4) & 0xff -> 0x04
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: SFI1 记录1 → P2=0C
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=81 fail=0
+CASE 5 AID 流水 target 前缀写错
+  mutation : entry/src/main/ets/corelogic/DeepScanLogic.ts :: 'AID ' + hex -> 'AIDX ' + hex
+  RED      : 变红 ✓ code=1     throw new Error('FAIL: ' + name + (extra ? ' | ' + extra : '')); | Error: FAIL: 同一 AID 出现多次只 SELECT 一次 | got=0
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=29 fail=0
+CASE 6 dumpText 把核对说明当学号
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: '  学号（已核对）: ' + textOf(id.studentId) -> '  学号（已核对）: ' + textOf(id.studentIdNote)
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 核对后的学号独立成行
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 7 hasDumpData 把全零当有效数据
+  mutation : entry/src/main/ets/corelogic/NfcDump.ts :: return !isAllZero(bytes); -> return true;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 全零 → 默认折叠
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=28 fail=0
+CASE 8 normalizeTags 不去空/不限长
+  mutation : entry/src/main/ets/corelogic/CommunityWriteLogic.ts :: if (t.length === 0 || t.length > MAX_TAG_LENGTH) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 去空 + 去重 + 保序
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=67 fail=0
+CASE 9 nextCommunityPage 不挡加载中/无更多
+  mutation : entry/src/main/ets/corelogic/CommunityLogic.ts :: if (state.loading || !state.hasMore) { -> if (false) {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 加载中不重复取
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 10 resolveRingStyle 不可用态丢掉「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: centerText: unavailable ? '—' : '' -> centerText: ''
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 11 resolveSheetMetaStyle 缺值不显示「—」
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: display: text.length === 0 ? '—' : text -> display: text
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 12 resolveSkeletonStyle 换错底色
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: color: t.skeleton, -> color: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 13 resolveSnackbarStyle 丢掉反色底
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: container: t.inverseSurface, -> container: t.surface,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 14 resolveTextFieldStyle 丢掉聚焦/错误描边
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: border: isError ? t.error : (activeFocus ? t.primary : t.outlineVariant), -> border: t.outlineVariant,
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 15 resolveTopBannerStyle compact 失效
+  mutation : entry/src/main/ets/core/theme/components/gridStyle.ts :: height: compact ? TOP_BANNER_COMPACT_HEIGHT : TOP_BANNER_HEIGHT -> height: TOP_BANNER_HEIGHT
+  RED      : 变红 ✓ code=1 
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ✅ ALL PASS · Grid 组件状态矩阵 pass=229 fail=0
+CASE 16 warm light inverseSurface 色值改坏
+  mutation : entry/src/main/ets/core/theme/GridTokens.ts :: inverseSurface: '#2E2822', -> inverseSurface: '#000000',
+  RED      : 变红 ✓ code=1 FAIL light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | FAIL warm.light.inverseSurface：实际 #000000 ≠ 原版 #2E2822 | FAILED  pass=364 fail=2
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 PASS light onErrorContainer on errorContainer = 7.29 (需 ≥4.5) | PASS dark onErrorContainer on errorContainer = 8.14 (需 ≥4.5) | ALL PASS  pass=366 fail=0
+CASE 17 F12 手动刷新绕过配额闸门
+  mutation : entry/src/main/ets/extensionability/FormExtension.ets :: const gate: RefreshDecision = await this.consumeQuota(false); -> const gate: RefreshDecision = await this.consumeQuota(true);
+  RED      : 变红 ✓ code=1 FAILED  pass=63 fail=1 | FAIL: F12 手动刷新也过 30min/50 次闸门（不许 force）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=64 fail=0
+CASE 18 F07 删除 shownLines() 的 slice（首屏定位失效）
+  mutation : entry/src/main/ets/pages/WidgetPage.ets :: page.items.slice(from) -> page.items
+  RED      : 变红 ✓ code=1 FAILED  pass=63 fail=1 | FAIL: F07 shownLines() 从 page.scrollTo 裁剪课程页首屏
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=64 fail=0
+CASE 19 卡片源加回 ScrollDirection 反守卫
+  mutation : entry/src/main/ets/pages/WidgetPage.ets :: .justifyContent(FlexAlign.SpaceAround) -> .justifyContent(FlexAlign.SpaceAround)
+          .scrollable(ScrollDirection.Horizontal)
+  RED      : 变红 ✓ code=1 FAILED  pass=62 fail=2 | FAIL: F07/F12 卡片源码无编译门禁止的滚动 API | FAIL: 卡片源不得出现 ScrollDirection（反守卫）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS  pass=64 fail=0
+CASE 20 G06 触底 API 名写错（编译门 10505001）
+  mutation : entry/src/main/ets/pages/CommunityPage.ets :: .onReachEnd(() => { -> .onReachEnded(() => {
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 列表触底挂 loadMore（ArkUI 正确 API 名，不是 onReachEnded）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=45 fail=0
+CASE 21 基础轮按钮不再独立启用
+  mutation : entry/src/main/ets/pages/NfcPage.ets :: this.firstRoundMode = true; -> this.firstRoundMode = false;
+  RED      : 变红 ✓ code=1 AssertionError [ERR_ASSERTION]: 独立「基础轮」按钮（不并入 quickScan 自动路径）
+  RESTORED : 源码已恢复
+  GREEN    : 回绿 ✓ code=0 ALL PASS pass=37 fail=0
+
+RESULT ALL RED/GREEN OK cases=21

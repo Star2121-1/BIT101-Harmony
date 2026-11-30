@@ -1,5 +1,19 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-11-30 alpha.62（versionCode 61→62）剩余项批次 C（卡片三件套 / Grid 组件 / NFC 只读基础轮与诊断导出 / 社区分页与 tags）**：
+> - **T01 卡片 F06/F07/F12**：`WidgetPage` 渲染 `actionOf()` 动作栏；F07 因卡片源禁用滚动 API（ArkTS 11706006，Round1 编译出现 9 处），最终用 `shownLines()` + `page.items.slice(from)` 数据裁剪让目标行落在首屏——**不是真滚动**，不冒称；F12 刷新按钮走 `postCardAction action:'message'`，`FormExtension.onFormEvent` 复用 `WidgetRefreshLogic.decide()` 的 30min/50 次配额闸门不绕过，2×2 用等分宽度/小字号/省略号防溢出（鸿蒙无 `onAppWidgetOptionsChanged` 等价回调）。`EntryAbility` 读 `bit101QuickReserve` 经 `sanitizeQuickReserveTaskId`（`[A-Za-z0-9_-]` ≤64，脏值丢弃）写 AppStorage，**只进座位页显示待确认态，绝不代用户预约**。
+> - **T02 组件 F09**：补 `GridProgressRing/GridSheet/GridSkeleton/GridSnackbar/GridTextField/GridTopBanner` 六个 `.ets`；`GridTokens` 补 inverseSurface/inverseOnSurface（3 palette×明暗 6 组），`gridStyle` 补 6 组 resolve 函数；ArkTS 无 TextField 用 TextInput、Sheet 用 PanGesture。
+> - **T03/T04 NFC F05-03/04/06**：`CardProbeLogic` 补 `tlvTextOf/firstRoundSteps/readRecordBySfi`（P2=(SFI<<3)|4、INS=B2）；`DeepScanLogic` 遇 tag `4F` 追加最多 3 个去重 AID 的只读 `SELECT by DF name`（5~16 字节，仍过 `isReadOnly`，不递归）；`NfcDump.dumpText/hasDumpData` 导出诊断文本，日期一律「疑似」、`studentIdHit` 说明与 `guessedStudentId` 分行不写成确定结论；NfcPage 基础轮独立按钮 + 复制诊断文本 + 默认只看有数据行。**红线不变**：无 `0x82`/写 INS、不写 NDEF、不试第二密钥、不猜 6982 门后。
+> - **T05 社区 G06-P2-6/P2-8**：`CommunityPage` 用 `.onReachEnd(` 触底加载（曾误写 `onReachEnded` 编译红，已修），`nextCommunityPage` 纯逻辑 + `loadingMore` 门闩防重复页；发帖 tags 输入/添加/删除 chips，`normalizeTags` 去空/去重/限长/最多 5 个，**发布仍只在用户本人点「发布」时触发**。
+> - **验证（QA 稳态 Round2）**：工程师最后改动 16:46:47、文件 mtime 零变化后启动——`assembleHap` BUILD SUCCESSFUL、EXIT=0、零 ERROR（Round1 的 11 错全消）；全测 **106/106 套件 5066 断言** EXIT=0；拆红 **21/21 真实红绿**（F12 配额闸门、F07 slice、onReachEnd API 名、ScrollDirection 反守卫均抽查）；反守卫确认卡片代码区无禁用滚动 API。证据 `evidence/batchc-20261130/`（qa-round2-compile.log / qa-round2-full.log / red-green.log）。**⚠️ 真机待集中验，不判 ✅**。
+> - alpha.61（批次 B）与本批一并提交、未单独出包，故上述全测数字覆盖两批全部改动。
+
+> **2026-11-27 alpha.61（versionCode 60→61）剩余项批次 B（中等 UI/逻辑，无副作用，与 alpha.62 同批提交、未单独出包）**：
+> - **S06** `CourseColorLogic` 加 `SHADE_STEPS=9/shadeOf/fillAlphaOf`（对齐 Android，哈希高位取档，同课永远同档）；⚠️ 只落可测纯逻辑，**未接课表块渲染**（涉网格+真机对照，不冒称 UI 完成）。
+> - **G07-14** ODbL 署名从不可点文本改为可点链接，`MapPage` 复用 G07-06 外链策略交系统浏览器（去掉 target=_blank 确保被主框架导航拦截捕获）。
+> - **G07-17** 版本失败提示既有实现核实登记；**G06-P2-7** 搜索契约未实证前保留本地兜底过滤；**S09** 教学调整合并无契约，登记为真机补验不臆造。
+> - `test-p1batch3` 64 断言 + 拆红反证（深浅档全平即红，`evidence/p1batch3-20261127/`）。真机留最后集中验。
+
 > **2026-11-27 alpha.60（versionCode 59→60）剩余项批次 A（纯逻辑/文档低风险）**：
 > - **F05-11** `techListText` 展示去重（对齐 Android `.distinct()`，部分 ROM 重复枚举 tech）；能力判定 `hasTech/supportsApdu` 不受影响。
 > - **F05-07** `NfcLogic.cardKindOf/cardKindLabel` 对齐 Android `CardKind`（IsoDep 优先于 Classic，真卡 `[IsoDep,...,MifareClassic,...]` 必须判 CPU 卡，防掐断唯一安全 APDU 通道）；页面已有 apdu/classic 双徽章，未动真机已验 UI。

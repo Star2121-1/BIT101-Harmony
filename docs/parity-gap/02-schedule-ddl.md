@@ -148,3 +148,12 @@ v1.0 / 2026-11-24
 | S-07 | ✅ 文档结论完成（**不接回，无契约**） | 乐学 DDL 源在 `DdlSourceLogic.ts:52-57,127-129` 明确 `usable:false / 接口未验证`；审计 §5 已登记「本版明确不提供（非遗漏）」；设置页无假开关。本批核实文档与代码结论一致，不改代码、不接假数据。若日后有服务端契约再单独立项。 |
 
 *v1.2 S-07 结论 / 2026-11-27*
+
+### 7.3 S06 深浅档 + S09 教学调整（2026-11-27，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| S06 | ⚠️ 纯逻辑完成 + 静态绿，**课表 UI 接线/真机待集中验** | alpha.61；`CourseColorLogic` 加 `SHADE_STEPS=9/shadeOf/fillAlphaOf`（逐字对齐 Android `CourseColorLogic.kt:45-68`：`(fnv1a32 ushr 8)%9`、`1-shade*0.045`），哈希高位取档与色号低位互不干扰，同课永远同档不闪。`test-p1batch3` 64 断言（含 12 门课 ≥4 档层次守卫）+ 拆红反证（档位全平即红，`evidence/p1batch3-20261127/red-shade-flat.log`）。⚠️ **未接课表块渲染**：`SchedulePage.blockColors` 当前返回纯色，深浅档需在块底叠透明度（涉网格结构 + 真机对照），本批只落可测纯逻辑，不冒称 UI 完成。 |
+| S09 | ⚠️ 登记为**真机补验项**（代码未改） | Android 对照源码未定位到「连续合并 summarize」的明确实现（「未找到证据」≠「不存在」）；鸿蒙 `TeachingAdjustmentView` 有 titleOf/upcoming/past/todayBadge/hasUpcomingWithin，无合并逻辑。无契约不臆造，保持现状，待真机对照列表页后再定。 |
+
+*v1.3 S06/S09 进度 / 2026-11-27*

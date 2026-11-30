@@ -139,4 +139,46 @@ ok(!/0x82|0xD6|0xA8|EXTERNAL AUTHENTICATE/.test(code), '代码不含任何写认
 ok(src.indexOf('isReadOnly(apdu)') >= 0, 'exchange 入口有只读闸门');
 ok(src.indexOf('6982') >= 0 && src.indexOf('不认证') >= 0, '6982 认证门明确跳过');
 
+// ── 6. F05-03 TLV/AID 接线：最多 3 个、去重、不递归 ─────────────────────
+function aidCard(repeatSameAid) {
+  return async (apdu) => {
+    const hex = ax(apdu);
+    if (hex === '00A40000023F00') {
+      return resp('', '9000');
+    }
+    if (hex.startsWith('00A404000E')) {
+      // SELECT by AID：如实回 6A82，不递归下钻
+      return resp('', '6A82');
+    }
+    if (hex.startsWith('00A4020002')) {
+      const fid = apdu[5] * 256 + apdu[6];
+      if (fid <= 1) {
+        return resp('4F05A000000001', '9000');
+      }
+      if (repeatSameAid && fid === 2) {
+        return resp('4F05A000000001', '9000');
+      }
+      if (fid === 3) {
+        return resp('4F03A00000', '9000'); // 长度 3 < 5，应被跳过
+      }
+      return resp('', '6A82');
+    }
+    return resp('', '6A82');
+  };
+}
+const aidLines = await runDeepScan({ transmit: aidCard(true), fidTo: 0x03, sfiTo: 1 });
+const aidSelects = aidLines.filter((l) => l.op === 'SELECT' && l.target.startsWith('AID '));
+ok(aidSelects.length === 1, '同一 AID 出现多次只 SELECT 一次', 'got=' + aidSelects.length);
+ok(aidSelects[0].target === 'AID A000000001', 'AID 目标 hexagon 正确');
+ok(aidSelects[0].apdu.startsWith('00 A4 04 00 05 A0 00 00 00 01'), 'AID APDU 是 SELECT-by-name（Lc=05）');
+ok(aidLines.every((l) => isReadOnly(hx(l.apdu.replace(/ /g, '')))), '所有流水 APDU 都过只读闸门');
+ok(!aidLines.some((l) => l.note !== null && l.note.indexOf('来自 tag 4F') >= 0 && l.sw !== '6A82' && l.sw !== ''),
+  'AID 选不到如实记 6A82，不伪造成功');
+const shortAidLines = await runDeepScan({ transmit: aidCard(false), fidTo: 0x03, sfiTo: 1 });
+ok(shortAidLines.filter((l) => l.target.startsWith('AID ')).length === 1,
+  '长度 <5 的 4F 不生成 SELECT');
+ok(src.indexOf('out.slice()') >= 0 && src.indexOf('.slice(0, 3)') >= 0,
+  '快照 + 最多 3 个 AID 的静态守卫');
+ok(!/0x82|0xD6|0xA8/.test(src), 'AID 接线没有引入写指令');
+
 console.log('\nALL PASS  pass=' + pass + ' fail=0');

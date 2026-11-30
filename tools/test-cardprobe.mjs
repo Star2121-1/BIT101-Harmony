@@ -7,9 +7,9 @@ import {
   READ_ONLY_INS, PPSE_AID, PSE_AID,
   isReadOnly, toHex, toHexCompact, parseHex, hexByte,
   selectByName, selectMasterFile, selectPse, selectPpse,
-  readBinary, readBinaryPlain, readRecordCurrentEf, selectByFileId, getResponse, withLe,
-  quickScan, parseResponse, remainingOf, statusText, shouldTryRecords, looksLikeDirectory,
-  decodeGbkText, parseTlvs, aidsOf
+  readBinary, readBinaryPlain, readRecordCurrentEf, readRecordBySfi, selectByFileId, getResponse, withLe,
+  quickScan, firstRoundSteps, parseResponse, remainingOf, statusText, shouldTryRecords, looksLikeDirectory,
+  decodeGbkText, parseTlvs, aidsOf, tlvTextOf
 } from '../entry/src/main/ets/corelogic/CardProbeLogic.ts';
 
 let pass = 0;
@@ -128,5 +128,34 @@ ok(decodeGbkText(parseHex('48690A'), gbkDecoder) === null, '含控制字符（0A
 ok(decodeGbkText(parseHex('00000000'), gbkDecoder) === null, '全零返回 null');
 ok(decodeGbkText(parseHex('B8DFFFFF'), gbkDecoder) === null, '替换字符 U+FFFD 返回 null');
 ok(decodeGbkText(parseHex('416263'), gbkDecoder) === 'Abc', 'ASCII 直通');
+
+// ── 7. F05-03 tlvTextOf：构造型递归不漏 SFI ──────────────────────────────
+const fciText = tlvTextOf(parseHex('6F108409315041592E5359532E4444463031A503880101'));
+ok(fciText.indexOf('88=01') >= 0, 'tlvTextOf 摊出埋在 A5 里的 SFI 88=01');
+ok(fciText.indexOf('6F(len=16)') >= 0, '外层构造型按长度展示');
+ok(tlvTextOf(parseHex('6F108409315041592E5359532E4444463031A503880101'), 2).indexOf('88=') < 0,
+  'maxEntries 截断生效');
+ok(tlvTextOf([], 16) === '', '空数据给空串，不猜');
+ok(tlvTextOf(parseHex('880101'), 0) === '', 'maxEntries=0 不给任何输出');
+
+// ── 8. F05-04 基础轮：只读指令 + P2=(SFI<<3)|4 ───────────────────────────
+ok(toHex(readRecordBySfi(1, 1)) === '00 B2 01 0C 00', 'SFI1 记录1 → P2=0C');
+ok(toHex(readRecordBySfi(4, 2)) === '00 B2 02 24 00', 'SFI4 记录2 → P2=24');
+ok(toHex(readRecordBySfi(1, 1, 16)) === '00 B2 01 0C 10', '长度写进 Le');
+ok(readRecordBySfi(0, 1).length === 0 && readRecordBySfi(31, 1).length === 0, 'SFI 越界不发');
+ok(readRecordBySfi(1, 0).length === 0 && readRecordBySfi(1, 255).length === 0, '记录号越界不发');
+const base = firstRoundSteps();
+ok(base.length === 6, '基础轮 = MF + PSE + 3 记录 + PPSE 共 6 步');
+ok(base.every(s => isReadOnly(s.apdu)), '基础轮每条都过 isReadOnly');
+ok(base.every(s => [0xA4, 0xB2].indexOf(s.apdu[1]) >= 0), '基础轮 INS 只有 A4/B2');
+ok(base.every(s => s.apdu[0] >= 0 && s.apdu[0] <= 3), '基础轮 CLA 0~3');
+ok(toHexCompact(base[1].apdu).indexOf(PSE_AID) >= 0, '第 2 步选 PSE 1PAY');
+ok(base[2].label.indexOf('SFI 1') >= 0 && toHex(base[2].apdu) === '00 B2 01 0C 00', '第 3 步读 SFI1 记录1');
+ok(toHex(base[4].apdu) === '00 B2 03 0C 00', '第 5 步读 SFI1 记录3');
+ok(toHexCompact(base[5].apdu).indexOf(PPSE_AID) >= 0, '第 6 步选 PPSE 2PAY（对照）');
+ok(base[1].label.indexOf('9000') >= 0 && base[5].label.indexOf('6A82') >= 0,
+  'PSE/PPSE 预期如实写在 label 上');
+ok(firstRoundSteps()[0].fid === undefined && firstRoundSteps()[0].followUp === undefined,
+  '基础轮不走 quickScan 的自动 FID 路径');
 
 console.log('\nALL PASS pass=' + pass + ' fail=0');

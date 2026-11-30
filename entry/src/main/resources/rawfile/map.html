@@ -10,13 +10,15 @@
   #attrib {
     position: absolute; right: 8px; bottom: 74px; z-index: 10;
     font-size: 11px; color: #555; background: rgba(255,255,255,0.72);
-    padding: 2px 6px; border-radius: 4px; pointer-events: none;
+    padding: 2px 6px; border-radius: 4px; pointer-events: auto;
   }
+  #attrib a { color: #555; text-decoration: underline; }
 </style>
 </head>
 <body>
 <canvas id="map"></canvas>
-<div id="attrib">© OpenStreetMap contributors</div>
+<!-- G07-14：ODbL 署名可点击跳版权页（外链按 G07-06 策略交系统浏览器，非学校域）。常驻不动。 -->
+<div id="attrib"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
 <script>
 /**
  * 内联瓦片地图引擎（BIT101-S 鸿蒙版「图」页）

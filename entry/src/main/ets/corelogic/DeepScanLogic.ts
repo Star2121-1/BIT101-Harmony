@@ -17,7 +17,8 @@
  */
 
 import { parseResponse, remainingOf, shouldTryRecords, looksLikeDirectory,
-  getResponse, withLe, readRecordCurrentEf, isReadOnly, toHex } from './CardProbeLogic.ts';
+  getResponse, withLe, readRecordCurrentEf, isReadOnly, toHex, parseHex, parseTlvs,
+  aidsOf, selectByName, toHexCompact } from './CardProbeLogic.ts';
 import type { ProbeResult } from './CardProbeLogic.ts';
 
 /** 一条 dump 流水。 */
@@ -218,6 +219,44 @@ export async function runDeepScan(config: DeepConfig): Promise<DumpLine[]> {
     if (rd0.result.sw === '9000' && rd0.result.data.length > 0 && !isAllZero(rd0.result.data)) {
       // 普通文件：逐段读到 6B00 / 全零 / 非 9000
       await readMoreSegments(out, push, tx, 'MF', target, 0x20, state);
+    }
+  }
+  // ③ F05-03：TLV/AID 接线。只处理**本轮原始流水**的快照，AID 响应里再出现 4F
+  //    也不会被二次下钻（防无限递归）。每条都走 exchange ⇒ isReadOnly 闸门。
+  const visitedAids: string[] = [];
+  const original: DumpLine[] = out.slice();
+  for (let i = 0; i < original.length && !state.blown; i++) {
+    const rawLine: DumpLine = original[i];
+    const bytes: number[] | null = parseHex(rawLine.data);
+    if (bytes === null || bytes.length === 0) {
+      continue;
+    }
+    const tlvs = parseTlvs(bytes);
+    let hasAidTag: boolean = false;
+    for (let k = 0; k < tlvs.length; k++) {
+      if (tlvs[k].tag === '4F') {
+        hasAidTag = true;
+        break;
+      }
+    }
+    if (!hasAidTag) {
+      continue;
+    }
+    // 最多 3 个、去重、长度 5~16 由 aidsOf + selectByName 双重把关
+    const aids: number[][] = aidsOf(tlvs).slice(0, 3);
+    for (let k = 0; k < aids.length && !state.blown; k++) {
+      const hex: string = toHexCompact(aids[k]);
+      if (visitedAids.indexOf(hex) >= 0) {
+        continue;
+      }
+      visitedAids.push(hex);
+      const apdu: number[] = selectByName(hex);
+      if (apdu.length === 0) {
+        continue; // 非法长度不发（selectByName 内置 5~16 校验）
+      }
+      const ex = await exchange(tx, apdu);
+      push(line(rawLine.context, 'AID ' + hex, 'SELECT', apdu, ex.result,
+        '来自 tag 4F；' + (ex.note.length > 0 ? ex.note : '按 AID 名字选中')));
     }
   }
   return out;

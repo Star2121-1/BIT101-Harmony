@@ -25,10 +25,15 @@ const svc = code('../entry/src/main/ets/service/NfcService.ts');
   ok(has(svc, 'tag.ISO_DEP'), '只在 CPU 卡（ISO_DEP）上跑 APDU');
   ok(has(svc, 'runQuickProbe(quickScan()'), '接线调用快速读状态机');
   ok(has(svc, 'onCard !== undefined') && has(svc, 'onCard(info, r)'), 'readerMode 回调整条卡给页面');
-  // 每处 transmit 都必须有闸门：快速读走 runner、深度扫描走 DeepScanLogic（都在纯逻辑里过 isReadOnly），
-  // 认证门走 isReadOnlyLocal。三处只是注入通道，没有绕过闸门。
+  // 每处 transmit 都必须有闸门：快速读/基础轮走 runner、深度扫描走 DeepScanLogic
+  // （都在纯逻辑里过 isReadOnly），认证门走 isReadOnlyLocal。四处只是注入通道。
   const transmitCount = svc.split('iso.transmit(').length - 1;
-  ok(transmitCount === 3, '三个 transmit 入口（快速读 + 深度扫描 + 认证门研究）');
+  ok(transmitCount === 4, '四个 transmit 入口（快速读 + 基础轮 + 深度扫描 + 认证门研究）');
+  ok(has(svc, 'runQuickProbe(firstRoundSteps()') && has(svc, 'probeFirstRound'),
+    '基础轮独立接线（复用 runQuickProbe，不并入 quickScan）');
+  const page0 = code('../entry/src/main/ets/pages/NfcPage.ets');
+  ok(has(page0, "Button('基础轮（PSE/SFI）')") && has(page0, 'this.firstRoundMode = true;'),
+    '独立「基础轮」按钮（不并入 quickScan 自动路径）');
   ok(has(svc, 'isReadOnlyLocal(apdu)') && has(svc, '被只读闸门拦下，未发出'),
     '认证门的 transmit 前有本地只读闸门');
 }

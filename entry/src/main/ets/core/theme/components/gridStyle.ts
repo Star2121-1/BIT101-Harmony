@@ -30,6 +30,195 @@ export const TAB_INDICATOR_W = 24;
 export const TAB_INDICATOR_H = 2;
 export const TAB_ICON_SIZE = 40;
 
+// ── 批次C / F09 新增组件的尺寸常量（vp；对齐 Android dp）──
+export const RING_DIAMETER_LARGE = 96;
+export const RING_DIAMETER_SMALL = 20;
+export const RING_STROKE_LARGE = 8;
+export const RING_STROKE_SMALL = 1.5;
+export const RING_SWEEP_MS = 1400;
+export const SHEET_MAX_HEIGHT_RATIO = 0.55;
+export const SHEET_HANDLE_W = 32;
+export const SHEET_HANDLE_H = 4;
+export const SHEET_DISMISS_THRESHOLD = 120;
+export const SHEET_EXIT_MS = 320;
+export const SHEET_META_HEIGHT = 44;
+export const SKELETON_SHIMMER_MS = 1400;
+export const SNACKBAR_RADIUS = 12;
+export const SNACKBAR_PADDING_H = 16;
+export const TEXTFIELD_HEIGHT = 56;
+export const TOP_BANNER_COMPACT_HEIGHT = 32;
+export const TOP_BANNER_HEIGHT = 48;
+
+/** 进度环三态（原版 GridRingState：Normal / NotOnline / Failed）。 */
+export type GridRingState = 'Normal' | 'NotOnline' | 'Failed';
+
+export interface RingStyle {
+  track: string;
+  progress: string;
+  centerText: string;
+  centerColor: string;
+  /** progress=null 且 Normal ⇒ 扫掠；不可用态永远只画满轨。 */
+  indeterminate: boolean;
+  showProgressArc: boolean;
+  diameter: number;
+  strokeWidth: number;
+}
+
+/**
+ * 进度环状态矩阵（原版 GridProgressRing §5.9）：
+ * - 不可用（NotOnline/Failed）：只画满轨 + 中心「—」，**不扫掠**；
+ * - Normal + progress=null：1.4s 扫掠（不确定态）；
+ * - Normal + 数值：>1 urgent、>0.9 attention、其余 primary，越界夹到 0..1。
+ */
+export function resolveRingStyle(t: GridTokens, state: GridRingState,
+  progress: number | null): RingStyle {
+  const unavailable: boolean = state !== 'Normal';
+  const indeterminate: boolean = !unavailable && progress === null;
+  let color: string = t.primary;
+  if (unavailable) {
+    color = t.surface3;
+  } else if (progress !== null && progress > 1) {
+    color = t.stateUrgent;
+  } else if (progress !== null && progress > 0.9) {
+    color = t.stateAttention;
+  }
+  return {
+    track: t.surface3,
+    progress: color,
+    centerText: unavailable ? '—' : '',
+    centerColor: t.textPlaceholder,
+    indeterminate: indeterminate,
+    showProgressArc: !unavailable,
+    diameter: RING_DIAMETER_LARGE,
+    strokeWidth: RING_STROKE_LARGE
+  };
+}
+
+export interface SheetMetaStyle {
+  labelColor: string;
+  valueColor: string;
+  divider: string;
+  display: string;
+  loading: boolean;
+  rowHeight: number;
+  skeletonHeight: number;
+  skeletonRadius: number;
+}
+
+/** 抽屉元信息（原版 GridSheetMetaRow §5.6）：缺值显示「—」且不隐藏行。 */
+export function resolveSheetMetaStyle(t: GridTokens, value: string | null,
+  loading: boolean): SheetMetaStyle {
+  const text: string = value === null ? '' : value.trim();
+  return {
+    labelColor: t.onSurfaceVariant,
+    valueColor: text.length === 0 ? t.textPlaceholder : t.onSurface,
+    divider: t.outlineVariant,
+    display: text.length === 0 ? '—' : text,
+    loading: loading,
+    rowHeight: SHEET_META_HEIGHT,
+    skeletonHeight: 21,
+    skeletonRadius: 8
+  };
+}
+
+export interface SkeletonStyle {
+  color: string;
+  shimmer: boolean;
+  /** 微光起止（左右循环），只描述状态，不引入动画运行时。 */
+  shiftFrom: number;
+  shiftTo: number;
+  durationMs: number;
+}
+
+/** 骨架屏（原版 GridSkeleton §5.8）：底 tokens.skeleton，1.4s 循环。 */
+export function resolveSkeletonStyle(t: GridTokens, shimmer: boolean): SkeletonStyle {
+  return {
+    color: t.skeleton,
+    shimmer: shimmer,
+    shiftFrom: -1,
+    shiftTo: 2,
+    durationMs: SKELETON_SHIMMER_MS
+  };
+}
+
+export interface SnackbarStyle {
+  container: string;
+  content: string;
+  actionColor: string;
+  showAction: boolean;
+  showProgress: boolean;
+  radius: number;
+  paddingH: number;
+}
+
+/**
+ * Snackbar（原版 GridSnackbar §5.7）：亮色深卡/暗色浅卡都由 inverse* 决定，
+ * 底色 100% 不透明；加载态替换动作且不可手动关闭；禁用动作转 textDisabled。
+ */
+export function resolveSnackbarStyle(t: GridTokens, isDark: boolean,
+  actionEnabled: boolean, loading: boolean): SnackbarStyle {
+  return {
+    container: t.inverseSurface,
+    content: t.inverseOnSurface,
+    // 本仓 palette 未设 inversePrimary 档，动作色用 inverseOnSurface（同前景，对比度守恒）；
+    // isDark 仅用于显式区分两档禁用色分支（两档 token 已各自深浅，不硬编码色值）。
+    actionColor: actionEnabled ? t.inverseOnSurface : (isDark ? t.textDisabled : t.textDisabled),
+    showAction: !loading,
+    showProgress: loading,
+    radius: SNACKBAR_RADIUS,
+    paddingH: SNACKBAR_PADDING_H
+  };
+}
+
+export interface TextFieldStyle {
+  container: string;
+  content: string;
+  border: string;
+  borderWidth: number;
+  labelColor: string;
+  placeholderColor: string;
+  height: number;
+  radius: number;
+}
+
+/** 表单输入（原版 GridTextField §5.4）：error > focused > 默认，禁用无聚焦态。 */
+export function resolveTextFieldStyle(t: GridTokens, enabled: boolean,
+  focused: boolean, isError: boolean): TextFieldStyle {
+  const activeFocus: boolean = focused && enabled;
+  return {
+    container: enabled ? t.surface : t.disabledBg,
+    content: enabled ? t.onSurface : t.textDisabled,
+    border: isError ? t.error : (activeFocus ? t.primary : t.outlineVariant),
+    borderWidth: (isError || activeFocus) ? 1.5 : 1,
+    labelColor: !enabled ? t.textDisabled : (isError ? t.error : t.primary),
+    placeholderColor: t.textPlaceholder,
+    height: TEXTFIELD_HEIGHT,
+    radius: 12
+  };
+}
+
+export interface TopBannerStyle {
+  container: string;
+  textColor: string;
+  subColor: string;
+  radius: number;
+  iconSize: number;
+  height: number;
+}
+
+/** 顶部提示条（原版 GridTopBanner §3.6）：emphasis→stateAttention，compact=32 / 标准=48。 */
+export function resolveTopBannerStyle(t: GridTokens, emphasis: boolean,
+  compact: boolean): TopBannerStyle {
+  return {
+    container: t.surface2,
+    textColor: emphasis ? t.stateAttention : t.onSurface,
+    subColor: t.onSurfaceVariant,
+    radius: 8,
+    iconSize: 16,
+    height: compact ? TOP_BANNER_COMPACT_HEIGHT : TOP_BANNER_HEIGHT
+  };
+}
+
 export interface CardStyle {
   /** 容器底。 */
   container: string;

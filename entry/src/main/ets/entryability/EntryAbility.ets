@@ -27,7 +27,8 @@ import { setDumpDir } from '../core/log/DebugDump.ts';
 import { JxzxProbe } from '../service/JxzxProbe.ts';
 import { setForeground } from '../core/AppForegroundState.ts';
 import { sanitizeContentId, KEY_CARD_CONTENT, STORAGE_OPEN_CONTENT,
-  sanitizeFocusKey, KEY_CARD_FOCUS, STORAGE_OPEN_FOCUS } from '../corelogic/WidgetDeepLink.ts';
+  sanitizeFocusKey, KEY_CARD_FOCUS, STORAGE_OPEN_FOCUS,
+  sanitizeQuickReserveTaskId, KEY_CARD_RESERVE, STORAGE_OPEN_RESERVE } from '../corelogic/WidgetDeepLink.ts';
 import { sanitizePage, KEY_NOTIFY_PAGE, STORAGE_OPEN_PAGE } from '../corelogic/NotifyDeepLink.ts';
 
 const DOMAIN = 0x0000;
@@ -109,6 +110,18 @@ export default class EntryAbility extends UIAbility {
           hilog.info(DOMAIN, 'testTag', 'card deep link focus=%{public}s', safeFocus);
         } else {
           hilog.warn(DOMAIN, 'testTag', 'card deep link focus ignored: %{public}s', wantFocus);
+        }
+      }
+      // F06 卡片一键预约：只把**已校验的本地任务 id**写成待确认目标。
+      // ⚠️ 这里绝不预约、不发任何网络请求；用户本人到座位页再点「确认预约」才触发。
+      const wantReserve: string = String(params[KEY_CARD_RESERVE] ?? '');
+      if (wantReserve.length > 0) {
+        const safeTaskId: string = sanitizeQuickReserveTaskId(wantReserve);
+        if (safeTaskId.length > 0) {
+          AppStorage.setOrCreate<string>(STORAGE_OPEN_RESERVE, safeTaskId);
+          hilog.info(DOMAIN, 'testTag', 'card reserve target accepted (len=%{public}d)', safeTaskId.length);
+        } else {
+          hilog.warn(DOMAIN, 'testTag', 'card reserve target ignored: invalid task id');
         }
       }
       // 通知深链：独立页（成绩/考试/教学调整）。白名单在 sanitizePage 里，
