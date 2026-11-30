@@ -168,7 +168,11 @@ console.log('\n=== F01-06 社区摘要缓存 + 轻量优先链 ===');
   const runner = code('./run-tests.sh');
   ok(has(runner, 'test-f01d06'), '新套件已登记进 run-tests.sh');
   const app = code('../AppScope/app.json5');
-  ok(has(app, '"versionCode": 63') && has(app, '"versionName": "1.0.0-alpha.63"'), '版本号 alpha.63 / versionCode 63');
+  // 语义锚点：F01-06 落地于 alpha.63，之后版本只增不减（避免每次提版都改这条）。
+  const vc = /"versionCode":\s*(\d+)/.exec(app);
+  const vn = /"versionName":\s*"1\.0\.0-alpha\.(\d+)"/.exec(app);
+  ok(vc !== null && vn !== null && Number(vc[1]) >= 63 && Number(vn[1]) >= 63,
+    '版本号不低于 alpha.63 / versionCode 63（F01-06 落地基线，只增不减）');
   const gap = code('../docs/parity-gap/01-login-session.md');
   ok(has(gap, '用户拍板我方方案，Android 无等价实现'), '差距文档写明方案来源');
   ok(has(gap, 'F01-06') && has(gap, '真机待验'), '差距文档 F01-06 进度条目标注真机待验');

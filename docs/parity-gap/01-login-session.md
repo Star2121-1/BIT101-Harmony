@@ -302,3 +302,21 @@ v1.0 / 2026-11-24
 4. **测试**：新增 `tools/test-f01d06.mjs`（57 断言，已登记进 `tools/run-tests.sh`），纯逻辑断言 + 源码静态守卫。QA 独立验证补齐 `renew()` 集成层守卫（方法体切片校验 `gate→return viaDigest→凭据读取` 顺序，删掉 return 即 EXIT=1），连同「明文进摘要 / logoutAll 清摘要 / need_user 回落 / 格式闸门」共 5 组拆红真红绿；**全测 107/107 套件 5123 断言 EXIT=0，assembleHap BUILD SUCCESSFUL、ERROR=0**，日志 `evidence/f01d06-20261130/qa-final-*`。真机待验项：摘要命中后确实不再读密钥库、登出/换账号清摘要、摘要失效回落提示。
 
 *v1.3 F01-06 进度 / 2026-11-30*
+
+### 7.4 F01-04 图形验证码——用户拍板方案 B（2026-12-01，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| F01-04 | ⚠️ **方案 B 定案（维持停手 + 文档化降级），代码层现状已满足、静态绿；真机待验** | alpha.64；用户 2026-12-01 明确选 B：不增加验证码输入框、不自动识别/绕过验证码（R07 红线），只把文案与降级路径写进文档。 |
+
+**原判据③「在 `CAPTCHA_REQUIRED` 时保留 `pending` 供用户在浏览器登录后继续」的落地澄清（重要）**：该字面写法与鸿蒙现状冲突、不照搬——
+
+- `CasLoginService.hasPendingSms()` 的实现就是 `pending !== null`；`LoginPage.aboutToAppear()` 拿它决定是否显示**短信**码框，`submitSmsCode()` 拿同一个 `pending` 走短信 `checkToken`。若图形验证码分支也挂 `pending`，会错弹短信码框、把图形验证码当有短信待决，校验全串台——属**制造 bug**，不是降级。
+- 故方案 B 的「保留 pending」按实质落地为：**图形验证码分支既不新增、也不清除短信 `pending`**（现状即如此，`CAPTCHA_REQUIRED` 分支只有 `outcome.status/message` + `return`，不碰 `pending`）。用户在浏览器登录一次后回 App **重新登录**即可继续（浏览器与 App 不共享会话，App 侧 `pending` 对浏览器登录无复用价值）。
+- 现有文案 `CasLoginService.ts:155`「学校要求图形验证码，当前版本不支持（已停手，请到浏览器登录一次后重试）」已满足判据①「不丢回空态」与③「明确操作指引」，无需改动。
+
+**红线守住**：不引入验证码输入框（A 方案不做）、全仓代码区无自动识别/自动打码/绕过验证码；`needSms=true` 仅由 `sms_required` 触发，图形验证码不弹短信码框；`hasPendingSms()` 仍是 `pending !== null`（短信专用，未被污染）。
+
+**测试**：新增 `tools/test-f01d04.mjs`（已登记 `tools/run-tests.sh`），静态守卫覆盖上述语义；拆红反证三条——① 在 `CAPTCHA_REQUIRED` 分支挂 `pending`、② 去掉文案的浏览器指引、③ 让 `needSms` 条件含 `captcha`——改坏即 EXIT=1、恢复绿，日志 `evidence/f01d04-20261201/`。真机待验项：风控实际弹出 `captchaInvisible=true` 时的页面表现与浏览器登录回退路径（本审计不做自动打码、不替用户过验证码）。
+
+*v1.4 F01-04 方案 B 定案 / 2026-12-01*

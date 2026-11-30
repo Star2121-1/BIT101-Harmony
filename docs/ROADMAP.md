@@ -1,5 +1,10 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-01 alpha.64（versionCode 63→64）F01-04 图形验证码——用户拍板方案 B 定案**：
+> - 用户明确选 B：维持停手、文档化降级，**不增加验证码输入框、不自动识别/绕过验证码**（R07 红线）。现有文案 `CasLoginService.ts:155` 已含「已停手，请到浏览器登录一次后重试」，满足判据①③。
+> - **判据③「保留 pending」按实质澄清、不照字面**：`hasPendingSms()` = `pending !== null`，登录页用它决定是否弹**短信**码框、`submitSmsCode` 用它走短信校验；图形验证码分支若挂 pending 会错弹短信码框、校验串台（制造 bug）。故落地为「图形验证码分支不新增也不清除短信 pending」（现状即如此），用户浏览器登录一次后回 App 重新登录即可继续。差距文档 §7.4 已写明澄清理由。
+> - `tools/test-f01d04.mjs` 登记进全测，静态守卫覆盖状态/文案/pending 语义/needSms 条件/无自动打码/文档登记；拆红三条（分支挂 pending / 去浏览器指引 / needSms 含 captcha）真红绿，证据 `evidence/f01d04-20261201/`。⚠️ 代码完成 + 静态绿，**真机风控弹出时表现待验，不判 ✅**。
+
 > **2026-11-30 alpha.63（versionCode 62→63）F01-06 社区摘要缓存 + 轻量优先链**：
 > - **用户拍板我方方案，Android 无等价实现**：只补 `communityPasswordDigest` 等价摘要缓存 + 轻量优先链，**明确不碰 `webVpnVerify`**（服务端代做 CAS 放大风控）；Android 当前 `loginBIT101` 实走 webVpnVerify→register，无摘要缓存可照搬，故非 1:1 移植。
 > - 新增 `data/CommunityDigestStore.ts`（`bit101_community_digest_v1`，只存社区成功那次的 md5 摘要 + 学号，运行期格式闸门拒绝明文密码；**Prefs 落盘比密钥库弱的风险已在差距文档 §7.3 如实标注**）；`CommunityAuthService.renew()` 摘要优先换票、失败/为空才回落明文凭据，`need_user` 不回落、401 仍只刷一次；`LoginPage` 短信路径改走 `renew()`；`SessionStore.logoutAll()` 补清摘要。
