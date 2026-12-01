@@ -1,0 +1,26 @@
+light-classic   uniform=['#FFF7F9FC'] rep=#FFF7F9FC pages=11
+light-warm      uniform=['#FFFFF8F5'] rep=#FFFFF8F5 pages=11
+light-fresh     uniform=['#FFFBF8F4'] rep=#FFFBF8F4 pages=11
+dark-classic    uniform=['#FF101418'] rep=#FF101418 pages=11
+dark-warm       uniform=['#FF1A120D'] rep=#FF1A120D pages=11
+dark-fresh      uniform=['#FF16130F'] rep=#FF16130F pages=11
+PASS: 6 combos x 11 pages, uniform/distinct/light-dark/dark-warm-fresh all verified
+
+=== RED: mutate expected dark-warm -> #FF101418 ===
+light-classic   uniform=['#FFF7F9FC'] rep=#FFF7F9FC pages=11
+light-warm      uniform=['#FFFFF8F5'] rep=#FFFFF8F5 pages=11
+light-fresh     uniform=['#FFFBF8F4'] rep=#FFFBF8F4 pages=11
+dark-classic    uniform=['#FF101418'] rep=#FF101418 pages=11
+dark-warm       uniform=['#FF1A120D'] rep=#FF1A120D pages=11
+dark-fresh      uniform=['#FF16130F'] rep=#FF16130F pages=11
+FAIL:
+ - A5: dark-warm rep #FF1A120D != expected #FF101418
+
+=== GREEN: restore ===
+light-classic   uniform=['#FFF7F9FC'] rep=#FFF7F9FC pages=11
+light-warm      uniform=['#FFFFF8F5'] rep=#FFFFF8F5 pages=11
+light-fresh     uniform=['#FFFBF8F4'] rep=#FFFBF8F4 pages=11
+dark-classic    uniform=['#FF101418'] rep=#FF101418 pages=11
+dark-warm       uniform=['#FF1A120D'] rep=#FF1A120D pages=11
+dark-fresh      uniform=['#FF16130F'] rep=#FF16130F pages=11
+PASS: 6 combos x 11 pages, uniform/distinct/light-dark/dark-warm-fresh all verified
