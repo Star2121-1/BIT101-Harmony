@@ -105,8 +105,9 @@ console.log('=== 5. 权限与只读栅栏 ===');
   ok(has(mod, 'ohos.permission.NFC_TAG'), '声明 NFC_TAG 权限');
   const pages = text('../entry/src/main/resources/base/profile/main_pages.json');
   ok(has(pages, 'pages/NfcPage'), 'NfcPage 已注册');
-  const settings = text('../entry/src/main/ets/pages/SettingsPage.ets');
-  ok(has(settings, "url: 'pages/NfcPage'"), '设置页有 NFC 入口');
+  // G07-11：NFC 入口从设置首页迁到 C8 页面与查找页，仍只到只读诊断页。
+  const settings = text('../entry/src/main/ets/pages/PageEntriesPage.ets');
+  ok(has(settings, 'this.push(PAGE_NFC)'), '设置页（C8）有 NFC 只读诊断入口');
 }
 {
   const svc = text('../entry/src/main/ets/service/NfcService.ts');

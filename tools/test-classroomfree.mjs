@@ -95,7 +95,8 @@ ok(isFreeNow([2], T, 8 * 60 + 40, 5) === true, '空档 10 分钟 ≥ 5 → 空�
 ok(isFreeNow([5], T, 12 * 60 + 20, 5) === true, '午间 12:20 距第5节(13:20) 60 分钟 → 空闲');
 
 console.log('\n=== G07-01/02：源码接线守卫（静态）===');
-const settingsSrc = code('entry/src/main/ets/pages/SettingsPage.ets');
+// G07-11：空教室设置组已拆到 C7 独立页（判据不变，只改源码落点）。
+const settingsSrc = code('entry/src/main/ets/pages/FreeClassroomSettingsPage.ets');
 const classSrc = code('entry/src/main/ets/pages/ClassroomPage.ets');
 const storeSrc = code('entry/src/main/ets/data/ClassroomSettings.ts');
 const freeSrc = code('entry/src/main/ets/corelogic/ClassroomFree.ts');

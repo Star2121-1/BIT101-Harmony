@@ -130,7 +130,8 @@ const makeup = tintedScheduleColors(false, 'makeup', 'brand', 'classic', 0);
 ok(makeup.fill !== normalClassic0.fill, '补课 tint 改变课程色（第三色）');
 
 console.log('\n=== 5. 源码接线守卫（静态）===');
-const settingsSrc = code('entry/src/main/ets/pages/SettingsPage.ets');
+// G07-11：课表显示组（含课程配色族）已拆到 C3 课程表设置页。
+const settingsSrc = code('entry/src/main/ets/pages/ScheduleSettingsPage.ets');
 const schedSrc = code('entry/src/main/ets/pages/SchedulePage.ets');
 const storeSrc = code('entry/src/main/ets/data/CourseColorFamilyStore.ts');
 const tintSrc = code('entry/src/main/ets/corelogic/ScheduleTint.ts');

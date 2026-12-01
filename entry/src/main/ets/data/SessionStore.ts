@@ -38,6 +38,27 @@ export interface SessionSnapshot {
   savedAtMs: number;
 }
 
+/**
+ * G07-11：账号卡文案的**唯一格式化点**（索引页与 C1 共用，杜绝两处脱敏规则分叉）。
+ *
+ * 判据只认 `hasSchoolCookies && studentId` —— 与旧 `SettingsPage.maskedId()` 的
+ * 「已登录/未登录 + 露头 4 尾 2」口径一致；纯函数，不碰 Prefs、不发网络。
+ */
+export function accountCardLabel(s: SessionSnapshot): string {
+  if (!s.hasSchoolCookies || s.studentId.length === 0) {
+    return '未登录 / 去登录';
+  }
+  return '已登录 · ' + maskStudentId(s.studentId);
+}
+
+/** 学号打码：只露头 4 位尾巴 2 位（设置页会被别人瞄一眼）。 */
+export function maskStudentId(raw: string): string {
+  if (raw.length <= 6) {
+    return raw.length > 0 ? raw : '未登录';
+  }
+  return raw.substring(0, 4) + '****' + raw.substring(raw.length - 2);
+}
+
 export class SessionStore {
   /** 保存 JWT（登录成功调一次）。 */
   static async saveToken(jwt: string, studentId: string, displayName: string): Promise<void> {

@@ -1,0 +1,5 @@
+(node:33108) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+pass=577 fail=0
+ALL PASS  G07-11 六道守卫 pass=577 fail=0
+EXIT=0

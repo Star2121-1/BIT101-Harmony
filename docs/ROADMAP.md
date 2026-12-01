@@ -1,5 +1,11 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-01 alpha.65（versionCode 64→65）G07-11 设置页入口卡 + 二级页拆分——代码完成、真机待验**：
+> - 用户拍板按实际做 10-12 卡；本轮定为 **11 卡 = 9 张新建二级页 + 2 张复用**（C6 `NotifySettingsPage` 零改动、C11 `AboutPage` 只补「网页服务」一行）。Android 实际 **8 卡**，鸿蒙原 **13 组 + 开发者选项 7 项**，订正了文档里过时的「12 卡 / 15 组」说法；话廊无我方内容，**不设空卡**。
+> - 一级 `SettingsPage` 重写为纯索引：`corelogic/SettingIndexCards.ts` 是 11 卡唯一真相；**不实现 `aboutToAppear`**，`onPageShow` 只做一次本地只读 `SessionStore.snapshot()` 刷新账号卡（无外网）。R1–R6 副作用全部改为点击触发：出分检查 / EC 拉作业 / **EC 会话检查（去自动路径）** / 诊断 / 取校区 / 登出；Q3 用 `@State eclassReturnHint` + 返回提示条 + 「重新检查」按钮保留等价用户路径。`busy` 每页局部，跨页 store 只订阅不复制。
+> - `tools/check-settings-split.mjs` 六道守卫（卡目录 / 关键字符串 / 零 async 索引 / 副作用单点 / 单例不复制 / 路由可达+返回栏）登记进全测；故意拆红验过，红绿日志见 `evidence/g07d11-20261201/`。**全测与编译门结果以本轮交付报告为准。**
+> - ⚠️ 代码完成 + 静态绿，**真机待验，不判 ✅**：11 卡布局/返回、深浅 × 三 palette 一致性、登录态回刷、点击才发请求、13 组逐项走查见 PRD §8 T1–T7。
+
 > **2026-12-01 alpha.64（versionCode 63→64）F01-04 图形验证码——用户拍板方案 B 定案**：
 > - 用户明确选 B：维持停手、文档化降级，**不增加验证码输入框、不自动识别/绕过验证码**（R07 红线）。现有文案 `CasLoginService.ts:155` 已含「已停手，请到浏览器登录一次后重试」，满足判据①③。
 > - **判据③「保留 pending」按实质澄清、不照字面**：`hasPendingSms()` = `pending !== null`，登录页用它决定是否弹**短信**码框、`submitSmsCode` 用它走短信校验；图形验证码分支若挂 pending 会错弹短信码框、校验串台（制造 bug）。故落地为「图形验证码分支不新增也不清除短信 pending」（现状即如此），用户浏览器登录一次后回 App 重新登录即可继续。差距文档 §7.4 已写明澄清理由。
@@ -144,7 +150,7 @@
 > - **「网」Tab 恢复 WebView**：新建 `WorldWebPage.ets`（`https://bit101.cn` + 顶部 #FF9A57 + onPageBegin 注入 theme_mode/fake_cookie 到 localStorage.store，对齐 Android WebScreen）。社区后端当前不可用，首页可能空白属服务端现状，如实呈现不伪造。
 > - **低风险文案/结构对齐**：话廊四流顺序改「关注/推荐/最新/最热」+ 默认落推荐（Android initialPage=1）；我页顶栏补成绩入口（ic_school→ScorePage）；DDL 空态回 Android 原文；空教室空态补 QwQ+换行；动态空态补 UNAVAILABLE 第三态 +「打开延河课堂」按钮。
 > - 验证：全量 **81/81 套件 3762 断言**（含新增 test-maptile），`assembleHap` BUILD SUCCESSFUL。**全部改动均未真机验证**（设备未连接，hdc/adb 无设备）——「肉眼无区别」需连真机逐页对照。
-> - **明确未做（需单独排期，本轮不草率替换）**：设置页 12 入口卡 + 8 个二级子页（现为分组列表，MIGRATION-BASELINE §9.3 记录为有意取舍）；座位抢座任务模式/日期选择；我页帖子列表；课表显示开关（周末/边框/时间线）；话廊设置子页。这些涉及数据层或大规模结构搬迁，需真机对照后再定。
+> - **明确未做（需单独排期，本轮不草率替换）**：设置页入口卡 + 二级子页结构（**Android 实际 8 卡 / 鸿蒙 10-12 卡我方方案，现为单页 13 组**；MIGRATION-BASELINE §9.3「有意取舍」原意保留）；座位抢座任务模式/日期选择；我页帖子列表；课表显示开关（周末/边框/时间线）；话廊设置子页。这些涉及数据层或大规模结构搬迁，需真机对照后再定。
 
 > **2026-11-19 凌晨 座位接口 HTTP 500 根因定位（只读取证，不改核心登录）**：此前只知道"座位要独立登录、静默续期失败"，这次查清**为什么必然失败**。证据链：①真机 `school_cookies_v1` 10 条 cookie 全是 `sso.bit.edu.cn`/`jxzxehall*.bit.edu.cn` 域，**无 `seatlib.bit.edu.cn` 域**；②`silentRenewJwt`（CasLoginService.ts:416）把这些 cookie 恢复到 JAR_CAS 后直接打 seatlib `/api/cas/user`，跨域带不上 cookie ⇒ 换不到 token；③根子在登录步骤8 `snapshotAndSave(repo)` 抓的是 **JAR_LOGIN** repo，而 seatlib 域 phpCAS cookie 是 `followForCasCode(sessionC)` 在 **JAR_CAS** 罐种下的，从未落盘（`isSsoDomain` 设计上就排除 seatlib）。Android 原版用座位专用 `seatLoginStatus.token` + seatlib 域会话。报告 `evidence/seat-500-rootcause-20261119.md`，守卫 `test-seat500rc`（11 条，故意拆红验过）。**本轮不改核心登录**（test-sso 锁"只下沉 sso 域不串罐"，且设备 hilog 抓不到无法验效，避免假通过）。下一步选项 A 补 seatlib cookie 持久化 / B 加座位专用登录入口 / C 维持诚实报错——当前 C，待拍板。
 

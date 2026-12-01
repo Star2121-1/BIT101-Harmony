@@ -1,0 +1,8 @@
+(node:38244) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL: DdlSettingsPage: this.checkEclassSession() 只在点击链路内（第 55 行）
+FAIL: G-4 R3 this.checkEclassSession() 调用次数 = 1（实际 2）
+FAIL: G-4 R3 不在 C4 onPageShow（Q3 去自动路径）
+pass=575 fail=3
+G07-11 守卫失败 3 条
+EXIT=1

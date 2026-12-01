@@ -57,8 +57,11 @@ ok(score.includes('t = out.detail;'), '空表显示专门文案而非「0 门课
 console.log('=== F13 A11yText 推广到设置页开关 ===');
 eq(switchA11y('课程卡边框', true), '课程卡边框，已开启', 'switchA11y 开');
 eq(switchA11y('课程卡边框', false), '课程卡边框，已关闭', 'switchA11y 关');
-const settings = src('entry/src/main/ets/pages/SettingsPage.ets');
-ok(settings.includes("import { switchA11y } from '../corelogic/A11yText.ts'"), 'SettingsPage 导入 switchA11y');
+// G07-11：边框/分隔线 Toggle 在 C3，隐藏非空闲 Toggle 在 C7。
+const scheduleSrc = src('entry/src/main/ets/pages/ScheduleSettingsPage.ets');
+const classroomSrc = src('entry/src/main/ets/pages/FreeClassroomSettingsPage.ets');
+const settings = scheduleSrc + '\n' + classroomSrc;
+ok(scheduleSrc.includes("import { switchA11y } from '../corelogic/A11yText.ts'"), '课程表设置页导入 switchA11y');
 const swCount = (settings.match(/\.accessibilityText\(switchA11y\(/g) || []).length;
 ok(swCount === 3, '三处 Toggle 都带读屏文案（边框/分隔线/隐藏非空闲），实际 ' + swCount);
 

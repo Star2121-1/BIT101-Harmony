@@ -24,6 +24,7 @@ import type { UpdateDecision } from '../corelogic/UpdateCheckLogic.ts';
 import { checkForUpdate } from '../service/VersionCheckService.ts';
 import { loadAutoCheckUpdate, saveAutoCheckUpdate } from '../data/UpdateSettings.ts';
 import { warn, info } from '../core/log/BitLog.ts';
+import { PAGE_WEB_SERVICES } from '../corelogic/SearchNav.ts';
 
 const CHANGELOG_RAWFILE: string = 'changelog.json';
 
@@ -108,6 +109,13 @@ export struct AboutPage {
     } finally {
       this.checking = false;
     }
+  }
+
+  /** G07-11 C11：组13.2「网页服务」入口（复用页只补这一行，不重复渲染主页/声明）。 */
+  private openWebServices(): void {
+    router.pushUrl({ url: PAGE_WEB_SERVICES }).catch((e: Error) => {
+      warn('AboutPage web services push fail: ' + JSON.stringify(e));
+    });
   }
 
   /** 提示「说明里有比当前更新的版本」——只是文案，不代表能下载。 */
@@ -238,6 +246,15 @@ export struct AboutPage {
               Text('AGPL-3.0').fontSize(13).fontColor(this.tk().onSurfaceVariant)
             }
             .width('100%').padding({ bottom: 8 })
+
+            // G07-11：从原设置页组13「关于」迁入的唯一新增行。
+            Row() {
+              Text('网页服务').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+              Text('校园常用网站').fontSize(11).fontColor(this.tk().onSurfaceVariant)
+              Text(' ›').fontSize(13).fontColor(this.tk().onSurfaceVariant)
+            }
+            .width('100%').padding({ bottom: 8 })
+            .onClick(() => { this.openWebServices(); })
 
             Row() {
               Text('项目主页').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)

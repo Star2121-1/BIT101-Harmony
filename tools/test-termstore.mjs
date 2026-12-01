@@ -87,10 +87,11 @@ ok(sched.includes('if (!this.isEmbedded && this.terms.length > 1)'),
   '课表页学期 chips 只在独立页渲染（嵌外壳时原版没有这行）');
 
 // ── 4. 设置页必须有切学期入口（删了课表行就得有地方切） ────────────────────
-const settings = readFileSync(join(ETS, 'pages/SettingsPage.ets'), 'utf8');
-ok(settings.includes("groupTitle('学期')"), '设置页有「学期」分组');
-ok(settings.includes('TermStore.set'), '设置页切学期走 TermStore.set（落盘 + 广播）');
-ok(settings.includes('@StorageLink(STORAGE_TERM)'), '设置页订阅学期覆盖值（选中态才跟手）');
+// G07-11：学期组已搬到 C3 课程表设置页，断言目标随之迁移（判据不变）。
+const settings = readFileSync(join(ETS, 'pages/ScheduleSettingsPage.ets'), 'utf8');
+ok(settings.includes("groupTitle('学期')"), '课程表设置页有「学期」分组');
+ok(settings.includes('TermStore.set'), '课程表设置页切学期走 TermStore.set（落盘 + 广播）');
+ok(settings.includes('@StorageLink(STORAGE_TERM)'), '课程表设置页订阅学期覆盖值（选中态才跟手）');
 
 // ── 5. 课表页必须在学期变化时重载 ─────────────────────────────────────────
 ok(/@StorageLink\(STORAGE_TERM\)\s+@Watch\('onTermOverrideChanged'\)/.test(sched),
@@ -118,9 +119,9 @@ ok(/@StorageLink\(STORAGE_TERM\)\s+@Watch\('onTermOverrideChanged'\)/.test(sched
   const dirty = splitTermsByRecentYears(['2025-2026-1', 'abc', '2025-2026-2'], 3);
   ok(dirty.recent.length === 2 && dirty.old.length === 1 && dirty.old[0] === 'abc',
     '脏值串归旧学期，不污染近期');
-  // 6.5 设置页确实调用了这个纯函数（不是另写了一遍内联逻辑）
+  // 6.5 课程表设置页确实调用了这个纯函数（不是另写了一遍内联逻辑）
   ok(settings.includes('splitTermsByRecentYears'),
-    '设置页学期拆分走 splitTermsByRecentYears 纯函数');
+    '课程表设置页学期拆分走 splitTermsByRecentYears 纯函数');
 }
 
 console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + '  pass=' + pass + ' fail=' + fail);

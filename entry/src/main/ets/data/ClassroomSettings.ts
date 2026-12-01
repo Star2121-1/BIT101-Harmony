@@ -13,6 +13,13 @@
 import { Prefs } from './Prefs.ts';
 import { DEFAULT_FREE_MINUTES, DEFAULT_HIDE_BUSY } from '../corelogic/ClassroomFree.ts';
 
+/**
+ * G07-11：默认校区偏好键从巨型 `SettingsPage.ets` 迁出（A4：全仓无外部 import，安全）。
+ * ClassroomPage.ets:182 也用字面量 'default_campus_code'，值保持不变。
+ */
+export const KEY_DEFAULT_CAMPUS: string = 'default_campus_code';
+export const KEY_DEFAULT_CAMPUS_NAME: string = 'default_campus_name';
+
 /** 隐藏当前不空闲教室的持久化键。 */
 export const KEY_HIDE_BUSY_CLASSROOM: string = 'classroom_hide_busy';
 /** 空闲时段阈值的持久化键。 */

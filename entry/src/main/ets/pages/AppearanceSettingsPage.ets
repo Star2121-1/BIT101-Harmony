@@ -1,0 +1,148 @@
+/**
+ * G07-11 C2 外观设置。
+ * PRD §4 组1 项 1.1–1.3 → 本页
+ *
+ * 主题写入只在 C2：`ThemeStore.setMode/setPalette`（点击触发）；本页 `mode` 只是
+ * chip 高亮的镜像，不是第二真相。深浅/palette 本身仍由 @StorageLink 订阅。
+ */
+
+import { router } from '@kit.ArkUI';
+import { Context } from '@kit.AbilityKit';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import type { PaletteName } from '../core/theme/GridTokens.ts';
+import {
+  ThemeStore, STORAGE_DARK, STORAGE_PALETTE, getPalette,
+  MODE_AUTO, MODE_LIGHT, MODE_DARK,
+  PALETTE_BRAND, PALETTE_CLASSIC, PALETTE_WARM
+} from '../data/ThemeStore.ts';
+import { info, warn } from '../core/log/BitLog.ts';
+
+@Entry
+@Component
+struct AppearanceSettingsPage {
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
+  @State mode: string = MODE_AUTO;
+  @State toast: string = '';
+
+  private p(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
+
+  aboutToAppear(): void {
+    // 同步读，不发起任何 async 取数/网络；深浅与 palette 由 @StorageLink 直接驱动。
+    this.mode = ThemeStore.mode();
+  }
+
+  private async changeMode(m: string): Promise<void> {
+    const ctx: Context = getContext(this) as Context;
+    await ThemeStore.setMode(ctx, m);
+    this.mode = m;
+    info('AppearanceSettings mode -> ' + m);
+  }
+
+  private async changePalette(v: string): Promise<void> {
+    const name: PaletteName = v as PaletteName;
+    if (name !== PALETTE_BRAND && name !== PALETTE_CLASSIC && name !== PALETTE_WARM) {
+      return;
+    }
+    const ctx: Context = getContext(this) as Context;
+    await ThemeStore.setPalette(ctx, name);
+    this.paletteName = name;
+    info('AppearanceSettings palette -> ' + name);
+  }
+
+  @Builder
+  groupTitle(text: string) {
+    Text(text).fontSize(11).fontColor(this.p().textPlaceholder)
+      .width('100%').padding({ left: 4, top: 18, bottom: 6 })
+  }
+
+  @Builder
+  modeChip(label: string, value: string) {
+    Text(label)
+      .fontSize(13)
+      .fontColor(this.mode === value ? this.p().onPrimary : this.p().onSurfaceVariant)
+      .backgroundColor(this.mode === value ? this.p().primary : this.p().background)
+      .borderRadius(14)
+      .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+      .margin({ right: 8 })
+      .onClick(() => { this.changeMode(value); })
+  }
+
+  @Builder
+  paletteChip(label: string, value: string, note: string) {
+    Row() {
+      Text(label)
+        .fontSize(13)
+        .fontColor(this.paletteName === value ? this.p().onPrimary : this.p().onSurfaceVariant)
+      if (note.length > 0) {
+        Text(note).fontSize(10)
+          .fontColor(this.paletteName === value ? this.p().onPrimary : this.p().textPlaceholder)
+          .margin({ left: 6 })
+      }
+    }
+    .backgroundColor(this.paletteName === value ? this.p().primary : this.p().surface2)
+    .borderRadius(14)
+    .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+    .margin({ right: 8, bottom: 8 })
+    .onClick(() => { this.changePalette(value); })
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Text('‹ 返回').fontSize(14).fontColor(this.p().primary).onClick(() => { router.back(); })
+        Text('外观设置').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).textAlign(TextAlign.Center)
+        Text('    ').fontSize(14)
+      }.width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+
+      Scroll() {
+        Column() {
+          this.groupTitle('外观')
+          Column() {
+            Row() {
+              Text('深浅色').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(this.mode === MODE_AUTO ? '跟随系统' : (this.mode === MODE_DARK ? '深色' : '浅色'))
+                .fontSize(12).fontColor(this.p().textPlaceholder)
+            }.width('100%').padding({ bottom: 10 })
+
+            Row() {
+              this.modeChip('跟随系统', MODE_AUTO)
+              this.modeChip('浅色', MODE_LIGHT)
+              this.modeChip('深色', MODE_DARK)
+            }.width('100%')
+
+            Row() {
+              Text('配色方案').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(this.paletteName === PALETTE_BRAND ? 'BIT101经典配色'
+                : (this.paletteName === PALETTE_CLASSIC ? '暖棕配色' : '清新青绿配色'))
+                .fontSize(12).fontColor(this.p().textPlaceholder)
+            }.width('100%').padding({ top: 12, bottom: 10 })
+
+            Column() {
+              this.paletteChip('BIT101经典配色', PALETTE_BRAND, '（实验性）')
+              this.paletteChip('暖棕配色', PALETTE_CLASSIC, '')
+              this.paletteChip('清新青绿配色', PALETTE_WARM, '')
+            }.width('100%').alignItems(HorizontalAlign.Start)
+
+            Text('BIT101经典配色为 1.12.0 起的默认配色（实验性深蓝）')
+              .fontSize(10).fontColor(this.p().textPlaceholder)
+              .width('100%').padding({ top: 2 })
+          }
+          .width('100%').padding(12)
+          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
+
+          if (this.toast.length > 0) {
+            Text(this.toast).fontSize(11).fontColor(this.p().stateAttention)
+              .width('100%').padding({ top: 8 })
+          }
+          Text('').height(24)
+        }.width('100%').padding({ left: 12, right: 12 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').layoutWeight(1).scrollBar(BarState.Off).align(Alignment.Top)
+    }.width('100%').height('100%').backgroundColor(this.p().background)
+  }
+}

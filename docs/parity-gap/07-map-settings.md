@@ -13,7 +13,7 @@
 | 地图 | `features/map`（瓦片地图、校区、地点定位） | `MapPage`（「图」Tab 在线瓦片）、`CampusMapPage`（楼栋索引）、`SpotDetailPage`（自习候选） |
 | 空教室 | `features/setting` 的「空教室查询设置」二级页 | `ClassroomPage`、`ClassroomService`、`ClassroomFree`、`CampusGrouping`、`StudySpotService` |
 | 班车 | `features/web` 无关；原版 `TransportScreen` 不在给定三模块内 | `ShuttlePage`、`ShuttleLogic` |
-| 设置 | `features/setting`（索引 + 12 个入口卡 + 二级子页） | `SettingsPage`（单页分组）、`NotifySettingsPage` |
+| 设置 | `features/setting`（索引 + **8** 个入口卡 + 二级子页，源码实证 `SettingIndexPage.kt:31-80`） | `SettingsPage`（单页分组）、`NotifySettingsPage` |
 | 诊断 / 缓存 / 关于 / Web | `features/setting`（About/日志导出）、`features/web`（「网」Tab） | `CacheCleanPage`、`DiagnosticsPage`、`AboutPage`、`WebServicesPage`、`WorldWebPage`、`WebShellPage` |
 
 ### 1.2 路径别名（表格内证据用别名，均可由下表还原为绝对路径）
@@ -42,8 +42,8 @@
 | `A:web/WebScreen.kt` | WebView 注入、score 自动填充、文件选择器、外链策略、进度条（全文 235 行） |
 | `A:web/WebViewModel.kt` | `BASE_URL=https://bit101.cn`、fakeCookie/sid/password（全文 20 行） |
 | `A:common/utils/InAppWebUrls.kt` | `isInternal` 统一判据（学校域 + bit101.cn + 10.0.0.55）（全文 59 行） |
-| `A:setting/SettingScreen.kt` | NavHost 12 条路由 + 索引页（全文 182 行） |
-| `A:setting/SettingIndexPage.kt` | **12 张入口卡**全量（全文 125 行） |
+| `A:setting/SettingScreen.kt` | NavHost **`index` + 8 条**二级路由（共 **9** 条，全文 **140** 行，`SettingScreen.kt:44,54-138`） |
+| `A:setting/SettingIndexPage.kt` | **8 张入口卡**全量（全文 **92** 行，`SettingIndexPage.kt:31-80`） |
 | `A:setting/component/Settings.kt` | `SettingsGroup` / `SettingsColumn` 组件（全文 85 行） |
 | `A:setting/page/FreeClassroomSettingPage.kt` | 空教室 3 个设置项（全文 201 行） |
 | `A:setting/viewmodel/FreeClassroomViewModel.kt` | `hideBusyClassroom=true` / `freeMinutesThreshold=5L` 默认（全文 76 行） |
@@ -62,7 +62,7 @@
 | `H:pages/CampusMapPage.ets` | 楼栋索引 48 栋、搜索、课程、系统地图 geo:（全文 405 行） |
 | `H:pages/ClassroomPage.ets` | 三级空教室、13 节、下拉刷新、FAB、日期上屏（全文 672 行） |
 | `H:pages/ShuttlePage.ets` | 班车 chip、下一班、按小时分组、免责（全文 379 行） |
-| `H:pages/SettingsPage.ets` | 单页 15 组设置全量（全文 1410 行） |
+| `H:pages/SettingsPage.ets` | 单页 **13 组**设置全量（审计基线全文 **1566** 行；G07-11 后已拆为 11 卡索引 + 二级页） |
 | `H:pages/CacheCleanPage.ets` | 清理页白名单、二次确认（全文 293 行） |
 | `H:pages/DiagnosticsPage.ets` | 诊断采集、一键复制、隐私边界（全文 227 行） |
 | `H:pages/AboutPage.ets` | 版本、changelog、检查更新、许可（全文 271 行） |
@@ -142,7 +142,7 @@
 | F36 | 下一班倒计时 /「今天已发完」/ 按小时分组 | 原版 `TransportScreen` 注释引用 | `nextDeparture` + `groupByHour` | ✅ | `H:core/ShuttleLogic.ts:107-118,149-180`；`H:pages/ShuttlePage.ets:292-353` |
 | F37 | 页面在场每 20s 刷新「现在」 | 原版 `LaunchedEffect(active)` 注释引用 | `setInterval(20000)` | ✅ | `H:pages/ShuttlePage.ets:110-116,119-124` |
 | F38 | 班车页头形态 | 课表区内顶部 tab、无页头 | push 子页带「‹ 返回」 | ⚠️ | `H:pages/ShuttlePage.ets:7-9,215-233`（原版文件未找到证据） |
-| F39 | 设置首页形态：12 入口卡 + 二级子页 NavHost | `SettingIndexPage` 12 卡 / `SettingScreen` 12 路由 | 单页 15 个分组 | ⚠️ | `A:setting/SettingIndexPage.kt:35-113`；`A:setting/SettingScreen.kt:46-181`；`H:pages/SettingsPage.ets:615-1408`；`RD:96` |
+| F39 | 设置首页形态：**Android 8 入口卡 + index/8 二级路由**（`SettingIndexPage.kt:31-80`、`SettingScreen.kt:44,54-138`） | 8 卡 / 9 路由 | **鸿蒙单页 13 组**（`SettingsPage.ets:715-1451`）+ 开发者选项折叠区（`:1453-1544`）；用户已拍板按实际做 10-12 卡，本 PRD 定 11 卡 | ⚠️ | `A:setting/SettingIndexPage.kt:31-80`；`A:setting/SettingScreen.kt:44,54-138`；`H:pages/SettingsPage.ets:715-1451`；`RD:147` |
 | F40 | 账号设置（头像/随机头像/昵称/签名/学号/UID/校园账号/社区/登录态检查/登出） | `AccountPage` 全量 | 「账号」组仅学号/状态/登录登出 | ❌ | `A:setting/page/AccountPage.kt:58-135`；`H:pages/SettingsPage.ets:680-724` |
 | F41 | 页面设置（拖动排序 / 设主页 / 隐藏 / 重置） | `PagesSettingPage` | 未找到 | ❌ | `A:setting/page/PagesSettingPage.kt:84-86,155-204`；`A:setting/SettingScreen.kt:69-80` |
 | F42 | 暗黑模式三档（跟随系统/浅/深） | `ThemeSettingPage` | `modeChip` 三档 | ✅ | `A:setting/page/ThemeSettingPage.kt:64-65`；`H:pages/SettingsPage.ets:638-650` |
@@ -207,15 +207,15 @@
 
 ### 3.4 设置项全量
 
-- **架构级差异（已登记有意取舍）**：Android = `SettingIndexPage` **12 张入口卡**（`A:setting/SettingIndexPage.kt:35-113`）+ `SettingScreen` **12 条二级路由**（`SettingScreen.kt:46-181`）；鸿蒙 = `SettingsPage` **单页 15 个分组**（`H:pages/SettingsPage.ets:615-1408`）。`RD:96` 明确「设置页 12 入口卡 + 8 个二级子页（现为分组列表，MIGRATION-BASELINE §9.3 记录为有意取舍）…需单独排期」。
-- Android 二级页设置项全量（附行号）：账号 10 项（`AccountPage.kt:58-135`）、页面编辑（`PagesSettingPage.kt:84-86,155-204`）、外观 4 项（`ThemeSettingPage.kt:58-77`）、课表数据 7 项 + 显示 7 开关（`CalendarSettingPage.kt:62-155`）、DDL 6 项（`DDLSettingPage.kt:43-99`）、动态 5 项（`ActivitySettingPage.kt:62-119`）、话廊 2 项（`GallerySettingPage.kt:50-56`）、提醒全量（`NotifySettingPage.kt:81-231`）、空教室 3 项（`FreeClassroomSettingPage.kt:108-128`）、关于（`AboutPage.kt:82-137`）。
+- **架构级差异（已登记有意取舍；只订正数字，判断原意保留）**：Android = `SettingIndexPage` **8 张入口卡**（`A:setting/SettingIndexPage.kt:31-80`）+ `SettingScreen` **`index` + 8 条二级路由**（共 9 条，`SettingScreen.kt:44,54-138`）；鸿蒙 = `SettingsPage` **单页 13 组**（`H:pages/SettingsPage.ets:715-1451`）+ 开发者选项折叠区（`:1453-1544`）。`RD:147` 明确「设置页入口卡 + 二级子页结构（现为分组列表，MIGRATION-BASELINE §9.3 记录为有意取舍）…需单独排期」。
+- Android 二级页设置项全量（附行号；按订正口径 Android 8 卡 / 鸿蒙 13 组，以下清单原意不变）：账号 10 项（`AccountPage.kt:58-135`）、页面编辑（`PagesSettingPage.kt:84-86,155-204`）、外观 4 项（`ThemeSettingPage.kt:58-77`）、课表数据 7 项 + 显示 7 开关（`CalendarSettingPage.kt:62-155`）、DDL 6 项（`DDLSettingPage.kt:43-99`）、动态 5 项（`ActivitySettingPage.kt:62-119`）、话廊 2 项（`GallerySettingPage.kt:50-56`）、提醒全量（`NotifySettingPage.kt:81-231`）、空教室 3 项（`FreeClassroomSettingPage.kt:108-128`）、关于（`AboutPage.kt:82-137`）。
 - 鸿蒙已对齐的：暗黑模式 3 档、配色 3 档、手动改课表入口、提醒设置（独立子页）、NFC 入口、默认校区。
 - 鸿蒙缺失的：账号设置细化、页面设置、课表数据设置 7 项中的多数、DDL 设置（订阅链接/乐学/变色/滞留）、动态设置、话廊设置、关于页联系方式/开源声明/导出日志。课表显示开关只有 2 项（边框/分隔线），`RD:70` 明确「周末列隐藏/当前时间线/考试信息未接（涉网格结构，不做假开关）」。
 - 鸿蒙多出的分组：成绩（成绩查询/出分提醒/立即检查一次）、校园（教学安排调整/校园楼栋）、存储与诊断、开发者选项（`SettingsPage.ets:789-830,1179-1387`）。
 
 ### 3.5 缓存清理
 
-- Android 设置索引 12 张卡中**没有**「清理缓存」入口 → **未找到证据**；`AboutPage.kt:136-137` 只有「导出日志」。
+- Android 设置索引 **8 张卡**中**没有**「清理缓存」入口 → **未找到证据**；`AboutPage.kt:136-137` 只有「导出日志」。
 - 鸿蒙 `H:pages/CacheCleanPage.ets` + `H:core/CacheIndex.ts:32-81` 白名单 6 类（课表/考试/成绩/教学调整/提醒记录/作业数据），`ddl_schedule_v1` 标 `userData`（`:74-80`），默认不勾 + 二次确认（`CacheCleanPage.ets:66-92,124-147`），设置页显示占用（`SettingsPage.ets:155-170`）。`RD:105,139` 记「存储与清理」为真机走查项、M11 新增能力。
 - 结论：这是鸿蒙**多出**的能力，不是待补差距；但「Android 是否有等价清缓存」需扩大材料范围才能定论。
 
@@ -258,7 +258,7 @@
 | G07-08 | WebView 文件选择器 | `H:pages/WorldWebPage.ets`、`H:pages/WebShellPage.ets` | H5 `<input type=file>` 点击能拉起系统文件选择并把结果回传 WebView；无可用应用时给出提示不崩（对齐 `A:web/WebScreen.kt:184-197`） | 中（ArkWeb 文件选择 API 需真机验，本次不验） | P1 |
 | G07-09 | 关于页「自动检查更新」开关 + 启动自动检查（默认开） | `H:pages/AboutPage.ets`、`H:service/VersionCheckService.ts`、`H:data/Prefs.ts` | 开关默认值 `true`；关闭后进关于页不自动发 `/version/` 请求，打开则自动发；手动「检查更新」按钮始终可用（对齐 `A:setting/page/AboutPage.kt:89-90,392-394`） | 低（只读 GET，无副作用；注意 `VersionCheckService` 的 308 尾斜杠纪律） | P1 |
 | G07-10 | 课表显示开关补齐 7 项（周六/周日/高亮今日/当前时间线/考试安排） | `H:pages/SettingsPage.ets`、`H:data/ScheduleDisplayStore.ts`、`H:pages/SchedulePage.ets` | 每组开关切换后课表网格可见变化；`RD:70` 明确「不做假开关」，故必须真接线，不能只加 UI | 中（涉网格结构，`RD:70` 已标注需真机对照） | P1 |
-| G07-11 | 设置页 12 入口卡 + 二级子页结构（`RD:96` 已登记「有意取舍，需单独排期」，须先拍板） | `H:pages/SettingsPage.ets` + 新增二级页 | 若拍板执行：设置首页出现 12 张入口卡且各自能进对应子页，现有 15 组内容不丢；若不拍板，则本条保持为「已登记取舍」不改代码 | 高（大规模结构搬迁 + 数据层，`RD:96` 明确需真机对照后再定） | P1 |
+| G07-11 | 设置页入口卡 + 二级子页结构：**Android 实际 8 卡（订正）；鸿蒙按实际做 10-12 卡（本 PRD 11 卡）；现有 13 组内容零丢失 + 开发者选项 7 项不丢**（`RD:147` 已登记「有意取舍，需单独排期」，用户 2026-12-01 已拍板执行） | `H:pages/SettingsPage.ets` + 新增二级页 | 设置首页出现 11 张入口卡且各自能进对应子页，13 组 + 开发者选项逐项有落点（`G07-11-PRD.md` §4 映射表） | 高（大规模结构搬迁 + 数据层，`RD:147` 明确需真机对照后再定） | P1 |
 | G07-12 | 补齐缺失设置子页（账号细化 / 页面设置 / 课表数据 7 项 / DDL / 动态 / 话廊 / 关于联系方式与导出日志） | `H:pages/SettingsPage.ets` 及新增页 | 逐项对照 `A:setting/page/*` 的 `title` 清单（见 §3.4）勾选；每项要么实现、要么显式标注「不做」并给原因，不允许静默缺失 | 高（多个依赖社区/账号/日历数据层） | P2 |
 | G07-13 | 地图旋转手势 | `H:raw/map.html`、`H:pages/MapPage.ets` | 双指旋转时瓦片随之旋转（对齐 `A:map/MapViewModel.kt:63` 的 `enableRotation()`）；旋转后 `goto`/`setZoom` 仍正确 | 中（Canvas 旋转会影响命中与瓦片范围计算，需重跑 `MapTileMath` 单测） | P2 |
 | G07-14 | ODbL 署名可点击跳版权页 | `H:raw/map.html`、`H:pages/MapPage.ets` | 点击署名能打开 `https://www.openstreetmap.org/copyright`（对齐 `A:map/MapScreen.kt:208-213`），打不开不崩且署名文字仍可见 | 低 | P2 |
@@ -339,3 +339,11 @@ v1.0 / 2026-11-24
 | G07-17 | ✅ 既有实现，核实登记（**无代码改动**） | `AboutPage` 已有失败态文案「检查失败（网络或服务不可用），请稍后重试」+ 成功态明确「服务端公告针对 Android 版，鸿蒙版更新请到应用市场」（不谎报鸿蒙最新）。`test-p1batch3` 静态守卫确认在。 |
 
 *v1.4 G07-14/17 进度 / 2026-11-27*
+
+### 7.5 G07-11 设置页入口卡 + 二级页拆分（2026-12-01，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| G07-11 | ⚠️ 代码完成 + 静态绿，**真机待验，不判 ✅** | alpha.65；一级 `SettingsPage` 改为 11 卡索引（目录唯一真相 `corelogic/SettingIndexCards.ts`），9 张新建二级页 + 2 张复用；PRD §4 的 13 组 45 项 + 开发者选项 7 项 + 页面级 2 件逐项有落点；R1–R6 副作用全部点击触发（Q3 去掉 EC 会话自动复查、改提示条 + 「重新检查」），索引页不实现 `aboutToAppear`。`tools/check-settings-split.mjs` 六道守卫登记进全测，故意拆红验过（证据 `evidence/g07d11-20261201/`）。真机需验：11 卡布局/返回、深浅 × 三 palette 一致性、登录态回刷、进页不发请求、逐项走查（PRD §8 T1–T7）。 |
+
+*v1.5 G07-11 进度 / 2026-12-01*

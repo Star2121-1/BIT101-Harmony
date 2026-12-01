@@ -1,0 +1,6 @@
+(node:33592) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL: G-3 索引页不实现 aboutToAppear（零 async 加载）
+pass=576 fail=1
+G07-11 守卫失败 1 条
+EXIT=1

@@ -1,0 +1,307 @@
+/**
+ * G07-11 C3 课程表设置。
+ * PRD §4 组3 项 3.1–3.4 + 组8 项 8.1–8.3 + 组9 项 9.2–9.3 → 本页
+ *
+ * 跨页单例只订阅：`STORAGE_TERM` 用 @StorageLink（不建本地副本）；
+ * 课程配色族沿用 CourseColorFamilyStore，主题写入仍只在 C2。
+ */
+
+import { router } from '@kit.ArkUI';
+import { Context } from '@kit.AbilityKit';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { TermStore, STORAGE_TERM, splitTermsByRecentYears } from '../data/TermStore.ts';
+import type { TermSplit } from '../data/TermStore.ts';
+import { SchoolService } from '../service/SchoolService.ts';
+import { TimeTableStore } from '../data/TimeTableStore.ts';
+import {
+  loadScheduleDisplay, saveScheduleDisplayFlag,
+  ScheduleDisplayFlags, defaultScheduleDisplay, KEY_SHOW_BORDER, KEY_SHOW_DIVIDER
+} from '../data/ScheduleDisplayStore.ts';
+import {
+  CourseColorFamily, ALL_COURSE_FAMILIES, courseFamilyLabel, DEFAULT_COURSE_FAMILY
+} from '../core/theme/CoursePalette.ts';
+import { loadCourseFamily, saveCourseFamily } from '../data/CourseColorFamilyStore.ts';
+import { PAGE_TIME_TABLE, PAGE_OVERLAY } from '../corelogic/SearchNav.ts';
+import { switchA11y } from '../corelogic/A11yText.ts';
+import { info, warn } from '../core/log/BitLog.ts';
+
+/** 近期学期保留学年数（与搬迁前一致）。 */
+const RECENT_TERM_YEARS: number = 3;
+
+@Entry
+@Component
+struct ScheduleSettingsPage {
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
+  @StorageLink(STORAGE_TERM) termOverride: string = '';
+  @State termList: string[] = [];
+  @State termBusy: boolean = false;
+  @State termMsg: string = '';
+  @State termExpanded: boolean = false;
+  @State displayFlags: ScheduleDisplayFlags = defaultScheduleDisplay();
+  @State courseFamily: CourseColorFamily = DEFAULT_COURSE_FAMILY;
+  @State familyPickerOpen: boolean = false;
+  @State ttCustom: boolean = false;
+  @State toast: string = '';
+
+  private p(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
+
+  aboutToAppear(): void {
+    void this.loadDisplayFlags();
+    void this.loadTermList();
+    void this.loadLocalCourseFamily();
+    void this.loadTtCustom();
+  }
+
+  private async loadDisplayFlags(): Promise<void> {
+    try {
+      this.displayFlags = await loadScheduleDisplay();
+    } catch (e) {
+      warn('ScheduleSettings display flags fail: ' + JSON.stringify(e));
+    }
+  }
+
+  private async toggleDisplayFlag(key: string, value: boolean): Promise<void> {
+    await saveScheduleDisplayFlag(key, value);
+    await this.loadDisplayFlags();
+    this.toast = '已保存，切回课表生效';
+  }
+
+  private async loadLocalCourseFamily(): Promise<void> {
+    try {
+      this.courseFamily = await loadCourseFamily();
+    } catch (e) {
+      warn('ScheduleSettings course family fail: ' + JSON.stringify(e));
+    }
+  }
+
+  private async loadTtCustom(): Promise<void> {
+    try {
+      this.ttCustom = await TimeTableStore.isCustom();
+    } catch (e) {
+      this.ttCustom = false;
+    }
+  }
+
+  /** 拉学期列表：进页一次 + 用户点「重新读取学期列表」；异步失败如实上屏。 */
+  private async loadTermList(): Promise<void> {
+    if (this.termBusy) {
+      return;
+    }
+    this.termBusy = true;
+    this.termMsg = '';
+    try {
+      const ctx: Context = getContext(this) as Context;
+      const list: string[] = await SchoolService.getTermList(ctx);
+      this.termList = list;
+      if (list.length === 0) {
+        this.termMsg = '教务没有返回任何学期';
+      }
+      info('ScheduleSettings termList=' + list.length);
+    } catch (e) {
+      this.termMsg = '取不到学期列表（' + (e as Error).message + '）';
+      warn('ScheduleSettings termList fail: ' + JSON.stringify(e));
+    }
+    this.termBusy = false;
+  }
+
+  /** 切学期（'' = 跟随教务）；只写共享 TermStore，AppStorage 广播课表页自重载。 */
+  private async changeTerm(value: string): Promise<void> {
+    if (value === this.termOverride) {
+      return;
+    }
+    try {
+      const ctx: Context = getContext(this) as Context;
+      await TermStore.set(ctx, value);
+      this.termMsg = value.length > 0 ? '已切到 ' + value : '已恢复跟随教务';
+      info('ScheduleSettings term -> ' + (value.length > 0 ? value : '(follow)'));
+    } catch (e) {
+      this.termMsg = '保存学期失败（' + (e as Error).message + '）';
+      warn('ScheduleSettings changeTerm fail: ' + JSON.stringify(e));
+    }
+  }
+
+  private termSplit(): TermSplit {
+    return splitTermsByRecentYears(this.termList, RECENT_TERM_YEARS);
+  }
+
+  private visibleTerms(): string[] {
+    const split: TermSplit = this.termSplit();
+    const collapsed: string[] = split.recent.slice();
+    if (this.termOverride.length > 0 && !split.recent.includes(this.termOverride)) {
+      collapsed.push(this.termOverride);
+    }
+    return this.termExpanded ? split.recent.concat(split.old) : collapsed;
+  }
+
+  private oldTermCount(): number {
+    return this.termSplit().old.length;
+  }
+
+  private async pickCourseFamily(f: CourseColorFamily): Promise<void> {
+    this.courseFamily = f;
+    this.familyPickerOpen = false;
+    try {
+      await saveCourseFamily(f);
+      this.toast = '课程配色：' + courseFamilyLabel(f);
+    } catch (e) {
+      this.toast = '保存失败：' + (e as Error).message;
+      warn('ScheduleSettings save course family fail: ' + JSON.stringify(e));
+    }
+  }
+
+  private push(url: string): void {
+    router.pushUrl({ url: url }).catch((e: Error) => {
+      this.toast = '跳转失败：' + JSON.stringify(e);
+    });
+  }
+
+  @Builder
+  groupTitle(text: string) {
+    Text(text).fontSize(11).fontColor(this.p().textPlaceholder)
+      .width('100%').padding({ left: 4, top: 18, bottom: 6 })
+  }
+
+  @Builder
+  termChip(label: string, value: string) {
+    Text(label).fontSize(13)
+      .fontColor(this.termOverride === value ? this.p().onPrimary : this.p().onSurfaceVariant)
+      .backgroundColor(this.termOverride === value ? this.p().primary : this.p().background)
+      .borderRadius(14).padding({ left: 14, right: 14, top: 6, bottom: 6 })
+      .margin({ right: 8, bottom: 8 })
+      .onClick(() => { this.changeTerm(value); })
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Text('‹ 返回').fontSize(14).fontColor(this.p().primary).onClick(() => { router.back(); })
+        Text('课程表设置').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).textAlign(TextAlign.Center)
+        Text('    ').fontSize(14)
+      }.width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+
+      Scroll() {
+        Column() {
+          this.groupTitle('学期')
+          Column() {
+            Row() {
+              Text('当前学期').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(this.termOverride.length > 0 ? this.termOverride : '跟随教务')
+                .fontSize(13).fontColor(this.p().onSurfaceVariant)
+              if (this.termBusy) {
+                LoadingProgress().width(16).height(16)
+                  .color(this.p().primary).margin({ left: 6 })
+              }
+            }.width('100%').padding({ bottom: 10 })
+
+            if (this.termList.length > 0) {
+              Flex({ wrap: FlexWrap.Wrap }) {
+                this.termChip('跟随教务', '')
+                ForEach(this.visibleTerms(), (t: string) => {
+                  this.termChip(t, t)
+                }, (t: string) => 'term_' + t)
+              }.width('100%')
+              if (this.oldTermCount() > 0) {
+                Text(this.termExpanded
+                  ? '收起旧学期'
+                  : '展开旧学期（更早的 ' + this.oldTermCount().toString() + ' 个）')
+                  .fontSize(11).fontColor(this.p().primary)
+                  .width('100%').margin({ top: 6 })
+                  .onClick(() => { this.termExpanded = !this.termExpanded; })
+              }
+            } else {
+              Text(this.termMsg.length > 0 ? this.termMsg : '正在读取学期列表…')
+                .fontSize(11).fontColor(this.p().onSurfaceVariant).width('100%')
+            }
+            if (this.termList.length > 0 && this.termMsg.length > 0) {
+              Text(this.termMsg).fontSize(11).fontColor(this.p().onSurfaceVariant)
+                .width('100%').padding({ top: 4 })
+            }
+            if (this.termList.length === 0 && !this.termBusy && this.termMsg.length === 0) {
+              Button('重新读取学期列表').fontSize(12).height(32).margin({ top: 6 })
+                .width('100%').backgroundColor(this.p().surface2)
+                .fontColor(this.p().onSurfaceVariant)
+                .onClick(() => { this.loadTermList(); })
+            }
+          }.width('100%').padding(12)
+          .backgroundColor(this.p().surface2).borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
+
+          this.groupTitle('课表显示')
+          Column() {
+            Row() {
+              Text('课程卡边框').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('课程块四周细边框，默认关').fontSize(11).fontColor(this.p().textPlaceholder)
+              Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showBorder })
+                .accessibilityText(switchA11y('课程卡边框', this.displayFlags.showBorder))
+                .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_BORDER, on); })
+            }.width('100%').padding({ bottom: 10 })
+            Row() {
+              Text('网格分隔线').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('空格的横竖细线，默认开').fontSize(11).fontColor(this.p().textPlaceholder)
+              Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showDivider })
+                .accessibilityText(switchA11y('网格分隔线', this.displayFlags.showDivider))
+                .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_DIVIDER, on); })
+            }.width('100%')
+
+            Row() {
+              Text('课程配色').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(courseFamilyLabel(this.courseFamily)).fontSize(13).fontColor(this.p().textPlaceholder)
+              Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
+            }.width('100%').padding({ top: 10 })
+            .border({ width: { top: 0.5 }, color: this.p().outlineVariant })
+            .onClick(() => { this.familyPickerOpen = !this.familyPickerOpen; })
+            if (this.familyPickerOpen) {
+              Column() {
+                ForEach(ALL_COURSE_FAMILIES, (f: CourseColorFamily) => {
+                  Row() {
+                    Text(courseFamilyLabel(f)).fontSize(13)
+                      .fontColor(f === this.courseFamily ? this.p().primary : this.p().onSurface)
+                      .layoutWeight(1)
+                    if (f === this.courseFamily) {
+                      Text('✓').fontSize(13).fontColor(this.p().primary)
+                    }
+                  }.width('100%').padding({ top: 8, bottom: 8 })
+                  .border({ width: { bottom: 0.5 }, color: this.p().outlineVariant })
+                  .onClick(() => { this.pickCourseFamily(f); })
+                }, (f: CourseColorFamily) => 'cf_' + f)
+              }.width('100%').margin({ top: 8 })
+            }
+          }.width('100%').padding(12)
+          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
+
+          this.groupTitle('查找')
+          Column() {
+            Row() {
+              Text('作息时间').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(this.ttCustom ? '自定义' : '学校官方').fontSize(13).fontColor(this.p().textPlaceholder)
+              Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
+            }.width('100%').padding({ bottom: 10 })
+            .onClick(() => { this.push(PAGE_TIME_TABLE); })
+
+            Row() {
+              Text('手动改课表').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('改 / 藏 / 新增').fontSize(13).fontColor(this.p().textPlaceholder)
+              Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
+            }.width('100%')
+            .onClick(() => { this.push(PAGE_OVERLAY); })
+          }.width('100%').padding(12)
+          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
+
+          if (this.toast.length > 0) {
+            Text(this.toast).fontSize(11).fontColor(this.p().stateAttention)
+              .width('100%').padding({ top: 8 })
+          }
+          Text('').height(24)
+        }.width('100%').padding({ left: 12, right: 12 }).alignItems(HorizontalAlign.Start)
+      }.width('100%').layoutWeight(1).scrollBar(BarState.Off).align(Alignment.Top)
+    }.width('100%').height('100%').backgroundColor(this.p().background)
+  }
+}

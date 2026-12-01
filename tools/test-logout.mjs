@@ -21,14 +21,15 @@ function has(s, needle) {
 }
 
 const session = code('../entry/src/main/ets/data/SessionStore.ts');
-const settings = code('../entry/src/main/ets/pages/SettingsPage.ets');
+// G07-11：登出入口拆到 C1 账号设置页。
+const settings = code('../entry/src/main/ets/pages/AccountSettingsPage.ets');
 
 console.log('\n=== 退出清空单点 (#150) ===');
 
 {
   // 单点方法存在
   ok(has(session, 'static async logoutAll()'), 'SessionStore 有唯一退出入口 logoutAll()');
-  ok(has(settings, 'await SessionStore.logoutAll()'), '设置页退出调唯一入口');
+  ok(has(settings, 'await SessionStore.logoutAll()'), '账号设置页退出调唯一入口');
 }
 
 {
