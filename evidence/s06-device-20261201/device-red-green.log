@@ -1,0 +1,32 @@
+PASS 操作系统 底色是 8 位 #AARRGGBB：#FFE7ECF3
+PASS 操作系统 alpha 字节 FF = 独立哈希算出的 FF（shade=0）
+PASS 计算机系统导论 底色是 8 位 #AARRGGBB：#DDE7ECF3
+FAIL 计算机系统导论 alpha 字节 DD = 独立哈希算出的 FF（shade=3）
+PASS 计算机视觉 底色是 8 位 #AARRGGBB：#DDE7ECF3
+FAIL 计算机视觉 alpha 字节 DD = 独立哈希算出的 FF（shade=3）
+PASS 汇编语言与接口技术 底色是 8 位 #AARRGGBB：#DDE7ECF3
+FAIL 汇编语言与接口技术 alpha 字节 DD = 独立哈希算出的 FF（shade=3）
+PASS 强化学习 底色是 8 位 #AARRGGBB：#C6E7ECF3
+FAIL 强化学习 alpha 字节 C6 = 独立哈希算出的 FF（shade=5）
+PASS 同族下至少 2 档 alpha（实际 ['C6', 'DD', 'FF']）
+
+RESULT: FAIL  (4 failed)
+PASS 操作系统 底色是 8 位 #AARRGGBB：#FFE7ECF3
+PASS 操作系统 alpha 字节 FF = 独立哈希算出的 FF（shade=0）
+PASS 计算机系统导论 底色是 8 位 #AARRGGBB：#DDE7ECF3
+PASS 计算机系统导论 alpha 字节 DD = 独立哈希算出的 DD（shade=3）
+PASS 计算机视觉 底色是 8 位 #AARRGGBB：#DDE7ECF3
+PASS 计算机视觉 alpha 字节 DD = 独立哈希算出的 DD（shade=3）
+PASS 汇编语言与接口技术 底色是 8 位 #AARRGGBB：#DDE7ECF3
+PASS 汇编语言与接口技术 alpha 字节 DD = 独立哈希算出的 DD（shade=3）
+PASS 强化学习 底色是 8 位 #AARRGGBB：#C6E7ECF3
+PASS 强化学习 alpha 字节 C6 = 独立哈希算出的 C6（shade=5）
+PASS 同族下至少 2 档 alpha（实际 ['C6', 'DD', 'FF']）
+
+RESULT: PASS  (0 failed)
+
+=== 首轮假红说明（如实记录）===
+第一次尝试用多行字符串替换做 mutation，assert 报 "mutation not applied"（脚本未被改写），
+此时跑出的 EXIT=0 是**假绿不是有效红**，故未计入。改用单行精确替换后：
+RED_EXIT=1（4 条断言变红：操作系统/计算机视觉/汇编/强化学习 alpha 期望不符），
+恢复 byte-identical 后 GREEN_EXIT=0。判据可证伪成立。

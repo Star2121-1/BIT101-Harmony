@@ -1,5 +1,14 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-01 alpha.66（versionCode 65→66）S06 深浅档接入课表块渲染——代码完成 + 静态绿 + 真机数据级验（部分），视觉/调休叠加待验**：
+> - 改动：`corelogic/ScheduleTint.ts` 新增纯函数 `shadedScheduleColors`（只调一次 `tintedScheduleColors`，再按 **title** 取 `fillAlphaOf`，只给 `fill` 拼 8 位 `#AARRGGBB`；`ink`/`mark` 原样透传，空 title 直接返回 tint 结果不施深浅）；`SchedulePage.ets:blockColors` 改调该函数并传 title，`courseColorOf` 仍只算 idx。调休 tint 仍在 alpha 之前；页面未用 `.opacity()`，文字与 4px 竖条保持不透明。`AppScope/app.json5` 65→66 / `1.0.0-alpha.66`（先提版本再构建）。不改色族算法与 `tintedScheduleColors` 既有契约。
+> - 单测：新增 `tools/test-s06-shade.mjs`（**156 断言**，含 Android Kotlin 独立 JS 参照逐值对照、9 档值域 min=0.64/max=1.0、12 门课 ≥4 档、fill-only alpha、调休叠序、空块、alpha 前两位格式陷阱、UI 静态守卫），登记在 `run-tests.sh` suites 末尾。
+> - 拆红：**4/4 真红绿**（alpha 误加 ink → 「ink 仍 7 位不透明」红；反序取未 tint 色 → 「holiday fill RGB = tint 后的色」红；`#RRGGBBAA` → 「块底 alpha 字节 = 参照值」红；注入 `.opacity(0.6)` → 「块容器链禁 .opacity()」红）；每组校验 mutation applied + restore byte-identical，日志 `evidence/s06d66-20261201/red-green.log`（首轮 M4 恢复后 Node 退出阶段偶发 3221226505，重跑全组 GREEN exit=0，已如实记录）。
+> - 全测：`110/110 套件 5884 断言 EXIT=0`（`evidence/s06d66-20261201/full-tests-rerun.log`）；`test-scheduletint` 113 / `test-p1batch3` 64 / `test-coursefamily` 101 / `test-s06-shade` 156 均绿。首轮与编译并行时 `test-netalert` 29 断言全过但 Node 退出码 127（`UV_HANDLE_CLOSING` 环境偶发），串行重跑全绿，非断言失败。
+> - 编译门：`assembleHap` **BUILD SUCCESSFUL、EXIT=0、0 ERROR**（33 tasks）。首次全量构建 1 min 42 s 968 ms（24 executed / 9 up-to-date，`evidence/s06d66-20261201/build.log`）；QA 独立增量复核 6 s 487 ms（14 executed / 19 up-to-date，缓存命中，耗时差异非矛盾）。
+> - ✅ **真机数据级验（2026-12-01，设备 4CY9K25614019980，alpha.65→66 装机、`bm dump` versionCode 66 确认、未 uninstall）；一手证据 `evidence/s06-device-20261201/`**：课表页 5 门真实课程的块底色均为 8 位 `#AARRGGBB`，alpha 字节与**独立 Python FNV-1a** 从课名算出的档位逐课吻合（`FF/DD/DD/DD/C6`，shade 0/3/3/3/5）；同族出现 3 档 alpha ⇒ 层次真机生效。`check-shade-device.py` 11 断言 PASS；拆红（shade 恒 0）EXIT=1（4 条红）、恢复 EXIT=0，首轮假红如实记入 `device-red-green.log`。
+> - ⚠️ **真机未验，不判 ✅**：文字与 4px 竖条的视觉不淡化（dumpLayout 无 fontColor/border 字段，仅静态守卫 + 弱断言）、放假/补课列 tint×alpha 叠加（本周无调休列）、主题切换首帧瞬态；代码/静态层不倒推这些项。差距文档域 02 表 2/3/4 与 §7.3、域 08 第 9 行/§3.1/§133 的过时 ❌ 已订正。
+
 > **2026-12-01 alpha.65（versionCode 64→65）G07-11 设置页入口卡 + 二级页拆分——代码完成、真机集中验（部分项）**：
 > - 用户拍板按实际做 10-12 卡；本轮定为 **11 卡 = 9 张新建二级页 + 2 张复用**（C6 `NotifySettingsPage` 零改动、C11 `AboutPage` 只补「网页服务」一行）。Android 实际 **8 卡**，鸿蒙原 **13 组 + 开发者选项 7 项**，订正了文档里过时的「12 卡 / 15 组」说法；话廊无我方内容，**不设空卡**。
 > - 一级 `SettingsPage` 重写为纯索引：`corelogic/SettingIndexCards.ts` 是 11 卡唯一真相；**不实现 `aboutToAppear`**，`onPageShow` 只做一次本地只读 `SessionStore.snapshot()` 刷新账号卡（无外网）。R1–R6 副作用全部改为点击触发：出分检查 / EC 拉作业 / **EC 会话检查（去自动路径）** / 诊断 / 取校区 / 登出；Q3 用 `@State eclassReturnHint` + 返回提示条 + 「重新检查」按钮保留等价用户路径。`busy` 每页局部，跨页 store 只订阅不复制。

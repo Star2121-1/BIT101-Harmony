@@ -33,9 +33,9 @@
 | # | 功能点 | Android | 鸿蒙 | 状态 | 证据 (file:line) |
 |---|---|---|---|---|---|
 | 1 | 课表网格（周次/节次/今日高亮/跨节块） | 完整 | 完整，`buildColumn` 同源 | ✅ | `[A]course/CourseScheduleCalendar.kt:64-413`；`[H]pages/SchedulePage.ets:585-621`；`[R]:382` M2-2 |
-| 2 | **课程配色族** Auto/Legacy/Classic/Morandi/Brand | 五档 + 单测 | **仅一套 12 色**，无族切换 | ❌ | `[AC]setting/base/CourseScheduleSettings.kt:72-119`；`[AD]schedule/CourseColorResolver.kt:33-39`；`[H]core/theme/CoursePalette.ts:18-47`；全仓 Grep `CourseColorFamily/Morandi` 无匹配 |
-| 3 | 单课颜色覆盖（课名→色号，可改/重置） | 有，详情对话框可改 | **未找到证据** | ❌ | `[A]course/CourseSchedule.kt:287-295`；`[AC]setting/base/CourseScheduleSettings.kt:149-162,227`；鸿蒙 Grep `colorOverride/选色` 无匹配 |
-| 4 | 课块深浅档 shadeOf / fillAlphaOf（9 档） | 有，层次编码 | 仅 `of()` 色号，无深浅 | ❌ | `[AD]schedule/CourseColorLogic.kt:44-68`；`[H]corelogic/CourseColorLogic.ts:41-44` |
+| 2 | **课程配色族** Auto/Legacy/Classic/Morandi/Brand | 五档 + 单测 | 五档已落地：`CoursePalette.ts` 四套 12 色 + auto 解析，设置二级页切换 | ✅（真机待集中验） | `[AC]setting/base/CourseScheduleSettings.kt:72-119`；`[AD]schedule/CourseColorResolver.kt:33-39`；落点 `[H]pages/ScheduleSettingsPage.ets` 族切换 + `[H]pages/SchedulePage.ets` 族读取 + `[H]core/theme/CoursePalette.ts`（alpha.51，见 §7.1） |
+| 3 | 单课颜色覆盖（课名→色号，可改/重置） | 有，详情对话框可改 | 有：`CourseColorFamilyStore` 存课名→色号，课程详情 12 色 chips + 重置 | ✅（真机待集中验） | `[A]course/CourseSchedule.kt:287-295`；落点 `[H]pages/SchedulePage.ets` 单课改色 chips + `[H]data/CourseColorFamilyStore.ts`（alpha.51，见 §7.1） |
+| 4 | 课块深浅档 shadeOf / fillAlphaOf（9 档） | 有，层次编码 | 逻辑 + 课表块渲染均已接入：alpha 只叠块底 fill，ink/竖条不透明 | ✅（真机数据级验；视觉/调休 ⚠️） | `[AD]schedule/CourseColorLogic.kt:44-68`；`[A]course/CourseScheduleItem.kt:52`；落点 `[H]corelogic/ScheduleTint.ts:shadedScheduleColors` + `[H]pages/SchedulePage.ets:blockColors`（alpha.66，见 §7.3）；真机 `evidence/s06-device-20261201/` |
 | 5 | 调休列配色（放假灰/补课第三色） | `tinted()` 变体 | `tintedScheduleColors` 同源 | ✅ | `[A]course/CourseScheduleCalendar.kt:108-121`；`[H]pages/SchedulePage.ets:9-10` |
 | 6 | 教学调整应用到网格（放假保留/补课换天/角标） | 三条规则 | 同源移植 | ✅ | `[A]course/CourseScheduleAdjustmentLogic.kt:40-84`；`[H]corelogic/CourseWeekdayLogic.ts:19-29`；`[R]:387` M2-7 |
 | 7 | 教学调整提示条连续合并 summarize | 连续放假合并成一段 | 仅 `todayBadge`「只讲今天」，未找到 summarize 等价 | ⚠️ | `[A]course/CourseScheduleAdjustmentLogic.kt:130-151`；`[H]corelogic/TeachingAdjustmentView.ts:107-120` |
@@ -70,7 +70,9 @@
 ### 3.1 课表配色族（差异最大，P0）
 Android 有独立第三轴 `CourseColorFamily = Auto / Legacy / Classic / Morandi / Brand`（`[AC]setting/base/CourseScheduleSettings.kt:72-119`，默认 Legacy），`Auto` 按 `AppPalette` 解析为 Legacy 或 Classic（`[AD]schedule/CourseColorResolver.kt:33-39`），并有单课覆盖 `courseColorOverrides`（同文件 :149-162,227）与 9 档深浅 `[AD]schedule/CourseColorLogic.kt:44-68`。
 
-鸿蒙**只有一套亮/暗 12 色表**（`[H]core/theme/CoursePalette.ts:18-47`）与一个 `of()` 哈希（`[H]corelogic/CourseColorLogic.ts:41-44`），全仓 Grep `CourseColorFamily / Morandi / colorOverride` 无匹配。两端默认都是统色，`[R]:193` 已真机对齐默认观感，**故差异不在首屏颜色而在「用户无法切换族与单课改色」**——与「UI/外观/配色肉眼无区别」的用户口径冲突。
+> **订正（alpha.51/66）**：此段为 v1.0 审计时的历史判断。现 `CoursePalette.ts` 已有 legacy/classic/morandi/brand 四套 12 色 + auto 解析（`courseColorsOf`），`ScheduleSettingsPage` 可切族，`SchedulePage` 读族并提供单课改色 chips（`CourseColorFamilyStore`）；alpha.66 又接上 9 档深浅（§7.3）。两端默认仍都是统色，差异只剩真机观感未集中验，不再是「无族/无覆盖」。
+
+~~鸿蒙**只有一套亮/暗 12 色表**（`[H]core/theme/CoursePalette.ts:18-47`）与一个 `of()` 哈希（`[H]corelogic/CourseColorLogic.ts:41-44`），全仓 Grep `CourseColorFamily / Morandi / colorOverride` 无匹配。两端默认都是统色，`[R]:193` 已真机对齐默认观感，**故差异不在首屏颜色而在「用户无法切换族与单课改色」**——与「UI/外观/配色肉眼无区别」的用户口径冲突。~~
 
 ### 3.2 滑动切周
 方向**与直觉相反**：Android 切周仅两颗悬浮按钮（`[A]course/CourseScheduleCalendar.kt:386-395`，其 `draggable` 只用于 FAB 垂直拖动 :372-381）；鸿蒙有左右滑动（`SwipeGesture` + `WeekNav.ts`，`[H]pages/SchedulePage.ets:643-651,1066-1072`），`[R]:140` M12 记载为新增。鸿蒙为超集，无需补 Android。
@@ -153,7 +155,7 @@ v1.0 / 2026-11-24
 
 | 编号 | 状态 | 证据 |
 |---|---|---|
-| S06 | ⚠️ 纯逻辑完成 + 静态绿，**课表 UI 接线/真机待集中验** | alpha.61；`CourseColorLogic` 加 `SHADE_STEPS=9/shadeOf/fillAlphaOf`（逐字对齐 Android `CourseColorLogic.kt:45-68`：`(fnv1a32 ushr 8)%9`、`1-shade*0.045`），哈希高位取档与色号低位互不干扰，同课永远同档不闪。`test-p1batch3` 64 断言（含 12 门课 ≥4 档层次守卫）+ 拆红反证（档位全平即红，`evidence/p1batch3-20261127/red-shade-flat.log`）。⚠️ **未接课表块渲染**：`SchedulePage.blockColors` 当前返回纯色，深浅档需在块底叠透明度（涉网格结构 + 真机对照），本批只落可测纯逻辑，不冒称 UI 完成。 |
+| S06 | ✅ 代码完成 + 静态绿 + **真机数据级验（部分）**（原「未接课表块渲染」已订正） | alpha.61 落纯逻辑：`CourseColorLogic` 加 `SHADE_STEPS=9/shadeOf/fillAlphaOf`（对齐 Android `(fnv1a32 ushr 8)%9`、`1-shade*0.045`），`test-p1batch3` 拆红见 `evidence/p1batch3-20261127/red-shade-flat.log`。**alpha.66 已接课表块渲染**：新增纯函数 `ScheduleTint.shadedScheduleColors`（只调一次 `tintedScheduleColors`，再按 title 取 `fillAlphaOf`，仅给 fill 拼 8 位 `#AARRGGBB`）；`SchedulePage.blockColors` 改为调用它并传 title；调休 tint 仍在 alpha 之前，ink/4px 竖条保持不透明，空块不施深浅；禁止 `.opacity()` 淡化整块。`tools/test-s06-shade.mjs` 156 断言 + 4 组拆红真红绿（`evidence/s06d66-20261201/red-green.log`）。**真机（alpha.66）**：5 门真实课程块底色为 8 位 `#AARRGGBB`，alpha 字节与独立 Python FNV-1a 逐课吻合（FF/DD/DD/DD/C6，3 档），`check-shade-device.py` 11 断言 PASS + 拆红可证伪，证据 `evidence/s06-device-20261201/`。⚠️ 文字/竖条视觉不淡化、调休列 tint×alpha 叠加、首帧瞬态仍未验，不写成真机 ✅。 |
 | S09 | ⚠️ 登记为**真机补验项**（代码未改） | Android 对照源码未定位到「连续合并 summarize」的明确实现（「未找到证据」≠「不存在」）；鸿蒙 `TeachingAdjustmentView` 有 titleOf/upcoming/past/todayBadge/hasUpcomingWithin，无合并逻辑。无契约不臆造，保持现状，待真机对照列表页后再定。 |
 
 *v1.3 S06/S09 进度 / 2026-11-27*

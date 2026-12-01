@@ -1,0 +1,48 @@
+S06 red-green log (alpha.66)
+========================================================================
+
+BASELINE exit=0 (ALL PASS pass=156)
+
+--- M1 alpha 误加到 ink ---
+judge: ink must stay opaque
+mutation applied=True (entry/src/main/ets/corelogic/ScheduleTint.ts)
+RED   exit=1 first-failure: AssertionError [ERR_ASSERTION]: legacy/false ink 仍 7 位不透明
+RESTORE byte-identical=True
+GREEN exit=0 (ALL PASS pass=156)
+  AssertionError [ERR_ASSERTION]: legacy/false ink 仍 7 位不透明
+  actual: false,
+  expected: true,
+
+--- M2 反序：fill 取未 tint 的色再叠 alpha（tint 未作用于 RGB） ---
+judge: tint order must be tint-then-alpha
+mutation applied=True (entry/src/main/ets/corelogic/ScheduleTint.ts)
+RED   exit=1 first-failure: AssertionError [ERR_ASSERTION]: holiday fill RGB = tint 后的色（不是无 tint 原始色）
+RESTORE byte-identical=True
+GREEN exit=0 (ALL PASS pass=156)
+  AssertionError [ERR_ASSERTION]: holiday fill RGB = tint 后的色（不是无 tint 原始色）
+  actual: 'EBD898',
+  expected: 'E5E6E4',
+
+--- M3 格式陷阱：withAlpha 改成 #RRGGBBAA ---
+judge: alpha byte must be first (#AARRGGBB)
+mutation applied=True (entry/src/main/ets/core/theme/colorUtil.ts)
+RED   exit=1 first-failure: AssertionError [ERR_ASSERTION]: 操作系统 块底 alpha 字节 = 参照值
+RESTORE byte-identical=True
+GREEN exit=0 (ALL PASS pass=156)
+  AssertionError [ERR_ASSERTION]: 操作系统 块底 alpha 字节 = 参照值
+  actual: 'E7',
+  expected: 'FF',
+
+--- M4 注入 .opacity(0.6) 到 courseBlock 块容器 ---
+judge: no .opacity on block container
+mutation applied=True (entry/src/main/ets/pages/SchedulePage.ets)
+RED   exit=1 first-failure: AssertionError [ERR_ASSERTION]: 块容器链禁 .opacity()（会连带淡化文字与竖条）
+RESTORE byte-identical=True
+GREEN exit=0 (ALL PASS pass=156)
+  AssertionError [ERR_ASSERTION]: 块容器链禁 .opacity()（会连带淡化文字与竖条）
+  actual: false,
+  expected: true,
+
+NOTE: 首轮驱动 M4 恢复后 Node 进程曾在退出阶段返回 3221226505（0xC0000409），
+但同一运行 stdout 已打出 ALL PASS pass=156；整轮重跑（本日志）BASELINE/M1-M4 全部
+GREEN exit=0，RED exit=1，恢复逐字相同。判定以重跑日志为准，不掩盖该偶发现象。

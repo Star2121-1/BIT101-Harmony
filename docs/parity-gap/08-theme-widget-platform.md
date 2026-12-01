@@ -42,7 +42,7 @@
 | 6 | 全局订阅 | `CompositionLocalProvider` | `@StorageLink('ui_dark'/'ui_palette')` | ✅ | `Theme.kt:82-90`；`ThemeStore.ts:31-35,171-172` |
 | 7 | 动态取色（Material You） | `dynamicLight/DarkColorScheme`，SDK≥S 且开关开 | 无对应 API | ➖ | `Theme.kt:51-54,69-80`（鸿蒙侧未找到证据） |
 | 8 | 形态轴 appSkin | `LocalAppSkin`，默认 Classic，仅声明未消费 | 无对应概念 | ⚠️ | `LocalAppSkin.kt:7-20`；`Theme.kt:63-64,172-173` |
-| 9 | 课程色族 courseColorFamily | `Legacy/Classic/Morandi/Brand/Auto` 五族表 | 仅经典 12 色两套，无 family 轴 | ❌ | `CoursePalette.kt:57-133`；`Palettes.kt:57-68`；`CoursePalette.ts:18-56` |
+| 9 | 课程色族 courseColorFamily | `Legacy/Classic/Morandi/Brand/Auto` 五族表 | 四套 12 色 + auto 解析，设置页可切族 | ✅（代码/静态 + 真机数据级验部分项） | `CoursePalette.kt:57-133`；落点 `CoursePalette.ts`（`courseColorsOf` 五族）、`SettingsPage/ScheduleSettingsPage` 族切换、`SchedulePage` 族读取 + 单课改色 chips（alpha.51/66；见 ②F05 订正）。alpha.66 真机默认 legacy 族深浅档数据级验见 `evidence/s06-device-20261201/`；⚠️ 五族逐一切换真机观感未验 |
 | 10 | 课程 12 色板色值 | fill/ink/mark 权威表 | 经典表逐格一致 | ✅ | `CoursePalette.kt:24-55`；`CoursePalette.ts:18-47` |
 | 11 | WCAG 对比度判据 | 未找到证据 | `contrastRatio`/`relativeLuminance` + 栅栏 | ➖ | `AppColors.ts:119-162`（鸿蒙独有） |
 | 12 | 设置页切换 | P5-C 三 palette 接线 | 三档深浅 + 三 palette，Brand 标「实验性」 | ✅ | `Theme.kt:65-66`；`SettingsPage.ets:641-667` |
@@ -74,7 +74,7 @@
 | 38 | ArkUI 编译约束 | Compose 无此限制 | 禁 Object.assign / 动态 Record；build 禁 const；颜色不进 @State | ➖ | `docs/README.md:52`；`ROADMAP.md:738`；`GridButton.ets:16,32-44` |
 | 39 | 存储白名单 / 诊断 | 未找到证据 | `CacheIndex`（6 项白名单）+ `DiagnosticsLogic`（脱敏） | ➖ | `CacheIndex.ts:32-81`；`DiagnosticsLogic.ts:45-60` |
 
-**统计**：✅ 对齐 **14** 条；⚠️ 差异 **14** 条；❌ 缺失 **6** 条；➖ 平台受限/鸿蒙独有 **5** 条。**差异合计 20 条（⚠️14 + ❌6）**。
+**统计**：✅ 对齐 **15** 条（第 9 行色族 alpha.51/66 订正）；⚠️ 差异 **14** 条；❌ 缺失 **5** 条；➖ 平台受限/鸿蒙独有 **5** 条。**差异合计 19 条（⚠️14 + ❌5）**。
 
 ---
 
@@ -84,7 +84,7 @@
 
 - **轴数不对等**：Android `BIT101Theme` 同时消费明暗、palette、skin、courseColorFamily 四轴，并叠加 SDK≥31 的 Material You 动态色（`Theme.kt:51-80`）。鸿蒙 `ThemeStore` 只有明暗 + palette 两轴（`ThemeStore.ts:89-175`）。动态色、skin 属平台/未上线能力（见 §5）。
 - **默认 palette 的「注释 vs 代码」双端残留**：`ROADMAP.md:91` 明确记载「默认配色 warm → brand」已改 40 个文件；代码侧 `GridTokens.ts:213`、`ThemeStore.ts:93`、`SettingsPage.ets:672` 均已为 brand，但 `GridTokens.ts:22-23` 文件头仍写「默认 Warm，脏值回落也必须显式 Warm」，Android `Theme.kt:131,154` 与 `PreviewSurface.kt:23` 也残留「默认 Warm」而代码为 `AppPalette.Brand`（`Theme.kt:142`、`PreviewSurface.kt:33`）。这是**可证伪**的文档缺陷。
-- **课程色族缺失**：Android `CoursePalette` 有 Classic/Legacy/Morandi/Brand 四套 12 色 + Auto 解析（`CoursePalette.kt:57-133`、`Palettes.kt:57-68`）；鸿蒙 `CoursePalette.ts:18-56` 只有经典 light/dark 两套，`gridCourse()` 无 family 参数（`GridTokens.ts:644-646`）。
+- **课程色族已补齐（订正 v1.0 审计结论）**：Android `CoursePalette` 有 Classic/Legacy/Morandi/Brand 四套 12 色 + Auto 解析（`CoursePalette.kt:57-133`、`Palettes.kt:57-68`）；鸿蒙 alpha.51 起 `CoursePalette.ts` 已有四套 12 色 + auto 解析并由 `courseColorsOf(family, index, isDark, palette)` 唯一入口取色，设置页族切换 + `SchedulePage` 族读取/单课改色 chips 已落，alpha.66 又接上 9 档深浅块底（见域 02 §7.3）。**真机切族观感待集中验，代码/静态层面不再判 ❌**。
 - **取色纪律一致**：双端都坚持「唯一入口 + 缺档 fail-fast + 不静默回退」，且鸿蒙 `AppColors.ts:4-10` 明确旧表仅作历史基线、`pages/` 禁 import。✅
 
 ### 3.2 桌面卡片与 FormExtension
@@ -130,7 +130,7 @@
 | F02 | 补 EXAM 页：PageKind/WidgetLogic.build/tabLabels/数据装配四处同步 | `WidgetLogic.ts:38-44,388-415`；`WidgetData.ts:88-116`；`WidgetPage.ets:56` | `PageKind` 6 值且 `tabLabels` 6 项；payload 含 EXAM 页；考试缓存有数据时卡片可见 | 中 | **P0** |
 | F03 | 卡片条目点击带 `openTab`/`focusKey`，App 侧消费并定位到具体条目 | `WidgetPage.ets:337-352`；`WidgetDeepLink.ts:19-37`；`Index.ets:118-122` | 点 DDL 行落到 DDL 页签并滚动到该 uid；`EXTRA_FOCUS` 等价键在 want 中存在 | 中 | **P0** |
 | F04 | 接入座位 / 动态本地源，移除 `seatLoggedIn=false`/`eclassLoggedIn=false` 恒定值 | `WidgetData.ts:110-115`；`FormExtension.ets:382-383` | 有本地预约 / 活动缓存时卡片显示真实行而非登录引导 | 高 | **P0** |
-| F05 | 课程色族 5 档落地：补 Legacy/Morandi/Brand 表 + family 参数 + 设置项 | `CoursePalette.ts:18-56`；`GridTokens.ts:644-646`；`SettingsPage.ets:449-453` | `CoursePalette.ts` 导出 4 套 12 色；`gridCourse(index,isDark,family)` 按族取色；设置页切换可见 | 高 | **P0** |
+| F05 | ~~课程色族 5 档落地~~ **✅ 已落地（alpha.51，订正）** | 落点 `CoursePalette.ts`（`courseColorsOf` 五族）、`SettingsPage/ScheduleSettingsPage` 族切换、`SchedulePage` 族读取 + 单课改色 chips（alpha.66 加深浅档） | `CoursePalette.ts` 导出 4 套 12 色 + auto 解析；设置页切换可见；`test-coursefamily` 101 断言静态绿 | 高 | **P0**（已完成） |
 | F06 | 消费 `actionOf()`：渲染底部动作键（登录/一键预约）并接通点击 | `WidgetPage.ets:225-328`；`WidgetLogic.ts:489-501` | 座位页有 `quickReserveTaskId` 时卡片出现「一键预约」且点击有反馈 | 高 | P1 |
 | F07 | UI 消费 `header`/`colorIndex`/`scrollTo`：分区标题、课程行 ink、初始滚动 | `WidgetPage.ets:273-328` | DDL 两栏出现「未完成 · N」；课程行文字取 `courseColors()[i].ink`；列表首屏定位到当前时段 | 中 | P1 |
 | F08 | 统一卡片 colorMode：`form_config.json:auto` 与 `form_metadata.json:default` 取一 | `form_config.json:9`；`form_metadata.json:11` | 两文件值相同；切换系统深浅时卡片配色与 App 口径一致 | 低 | P1 |

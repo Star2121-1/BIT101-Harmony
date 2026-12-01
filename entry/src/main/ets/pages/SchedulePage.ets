@@ -23,7 +23,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { FabColumn, FabAction } from '../components/shell/FabColumn.ets';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import { mixHex, withAlpha } from '../core/theme/colorUtil.ts';
-import { tintedScheduleColors } from '../corelogic/ScheduleTint.ts';
+import { shadedScheduleColors } from '../corelogic/ScheduleTint.ts';
 import type { ScheduleTint } from '../corelogic/ScheduleTint.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
 import { STORAGE_TERM } from '../data/TermStore.ts';
@@ -1287,16 +1287,18 @@ export struct SchedulePage {
   }
 
   /**
-   * 课程块配色（S01/S02）：按族 + 色号取色 + 调休变体。
+   * 课程块配色（S01/S02/S06）：按族 + 色号取色 + 调休变体 + 块底深浅档。
    * 色号 = 单课覆盖（若有）优先，否则课名 FNV 哈希（对齐 A:itemColorIndex）。
-   * 空块（b.course===null）传 -1，legacy 族下 12 支同值所以视觉无差。
+   * ⚠️ 深浅档按 **title** 取（A:CourseScheduleItem.kt:52 fillAlphaOf(item.title)），
+   *    与取色 idx 解耦；只在 corelogic 合成函数里叠到 fill 的 alpha 上，
+   *    文字 ink / 4px 竖条保持不透明——禁止用 `.opacity()` 连文字一起淡化。
    */
   private blockColors(b: Block, dayIndex: number) {
     const title: string = b.course === null ? '' : b.course.KCM;
     const override: number = indexOfOverride(this.courseOverrides, title);
     const idx: number = override >= 0 ? override : courseColorOf(title);
-    return tintedScheduleColors(this.isDark, this.columnTint(dayIndex), this.paletteName,
-      this.courseFamily, idx);
+    return shadedScheduleColors(this.isDark, this.columnTint(dayIndex), this.paletteName,
+      this.courseFamily, idx, title);
   }
 
   /**

@@ -22,8 +22,9 @@
 import type { CourseColors, CourseColorFamily } from '../core/theme/CoursePalette.ts';
 import { courseColorsOf } from '../core/theme/CoursePalette.ts';
 import type { PaletteName } from '../core/theme/GridTokens.ts';
-import { mixHex } from '../core/theme/colorUtil.ts';
+import { mixHex, withAlpha } from '../core/theme/colorUtil.ts';
 import { gridTokens, getPaletteName } from '../core/theme/GridTokens.ts';
+import { fillAlphaOf } from './CourseColorLogic.ts';
 
 /** 调休色调档（源码 CourseScheduleCalendar.kt:419-420 私有常量）。 */
 export const HOLIDAY_TINT: number = 0.85;
@@ -69,5 +70,35 @@ export function tintedScheduleColors(isDark: boolean, tint: ScheduleTint,
     fill: mixHex(container, base.fill, ratio),
     ink: mixHex(onContainer, base.ink, ratio),
     mark: mixHex(onContainer, base.mark, ratio),
+  };
+}
+
+/**
+ * S06：课块最终配色 = 调休 tint 之后再给**块底**叠深浅档透明度。
+ *
+ * 顺序必须与 Android `CourseScheduleItem.kt:52` 一致：
+ *   `fillAlpha = fillAlphaOf(item.title)`；`containerColor.copy(alpha = fillAlpha)`，
+ *   contentColor / stripeColor 一律不动。
+ * 因此这里只调一次 `tintedScheduleColors()`（不重复 tint，不写第二份哈希），
+ * 把 8 位 alpha 只拼到 `fill` 上；`ink`/`mark` 原样透传（仍是不透明 #RRGGBB）。
+ *
+ * ⚠️ alpha 取 **title**（与 Android 同口径），与取色用的 courseIndex/单课覆盖解耦：
+ *    单课改色只换色相，深浅仍由课名哈希高位决定，同课重进不闪。
+ * ⚠️ 空标题（占位块 b.course===null）不做深浅：alpha=1.0，避免空白网格被打斑。
+ *
+ * @param courseIndex 课程色号 0..11（由族/单课覆盖决定，见调用方 blockColors）
+ * @param title 课名（深浅档的唯一输入，空串表示占位块）
+ */
+export function shadedScheduleColors(isDark: boolean, tint: ScheduleTint,
+  paletteName: string, family: CourseColorFamily, courseIndex: number,
+  title: string): CourseColors {
+  const tinted: CourseColors = tintedScheduleColors(isDark, tint, paletteName, family, courseIndex);
+  if (title.length === 0) {
+    return tinted;
+  }
+  return {
+    fill: withAlpha(tinted.fill, fillAlphaOf(title)),
+    ink: tinted.ink,
+    mark: tinted.mark,
   };
 }
