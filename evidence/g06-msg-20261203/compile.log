@@ -1,0 +1,884 @@
+> hvigor [32mhvigor client: The argument passed to Node.js or hvigor version have changed and a new daemon will be created to replace the existing daemon. Reason:{isHvigorVersionChanged: false, isNodeEnvChanged: true, isCachePathChanged: false}[39m
+> hvigor [33mWARN: 'C:\Windows\System32\wbem\wmic' 不是内部或外部命令，也不是可运行的程序
+或批处理文件。
+[39m
+> hvigor [32mhvigor client: Starting hvigor daemon.[39m
+> hvigor [32mHvigor Daemon started in 2.9 s[39m
+> hvigor [32mUP-TO-DATE :entry:default@PreBuild...  [39m
+> hvigor [32mFinished :entry:default@CreateModuleInfo... after 4 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateMetadata...  [39m
+> hvigor [32mFinished :entry:default@ConfigureCmake... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MergeProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@CreateBuildProfile...  [39m
+> hvigor [32mFinished :entry:default@PreCheckSyscap... after 2 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GeneratePkgContextInfo...  [39m
+> hvigor [32mFinished :entry:default@GeneratePkgSdkInfo... after 16 ms [39m
+> hvigor [32mFinished :entry:default@ProcessIntegratedHsp... after 3 ms [39m
+> hvigor [32mFinished :entry:default@BuildNativeWithCmake... after 2 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MakePackInfo...  [39m
+> hvigor [32mFinished :entry:default@SyscapTransform... after 75 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessRouterMap...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessShareConfig...  [39m
+> hvigor [32mFinished :entry:default@ProcessStartupConfig... after 12 ms [39m
+> hvigor [32mFinished :entry:default@BuildNativeWithNinja... after 3 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateLoaderJson...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessLibs...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@CompileResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@DoNativeStrip...  [39m
+> hvigor [32mFinished :entry:default@BuildJS... after 16 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@CacheNativeLibs...  [39m
+> hvigor [33mWARN: [33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:158:61
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:181:32
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:572:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:606:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:632:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:648:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:714:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:738:48
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:764:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:907:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:936:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:959:66
+ The system capacity of this api 'createSymKeyGenerator' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:959:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:960:54
+ The system capacity of this api 'convertKey' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:960:54
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:961:60
+ The system capacity of this api 'createCipher' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:961:60
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:962:18
+ The system capacity of this api 'init' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:962:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:962:39
+ The system capacity of this api 'CryptoMode' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:962:50
+ The system capacity of this api 'ENCRYPT_MODE' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:965:55
+ The system capacity of this api 'doFinal' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:965:55
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:975:52
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:975:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:977:14
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:977:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:978:52
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:978:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:983:52
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:983:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:985:14
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:985:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:986:52
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\probe\CasProbe.ts:986:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\net\RcpFactory.ts:75:61
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\net\RcpFactory.ts:93:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\net\RcpFactory.ts:134:33
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\service\ReminderScheduler.ts:367:33
+ 'requestEnableNotification' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/entryability/EntryAbility.ets:211:28
+ 'px2vp' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/entryability/EntryAbility.ets:212:45
+ 'px2vp' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/entryability/EntryAbility.ets:254:9
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/extensionability/FormExtension.ets:358:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:232:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:686:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:858:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:865:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:874:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:898:22
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:915:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:932:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:1012:24
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:1126:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:1317:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SchedulePage.ets:1317:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\service\EclassService.ts:100:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:153:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:253:5
+ 'AlertDialog' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:253:17
+ 'show' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:290:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:302:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:327:22
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:373:28
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\DdlPage.ets:382:28
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\EclassActivityPage.ets:104:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\EclassActivityPage.ets:121:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\EclassActivityPage.ets:141:18
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\EclassActivityPage.ets:213:22
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\EclassActivityPage.ets:224:22
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\EclassActivityPage.ets:270:24
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\ClassroomPage.ets:157:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\ClassroomPage.ets:277:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\ClassroomPage.ets:435:16
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\ClassroomPage.ets:456:22
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\ClassroomPage.ets:491:24
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\ShuttlePage.ets:225:22
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:57:66
+ The system capacity of this api 'createSymKeyGenerator' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:57:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:58:54
+ The system capacity of this api 'convertKey' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:58:54
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:59:60
+ The system capacity of this api 'createCipher' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:59:60
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:60:18
+ The system capacity of this api 'init' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:60:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:60:39
+ The system capacity of this api 'CryptoMode' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:60:50
+ The system capacity of this api 'ENCRYPT_MODE' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:63:55
+ The system capacity of this api 'doFinal' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:63:55
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:73:52
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:73:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:75:14
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:75:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:76:52
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:76:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:81:52
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:81:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:83:14
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:83:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:84:52
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\core\crypto\CasCrypto.ts:84:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\service\CasLoginService.ts:579:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\service\CampusCardService.ts:127:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\service\LibBorrowService.ts:149:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\components\me\StudySpotCard.ets:47:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\components\me\StudySpotCard.ets:74:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:257:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:296:22
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:318:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:329:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:338:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:431:26
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:464:22
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:486:22
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:515:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:536:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MePage.ets:576:26
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\service\SeatTreeService.ts:70:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\components\SmsChallengeDialog.ets:77:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:431:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:469:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:517:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:552:14
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:567:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:589:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:647:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:676:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:717:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:769:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:814:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:839:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:869:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:890:22
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:1649:20
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\SeatPage.ets:1703:33
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:121:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:153:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:197:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:224:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:261:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:285:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:304:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:491:26
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\CommunityPage.ets:526:44
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\MapPage.ets:76:17
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\WorldWebPage.ets:76:17
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:\Agent_Work\BIT-102\harmony\BIT101-harmony\entry\src\main\ets\pages\WorldWebPage.ets:80:22
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/Index.ets:162:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LoginPage.ets:59:29
+ 'getParams' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LoginPage.ets:92:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LoginPage.ets:174:14
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LoginPage.ets:177:14
+ 'replaceUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LoginPage.ets:192:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LoginPage.ets:362:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ExamPage.ets:42:44
+ 'getParams' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ExamPage.ets:59:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ExamPage.ets:107:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ExamPage.ets:134:24
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CasProbePage.ets:43:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CasProbePage.ets:69:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SpotDetailPage.ets:95:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SettingsPage.ets:51:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SettingsPage.ets:63:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AccountSettingsPage.ets:78:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AccountSettingsPage.ets:93:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AppearanceSettingsPage.ets:39:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AppearanceSettingsPage.ets:50:26
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AppearanceSettingsPage.ets:96:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScheduleSettingsPage.ets:98:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScheduleSettingsPage.ets:118:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScheduleSettingsPage.ets:158:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScheduleSettingsPage.ets:182:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DdlSettingsPage.ets:97:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DdlSettingsPage.ets:126:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DdlSettingsPage.ets:161:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DdlSettingsPage.ets:168:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DdlSettingsPage.ets:182:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScoreSettingsPage.ets:59:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScoreSettingsPage.ets:93:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScoreSettingsPage.ets:108:22
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/FreeClassroomSettingsPage.ets:85:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/FreeClassroomSettingsPage.ets:164:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/PageEntriesPage.ets:30:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/PageEntriesPage.ets:44:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusServicesPage.ets:25:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusServicesPage.ets:39:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/StorageDiagnosticsPage.ets:67:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/StorageDiagnosticsPage.ets:80:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/StorageDiagnosticsPage.ets:94:86
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/TimeTablePage.ets:79:22
+ 'show' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/TimeTablePage.ets:170:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/EclassLoginPage.ets:62:19
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/EclassLoginPage.ets:91:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/EclassLoginPage.ets:102:19
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/EclassLoginPage.ets:129:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebShellPage.ets:30:29
+ 'getParams' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebShellPage.ets:50:17
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebShellPage.ets:54:22
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebShellPage.ets:64:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LibBorrowPage.ets:102:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LibBorrowPage.ets:140:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LibBorrowPage.ets:198:24
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LibLoginPage.ets:45:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/LibLoginPage.ets:89:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CardPage.ets:78:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CardPage.ets:107:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CardPage.ets:148:24
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CardLoginPage.ets:46:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CardLoginPage.ets:93:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NetPage.ets:120:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NetPage.ets:156:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NetPage.ets:231:24
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NfcPage.ets:391:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NfcPage.ets:394:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NfcPage.ets:394:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NfcPage.ets:408:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/OverlayPage.ets:322:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifyListPage.ets:68:5
+ 'AlertDialog' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifyListPage.ets:68:17
+ 'show' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifyListPage.ets:170:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifySettingsPage.ets:120:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifySettingsPage.ets:176:30
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifySettingsPage.ets:196:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/NotifySettingsPage.ets:234:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:106:22
+ 'getParams' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:131:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:191:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:199:14
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:313:12
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:335:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:357:16
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:387:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:416:35
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMapPage.ets:466:37
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatProbePage.ets:24:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMonitorPage.ets:244:46
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SeatMonitorPage.ets:317:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScorePage.ets:190:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScorePage.ets:282:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/ScorePage.ets:384:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AboutPage.ets:81:39
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AboutPage.ets:99:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AboutPage.ets:116:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/AboutPage.ets:137:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebServicesPage.ets:41:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebServicesPage.ets:50:17
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebServicesPage.ets:58:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/WebServicesPage.ets:68:20
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SearchPage.ets:148:14
+ 'replaceUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SearchPage.ets:154:14
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SearchPage.ets:160:14
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SearchPage.ets:169:12
+ 'replaceUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/SearchPage.ets:220:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusMapPage.ets:126:29
+ 'getParams' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusMapPage.ets:176:17
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusMapPage.ets:184:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusMapPage.ets:196:17
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusMapPage.ets:203:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CampusMapPage.ets:260:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/TeachingAdjustmentPage.ets:43:55
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/TeachingAdjustmentPage.ets:103:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DiagnosticsPage.ets:152:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DiagnosticsPage.ets:155:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DiagnosticsPage.ets:155:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/DiagnosticsPage.ets:166:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:73:7
+ 'AlertDialog' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:73:19
+ 'show' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:126:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:126:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:131:5
+ 'AlertDialog' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:131:17
+ 'show' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:156:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:162:20
+ 'showToast' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:162:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/CacheCleanPage.ets:230:33
+ 'back' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/MessagePage.ets:202:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/MessagePage.ets:231:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/MessagePage.ets:256:28
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/MessagePage.ets:291:14
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/MessagePage.ets:297:12
+ 'pushUrl' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: F:/Agent_Work/BIT-102/harmony/BIT101-harmony/entry/src/main/ets/pages/MessagePage.ets:312:33
+ 'back' has been deprecated.
+[39m[39m
+[39m
+> hvigor [32mFinished :entry:default@CompileArkTS... after 21 s 35 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GeneratePkgModuleJson...  [39m
+> hvigor [32mFinished :entry:default@ProcessCompiledResources... after 4 ms [39m
+> hvigor [32mFinished :entry:default@PackageHap... after 2 s 506 ms [39m
+> hvigor [32mFinished :entry:default@PackingCheck... after 35 ms [39m
+> hvigor [32mFinished :entry:default@SignHap... after 7 s 48 ms [39m
+> hvigor [32mFinished :entry:default@CollectDebugSymbol... after 6 ms [39m
+> hvigor [32mFinished :entry:assembleHap... after 1 ms [39m
+> hvigor [32mBUILD SUCCESSFUL in 58 s 151 ms [39m
+
+33 tasks in total: 17 executed, 16 up-to-date
+BUILD_EXIT=0

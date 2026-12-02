@@ -112,12 +112,12 @@
 
 | 功能点 | Android | 鸿蒙 | 状态 | 证据(file:line) |
 |---|---|---|---|---|
-| 消息中心页 + 4 tab（点赞/评论/关注/系统） | `MessageScreen` HorizontalPager + TabRow | 未找到证据 | ⚫ | `MessageScreen.kt:66-78,262-369` / 鸿蒙 Grep 无匹配 |
-| 消息列表项（头像/昵称/动作文案/正文/时间） | `MessageItem` + `actionText`/`objLabel` | 未找到证据 | ⚫ | `MessageScreen.kt:80-97,117-191` |
-| 分开未读数 + 徽标 | `getSeparateUnreadMessageCount` 四类求和 + `BadgedBox` | 未找到证据 | ⚫ | `MessageViewModel.kt:44-55,100-109`、`MessageScreen.kt:322-350` |
-| 消息分页加载 | `getMessages(type,lastID)` 触底加载 | 未找到证据 | ⚫ | `MessageViewModel.kt:82-98`、`MessageScreen.kt:203-212` |
-| 消息深链 | `parseTarget`：`poster{id}`/`user{id}`，FOLLOW→`fromUser` | 未找到证据 | ⚫ | `MessageScreen.kt:102-115,111-115` |
-| 刷新入口 | TopAppBar 刷新按钮 | 未找到证据 | ⚫ | `MessageScreen.kt:297-304` |
+| 消息中心页 + 4 tab（点赞/评论/关注/系统） | `MessageScreen` HorizontalPager + TabRow | `MessagePage.ets` 具名 @State + 条件渲染 4 tab；「我」页顶栏铃铛名副其实指向消息页，body 另有「通知」行指向校园提醒（两入口互不顶替） | ✅（代码层）⚠️ 真机待验 | `MessageScreen.kt:66-78,262-369` / `MessagePage.ets:304,332-356`、`MePage.ets:327-332`（铃铛『消息』→ MessagePage）、`MePage.ets:534-539`（body『通知』→ NotifyListPage） |
+| 消息列表项（头像/昵称/动作文案/正文/时间） | `MessageItem` + `actionText`/`objLabel` | `MessageLogic.actionText/objLabel/readableTime` + 列表项渲染；无网络头像加载器，显示昵称占位 | ✅（代码层）⚠️ 真机待验 | `MessageScreen.kt:80-97,117-191` / `MessageLogic.ts:187,198,216`、`MessagePage.ets:372-408` |
+| 分开未读数 + 徽标 | `getSeparateUnreadMessageCount` 四类求和 + `BadgedBox` | `GET /messages/unread_nums` 四类分开 + `sumUnread` 求和 + tab/总数徽标；切 tab 仅本地清零（本轮无写请求） | ✅（代码层）⚠️ 真机待验 | `MessageViewModel.kt:44-55,100-109`、`MessageScreen.kt:322-350` / `MessageService.ts:70`、`MessageLogic.ts:142,161`、`MessagePage.ets:228-240,306-330` |
+| 消息分页加载 | `getMessages(type,lastID)` 触底加载 | `GET /messages?type=&last_id=`，`nextMessagePage` loading 门闩 + `mergeMessages` id 去重 + `.onReachEnd` | ✅（代码层）⚠️ 真机待验 | `MessageViewModel.kt:82-98`、`MessageScreen.kt:203-212` / `MessageService.ts:43`、`MessageLogic.ts:266,278`、`MessagePage.ets:245,411` |
+| 消息深链 | `parseTarget`：`poster{id}`/`user{id}`，FOLLOW→`fromUser` | `MessageDeepLink.ts`（历史 alpha.54 已做纯逻辑）本轮接线：poster→WebShellPage、user→CommunityPage、空落点停留；脏值丢弃 | ✅（代码层）⚠️ 真机待验 | `MessageScreen.kt:102-115` / `MessageDeepLink.ts:44,76,93`、`MessagePage.ets:279-301` |
+| 刷新入口 | TopAppBar 刷新按钮 | 顶栏「刷新」：lastId 归零重拉当前 tab + reload 四类未读 | ✅（代码层）⚠️ 真机待验 | `MessageScreen.kt:297-304` / `MessagePage.ets:182-184,320-328` |
 
 ### 2.4 通知（校园提醒）
 
@@ -216,7 +216,7 @@ Android `PosterContent` 渲染的是 `data.text`（纯文本）+ `data.images` +
 - alpha.27：话廊写操作 #155 落地；发帖契约 `claimId=0`/`plugins="[]"`/无图；举报类型动态取 `/manage/report_types`，拿不到就禁用（`ROADMAP.md:109-114`）。
 - alpha.28：四流顺序改「关注/推荐/最新/最热」+ 默认落推荐（`ROADMAP.md:94`）。
 - alpha.29→31：真机验证第一批；话廊写操作正路径未点（会真发到社区，agent 不代发）；通知分组切换真生效、无通知数据时清空/已读未触发（`ROADMAP.md:83-106`）。
-- 全量 84/84 套件 3864 断言绿 + assembleHap BUILD SUCCESSFUL（versionCode 33）（`ROADMAP.md:72`）。
+- 当前稳态（alpha.67，本轮实跑）：全量 **111/111 套件 6037 断言绿 EXIT=0** + `assembleHap` **BUILD SUCCESSFUL、0 ERROR**（versionCode 67），证据 `evidence/g06-msg-20261203/`（`full-tests.log` / `compile.log` / `red-green.log`）；首轮曾遇 `test-netalert` 29/29 断言全过但 Node 退出 127（UV_HANDLE_CLOSING 环境偶发）与瞬时 `es2abc` 编译失败，串行重跑全绿，详见 ROADMAP alpha.67 条目。历史 84/84 套件 3864 断言（versionCode 33）见 `ROADMAP.md` 旧条目。
 - M7 通知中心进度表：5 项计划、0 项完成外推、5 项标完成、`0%` 真机验收（逻辑与管道全完，欠真机；代理提醒本机被禁）（`ROADMAP.md:855`）。
 - M11-2 通知分组/未读/清空、M11-3 通知点击深链均标代码完成（`ROADMAP.md:497-498`）；M12-2 通知免打扰时段（`ROADMAP.md:140`）。
 - M14-A+ 座位违约通知标「⬜ 暂缓：后端不可验，不靠推理接线」（`ROADMAP.md:539`）。
@@ -233,12 +233,13 @@ v1.0 / 2026-11-24
 
 | 编号 | 状态 | 证据 |
 |---|---|---|
-| G06-P0-3 (消息深链) | ⚠️ 解析逻辑完成 + 静态绿，**点击落点真机待验** | commit `c03d959`（alpha.54/versionCode 54）；`MessageDeepLink.ts` 逐条对齐 A:MessageScreen.kt:101-114（linkObj>obj>FOLLOW 顺序、只认 poster/user+正整数、脏值丢弃）；`pageOfTarget` 落点页在 main_pages 白名单；`test-messagedeelink` 26 断言 + 优先级拆红-恢复 `evidence/g06-deeplink-20261127/`；全测 98/98、4354 断言 EXITCODE:0；hvigor BUILD SUCCESSFUL；装机 `bm dump`=54、MD5 `B72B84E014804859E31B878790000AE7`。真机：消息中心页(P0-1/2)未做，无消息数据可点验 |
-| G06-P0-1/2 (消息中心页+未读数) | ❌ 未做（下一步） | 依赖消息接口 `getMessages` 4 类列表，当前账号无消息数据风险（同成绩接口空数组），留待有数据时真机验 |
+| G06-P0-3 (消息深链) | ⚠️ 解析逻辑历史完成（alpha.54）+ 本轮接线完成 + 静态绿，**点击落点真机待验** | 历史 commit `c03d959`（alpha.54/versionCode 54）：`MessageDeepLink.ts` 逐条对齐 A:MessageScreen.kt:101-114（linkObj>obj>FOLLOW 顺序、只认 poster/user+正整数、脏值丢弃），`test-messagedeelink` 26 断言 + 拆红 `evidence/g06-deeplink-20261127/`。**本轮 alpha.67 只接线不改纯逻辑**：`MessagePage.openMessage` 调 `messageTarget→pageOfTarget`，poster→WebShellPage（URL 与 CommunityPage 详情对齐）、user→CommunityPage（params.fromUser 白名单 id），空落点停留消息页；新增深链接线静态断言。⚠️ CommunityPage.aboutToAppear 当前**未消费 fromUser**，本轮不改其加载逻辑，user 落点真机表现待验 |
+| G06-P0-1 (消息中心页 + 4 tab + 列表/分页) | ⚠️ 代码完成 + 静态绿，**真机待验** | alpha.67；新增 `pages/MessagePage.ets`（4 tab 具名 @State 缓存、`.onReachEnd` last_id 分页、三态分离）、`service/MessageService.ts`（仅 GET `/messages?type=&last_id=`）、`corelogic/MessageLogic.ts`（逐条丢脏/门闩/id 去重）；入口按主理人修订的「改指 + 通知迁移」：`MePage` 顶栏铃铛仍是 `accessibilityText('消息')` 但 pushUrl 改指 MessagePage，body 服务区新增精确串 `accessibilityText('通知')` 行指向 NotifyListPage，`CommunityPage` 未新增图标槽位（原方案已撤销）；`main_pages.json` 同时登记两页；`test-message-center.mjs` 144 断言（A1/A2/A3 + B1/B2/B3 + C/D 精确守卫）+ 4 组拆红（含仅 A3 红的顶栏改回 NotifyListPage 独立可证伪组）真红绿，日志 `evidence/g06-msg-20261203/red-green.log`。全测 111/111 套件 6037 断言 EXIT=0；`assembleHap` BUILD SUCCESSFUL/0 ERROR（versionCode 67）。⚠️ 真机需验：四类 tab 各拉到对应列表、触底第 2 页追加、连续触底不重页 |
+| G06-P0-2 (四类未读 + 徽标) | ⚠️ 代码完成 + 静态绿，**真机待验** | alpha.67；`GET /messages/unread_nums` 四类分开计数，`sumUnread(1,2,3,4)=10` 为 Android 独立参照断言；**不请求单数 `unread_num`**（静态守卫）；切 tab 本地清徽标（本轮零写请求，服务端已读未接）。⚠️ 真机需验：徽标数字与服务端四类一致、切 tab 后本地归零行为、刷新后总数同步 |
 
-> G06-P0-3 不判 ✅（G5 未签字）；派生成果为纯逻辑层，待消息中心页落地后接线并真机验。
+> G06-P0-1/2/3 均不判 ✅（G5 真机签字未做）。G06-P0-3 纯逻辑由历史 alpha 完成，本轮只接线。
 
-*v1.1 进度登记 / 2026-11-27*
+*v1.1 进度登记 / 2026-11-27；v1.4 alpha.67 消息中心补登 / 2026-12-03*
 
 ### 7.2 G06-P2-7 搜索契约（2026-11-27，v1.0 审计内容不改动）
 
@@ -257,4 +258,4 @@ v1.0 / 2026-11-24
 
 > 本批不判 ✅（G5 集中验收未做）。全测 **106/106 套件 5066 断言**、BUILD SUCCESSFUL，证据 `evidence/batchc-20261130/`（稳态 Round2）。
 
-*v1.3 G06-P2-6/P2-8 进度 / 2026-11-30*
+*v1.3 G06-P2-6/P2-8 进度 / 2026-11-30；v1.4 G06-P0-1/2 消息中心代码层完成（⚠️ 真机待验）/ 2026-12-03*

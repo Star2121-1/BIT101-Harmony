@@ -319,14 +319,15 @@ export struct MePage {
               warn('me -> score fail: ' + JSON.stringify(e));
             });
           })
+        // 顶栏铃铛 = 社区互动消息（对齐 Android MessageScreen）；校园提醒在下方 body「通知」行
         Image($rawfile('icons/ic_bell.svg'))
           .width(19).height(19)
           .fillColor(this.p().onSurfaceVariant)
           .margin({ right: 16 })
           .accessibilityText('消息')
           .onClick(() => {
-            router.pushUrl({ url: 'pages/NotifyListPage' }).catch((e: Error) => {
-              warn('me -> notify fail: ' + JSON.stringify(e));
+            router.pushUrl({ url: 'pages/MessagePage' }).catch((e: Error) => {
+              warn('me -> message fail: ' + JSON.stringify(e));
             });
           })
         Image($rawfile('icons/ic_settings.svg'))
@@ -513,6 +514,27 @@ export struct MePage {
           .onClick(() => {
             router.pushUrl({ url: 'pages/LibBorrowPage' }).catch((e: Error) => {
               warn('me -> lib fail: ' + JSON.stringify(e));
+            });
+          })
+
+          // ── 通知（校园提醒：排期/即时；与顶栏「消息」=社区互动分开）──
+          Column() {
+            Row() {
+              Text('通知')
+                .fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('校园提醒')
+                .fontSize(12).fontColor(this.p().onSurfaceVariant)
+              Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
+            }
+            .width('100%')
+          }
+          .width('100%').padding(12).margin({ top: 10 })
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
+          .accessibilityText('通知')
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/NotifyListPage' }).catch((e: Error) => {
+              warn('me -> notify fail: ' + JSON.stringify(e));
             });
           })
 

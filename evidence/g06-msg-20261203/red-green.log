@@ -1,0 +1,36 @@
+=== G06 消息中心拆红-恢复（入口改指版）/ 2026-12-03 01:50:31 ===
+ALL PASS pass=144 fail=0
+
+[组1] 求和改三类漏 follow / mutation_applied=YES
+AssertionError [ERR_ASSERTION]: Android 独立参照 like=1/comment=2/follow=3/system=4 ⇒ 10
+RED_EXIT=1（期望非 0）
+RESTORED=YES sha256_before=332699cb1502b8536140ed6984fe92465ab604cc3eeed17866b47b6a9bce4738 sha256_after=332699cb1502b8536140ed6984fe92465ab604cc3eeed17866b47b6a9bce4738
+ALL PASS pass=144 fail=0
+GREEN_EXIT=0
+
+[组2] 注入 POST /messages/system / mutation_applied=YES
+AssertionError [ERR_ASSERTION]: entry/src/main/ets/service/MessageService.ts 禁 /messages/system
+RED_EXIT=1（期望非 0）
+RESTORED=YES sha256_before=aeb0be366147526c2c5627c8567e1ec6b605663139ed7ee8e7939d8744799786 sha256_after=aeb0be366147526c2c5627c8567e1ec6b605663139ed7ee8e7939d8744799786
+ALL PASS pass=144 fail=0
+GREEN_EXIT=0
+
+[组3] body 通知入口改指 MessagePage / mutation_applied=YES
+AssertionError [ERR_ASSERTION]: B2 通知入口 pushUrl → NotifyListPage
+RED_EXIT=1（期望非 0）
+RESTORED=YES sha256_before=4fbcdb0f2051a3a6499ecd2045185f248de0c0d25c75d49ddcd9ea029f38a170 sha256_after=4fbcdb0f2051a3a6499ecd2045185f248de0c0d25c75d49ddcd9ea029f38a170
+ALL PASS pass=144 fail=0
+GREEN_EXIT=0
+
+[组4] 顶栏消息图标改回 NotifyListPage / mutation_applied=YES
+AssertionError [ERR_ASSERTION]: A3 消息图标 pushUrl → MessagePage
+RED_EXIT=1（期望非 0，首条失败须为 A3）
+ALL PASS pass=142 fail=0
+A3_SKIPPED_EXIT=0（期望 0：证明仅 A3 检出该 mutation，B/C/D 仍绿）
+TEST_RESTORED=YES sha256_before=be202533f49e6a60df6411115f0ff1ad94d14ac18ef778afeabc6864ce9d0faa sha256_after=be202533f49e6a60df6411115f0ff1ad94d14ac18ef778afeabc6864ce9d0faa
+RESTORED=YES sha256_before=4fbcdb0f2051a3a6499ecd2045185f248de0c0d25c75d49ddcd9ea029f38a170 sha256_after=4fbcdb0f2051a3a6499ecd2045185f248de0c0d25c75d49ddcd9ea029f38a170
+ALL PASS pass=144 fail=0
+GREEN_EXIT=0
+
+汇总：红退出码 m1=1 m2=1 m3=1 m4=1（均期望 1）；mutation_applied=0/0/0/0（0 为已应用）；A3_SKIPPED_EXIT=0（期望 0）
+无残留

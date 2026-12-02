@@ -46,6 +46,7 @@
     "pages/TeachingAdjustmentPage",
     "pages/DiagnosticsPage",
     "pages/CacheCleanPage",
-    "pages/CommunityPage"
+    "pages/CommunityPage",
+    "pages/MessagePage"
   ]
 }

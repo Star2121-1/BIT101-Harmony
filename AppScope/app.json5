@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "cn.bit101.next",
     "vendor": "example",
-    "versionCode": 66,
-    "versionName": "1.0.0-alpha.66",
+    "versionCode": 67,
+    "versionName": "1.0.0-alpha.67",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }
