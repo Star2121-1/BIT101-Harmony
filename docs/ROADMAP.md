@@ -1,5 +1,13 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-05 alpha.68（versionCode 67→68）S01/S02 单课改色 + G07-04 教室定位——真机验收（本轮不改功能代码，只提版本出验证包）**：
+> - 背景：两项功能代码早完成（S01/S02 alpha.51、G07-04 alpha.62），状态一直是「代码完成+静态绿，真机待验」。本轮装机 alpha.68 集中真机验，判据固化。
+> - ✅ **真机已验**：① S01 切族——设置页选「莫兰迪 12 色」后课表 6 门课块呈 5 种可区分柔和色，详情 12 色块背景两两不同且 8 位 `#AARRGGBB`；初始 Legacy 族 12 块全 `#FFE7ECF3`（即用户「配色肉眼无区别」成因）。② S02 改色——点色块后详情出现「重置」=`hasOverride` 真，关详情重进「重置」仍在=覆盖落盘保持。③ G07-04——点课程详情「在地图查看」切到 `map.html` + 校区按钮，截图显示定位到文萃楼I + 提示条「已定位到文萃楼I」。设备 `4CY9K25614019980`，装前 67→`install -r`（未 uninstall）→`bm dump` 确认 **68 / 1.0.0-alpha.68**，HAP MD5 `18BAB3AD19E445B02D5B1A4F35CA1082`。
+> - 静态门：`test-coursefamily` 101 / `test-s06-shade` 156 / `test-mapparity` 87 均绿；真机断言 `check-device.py` 9/9 PASS，拆红（去掉「重置」串）A2 真红、恢复 byte-identical 全绿；编译 `BUILD SUCCESSFUL in 1m27s / 33 tasks / EXIT=0`。证据 `evidence/s02-g04-device-20261205/`（REPORT.md）。
+> - ⚠️ **未验，不判 ✅**：改色块底色像素级精确色号（dump 无课块底色节点字段）、「重置」按钮真机点击（坐标与悬浮 FAB 重叠点到设置页）、「已定位到」提示只弹一次（切走切回被微信抢焦点未稳定复验）。课表数据为缓存（教务 cookie 过期），三项功能均本地操作，缓存数据足以验收。
+> - 🔧 **新发现真机交互缺陷（另行排期，非功能逻辑）**：课程详情「在地图查看」[957,2075][1184,2122] 与右侧悬浮 FAB [1053,2032][1186,2165] 坐标重叠，点右半区命中 FAB（跳考试页/设置页），需点左半区 x∈[957,1053]。详见 REPORT.md。
+> - 构建两次失败如实记录（非源码缺陷）：首次 `tail` 管道吞进度 11 分钟无产出（TaskStop）；次次漏设 `DEVECO_SDK_HOME` 报 00303217（本工程裸调 hvigorw 必须显式设，README:226）；第三次带正确变量 1m27s 成功。见 `build-attempts.md`。
+
 > **2026-12-03 alpha.67（versionCode 66→67）G06-P0-1/2/3 社区消息中心——代码完成 + 静态绿，真机待验**：
 > - 改动：新增 `corelogic/MessageLogic.ts`（四类白名单、逐条丢脏、四类求和、actionText/objLabel/readableTime、shouldLoad/nextMessagePage/mergeMessages，零 @kit.*）、`service/MessageService.ts`（**只发 GET**：`/messages?type=&last_id=`、`/messages/unread_nums`，走 `CommunityAuthService.getWithAuth`，禁任何写请求）、`pages/MessagePage.ets`（4 tab 具名 @State 缓存 + 列表 + 四类徽标 + `.onReachEnd` last_id 分页 + 空/失败/需登录三态分离 + 深链本地路由）；入口按主理人修订的「改指 + 通知迁移」落地：`MePage` 顶栏 `ic_bell` 保留 `accessibilityText('消息')` 仅把 pushUrl 改指 MessagePage（零新增图标/零布局变动），body 服务区新增精确串 `accessibilityText('通知')` 行指向 NotifyListPage，`CommunityPage` 原顶栏入口已撤销；`main_pages.json` 同时登记两页；`AppScope/app.json5` 66→67 / `1.0.0-alpha.67`（先提版本再构建）。**不碰 `MessageDeepLink.ts`、NotifyListPage 逻辑、CommunityPage 加载逻辑**，零写操作。
 > - 深链：`MessageDeepLink`（历史 alpha.54 已完成纯逻辑）本轮只接线——`messageTarget→pageOfTarget`，poster→WebShellPage（`params.url` = `https://bit101.flwfdd.xyz/posters/<白名单id>`，与 CommunityPage 详情对齐）、user→CommunityPage（`params.fromUser` = 白名单 id）、空落点停留消息页；点击只本地路由。⚠️ CommunityPage.aboutToAppear 当前未消费 fromUser，user 落点真机表现待验，本轮不改其加载逻辑。

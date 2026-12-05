@@ -315,13 +315,15 @@ v1.0 / 2026-11-24
 | 编号 | 状态 | 证据 |
 |---|---|---|
 | G07-03 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapTileCachePolicy.ts`（7 天 TTL / 10MB / LRU 纯策略，单测钉死）；`MapPage` 显式 `.cacheMode(CacheMode.Default)`（ArkWeb HTTP 磁盘缓存，与 Android OkHttp Cache 同构）；`map.html` 瓦片 URL 无 cache-buster、ODbL 署名保留。`test-mapparity.mjs` 静态守卫锁定。**边界如实**：ArkWeb 缓存的实际容量/过期由 WebView 内核与服务端 Cache-Control 决定，应用层的 7 天/10MB 是策略声明与纪律常量，不是强制配额；断网重进可见性需真机验 |
-| G07-04 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapTarget.ts` 一次性 holder（consume 取完即清，拆红反证 `evidence/map-parity-20261127/red-consume-20261127.log`）；`targetFromPlace` 复用 `CampusLocations.match` 最长别名（文萃楼I404→文萃楼I，地点级 z18）；`SchedulePage` 课程详情「在地图查看」入口 + 匹配失败明说「暂未收录」；`Index` 的 `@Watch('onMapNav')` 切模块；`MapPage.onPageEnd` 消费并弹提示 |
+| G07-04 | ✅ 真机已验（定位生效 + 提示条）/ ⚠️ 提示只弹一次动态项 | `corelogic/MapTarget.ts` 一次性 holder（consume 取完即清，拆红反证 `evidence/map-parity-20261127/red-consume-20261127.log`）；`targetFromPlace` 复用 `CampusLocations.match` 最长别名（文萃楼I404→文萃楼I，地点级 z18）；`SchedulePage` 课程详情「在地图查看」入口 + 匹配失败明说「暂未收录」；`Index` 的 `@Watch('onMapNav')` 切模块；`MapPage.onPageEnd` 消费并弹提示。**真机 alpha.68/2026-12-05**：点「在地图查看」后切到 `map.html` + 校区按钮乡/村/珠/嘉（`evidence/s02-g04-device-20261205/12-map-avoid.xml`），截图 `13-map-shot.png` 显示定位到文萃楼I + 提示条「已定位到文萃楼I」；`check-device.py` A4/A5 PASS。⚠️ 「提示只弹一次」真机切走切回时被微信抢焦点未稳定复验，静态 consume 语义已覆盖；另有详情「在地图查看」与右侧悬浮 FAB 坐标重叠的真机交互缺陷（另行排期，见下） |
 | G07-05 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapScaleLogic.ts` 单一来源（默认 1，用户拍板；scaleToZoom 1→z15 / 5→z18）；`data/MapSettingsStore.ts` key `ui_map_scale`（不在 CacheIndex 白名单，清缓存不掉倍率）；`MapPage` aboutToAppear 读回、滑杆 onChange 写盘 |
 | G07-06 | ⚠️ 代码完成 + 静态绿，**真机待验** | `shouldStayInApp` 扩为学校域 + `bit101.cn`(含子域) + `10.0.0.55`（对齐 `A:InAppWebUrls.kt:39-46`，拆红反证 `red-weblink-20261127.log`）；`WebNavPolicy.ts` 纯判定；`WebServicesPage` 外部链接 `startAbility(viewData)` 交系统浏览器、无浏览器 toast 不崩；`WorldWebPage`/`WebShellPage` 的 `.onLoadIntercept` 拦下外部导航（内部域放行保 CAS 会话 cookie）。旧「本版不跳」提示已移除 |
 
-> 本批不判 ✅（G5 集中验收未做）。真机需验：断网重进地图瓦片可见、课表教室点「在地图查看」定位到楼且提示只弹一次、缩放滑杆杀进程后保持、非内部链接拉起系统浏览器且无浏览器不崩。
+> 本批（G07-03/05/06）不判 ✅（G5 集中验收未做）。真机需验：断网重进地图瓦片可见、缩放滑杆杀进程后保持、非内部链接拉起系统浏览器且无浏览器不崩。G07-04 已于 2026-12-05 alpha.68 真机验（见上表），不在此列。
 
-*v1.2 进度登记 / 2026-11-27*
+> ⚠️ **真机交互缺陷（2026-12-05 新发现，另行排期，非 G07-04 逻辑缺陷）**：课程详情底部「在地图查看」bounds [957,2075][1184,2122] 与右侧悬浮操作列 FAB [1053,2032][1186,2165] 坐标重叠，点右半区会命中 FAB（跳考试页/设置页），需点左半区 x∈[957,1053] 才命中。详见 `evidence/s02-g04-device-20261205/REPORT.md`。
+
+*v1.2 进度登记 / 2026-11-27；v1.3 G07-04 真机登记 / 2026-12-05*
 
 ### 7.3 G07-09 关于页自动检查更新开关（2026-11-27，v1.0 审计内容不改动）
 

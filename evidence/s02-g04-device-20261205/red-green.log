@@ -1,0 +1,6 @@
+# 真机断言拆红-恢复（2026-12-05）
+mutation: 把 18-after-color.xml 中精确串「重置」替换为「重置X」（破坏 hasOverride 判据）
+结果: FAIL A2 改色后详情出现「重置」, failed=1（真红）
+恢复: mv 18-after-color.bak 18-after-color.xml，grep -c 重置 = 1（byte-identical）
+恢复后: python3 check-device.py -> 9/9 PASS, failed=0, EXIT=0
+结论: A2 判据可证伪，非假绿。其余判据（A1/A3/A4/A5）随同套件全绿。
