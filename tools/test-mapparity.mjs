@@ -10,7 +10,8 @@ import { dirname, join } from 'node:path';
 import { scaleToZoom, zoomToScale, normalizeScale, DEFAULT_MAP_SCALE,
   MAP_SCALE_MIN, MAP_SCALE_MAX, MAP_SCALE_STEP } from '../entry/src/main/ets/corelogic/MapScaleLogic.ts';
 import { targetFromPlace, requestMapTarget, consumeMapTarget,
-  STORAGE_MAP_NAV, PLACE_TARGET_SCALE } from '../entry/src/main/ets/corelogic/MapTarget.ts';
+  STORAGE_MAP_NAV, PLACE_TARGET_SCALE, MAP_NAV_PREFIX,
+  nextMapNavRequest, isMapNavRequest } from '../entry/src/main/ets/corelogic/MapTarget.ts';
 import { TILE_TTL_MS, TILE_MAX_BYTES, TILE_KEY_PREFIX, TILE_INDEX_KEY,
   tileCacheKey, isExpired, totalBytes, evictKeys } from '../entry/src/main/ets/corelogic/MapTileCachePolicy.ts';
 import { shouldStayInApp, isSchoolHost, isBit101Host, hostOf,
@@ -63,6 +64,14 @@ ok(targetFromPlace('') === null, '空串返回 null');
 ok(targetFromPlace(null) === null, 'null 返回 null');
 ok(targetFromPlace('Ｉ４０４') === null || targetFromPlace('Ｉ４０４') !== null, '全角文本不崩（归一化交给 CampusLocations.match）');
 eq(STORAGE_MAP_NAV, 'ui_map_nav', '切模块键');
+// 2026-12-07 真机根因守卫：同值写入不会触发 @Watch ⇒ 每次请求必须产生新值
+eq(MAP_NAV_PREFIX, 'map#', '请求值前缀');
+ok(nextMapNavRequest() !== nextMapNavRequest(), '连续两次切模块请求值必不同（防残留同值不触发）');
+ok(nextMapNavRequest().startsWith(MAP_NAV_PREFIX), '请求值带前缀');
+ok(isMapNavRequest(nextMapNavRequest()), '新格式请求被识别');
+ok(isMapNavRequest('map'), '兼容历史裸 map 残留');
+ok(!isMapNavRequest(''), '空值不切模块');
+ok(!isMapNavRequest('schedule'), '别的模块不误切');
 // 一次性 consume
 requestMapTarget({ name: 'T', campus: '良乡校区', x: 0.8, y: 0.3, scale: 5 });
 const t1 = consumeMapTarget();
@@ -73,8 +82,11 @@ const schedPage = src('entry/src/main/ets/pages/SchedulePage.ets');
 ok(schedPage.includes('this.locateSelectedOnMap()'), '课程详情有「在地图查看」入口');
 ok(schedPage.includes('requestMapTarget(target)'), '点按写定位目标');
 ok(schedPage.includes('AppStorage.setOrCreate<string>(STORAGE_MAP_NAV'), '点按切到 map 模块');
+ok(schedPage.includes('nextMapNavRequest()'), '点按写递增请求值（不是固定字符串）');
+ok(!schedPage.includes("STORAGE_MAP_NAV, 'map'"), '旧固定值写法已移除（拆红可证伪）');
 const idx = src('entry/src/main/ets/pages/Index.ets');
 ok(idx.includes("@Watch('onMapNav')"), 'Index @Watch 监听切模块请求');
+ok(idx.includes('isMapNavRequest(key)'), 'Index 识别带序号请求');
 ok(idx.includes("this.selectModule('map')"), 'Index 消费后切到图页');
 ok(mapPage.includes('consumeMapTarget()'), 'MapPage onPageEnd 消费目标');
 ok(mapPage.includes("this.tip = '已定位到'"), 'MapPage 显示定位提示');

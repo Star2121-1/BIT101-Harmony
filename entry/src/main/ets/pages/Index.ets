@@ -35,7 +35,7 @@ import {
 import type { ShellSelection } from '../corelogic/shellNav.ts';
 import { STORAGE_OPEN_CONTENT } from '../corelogic/WidgetDeepLink.ts';
 import { STORAGE_OPEN_PAGE, sanitizePage } from '../corelogic/NotifyDeepLink.ts';
-import { STORAGE_MAP_NAV } from '../corelogic/MapTarget.ts';
+import { STORAGE_MAP_NAV, isMapNavRequest } from '../corelogic/MapTarget.ts';
 import { TopTabBar } from '../components/shell/TopTabBar.ets';
 import { BottomNavBar } from '../components/shell/BottomNavBar.ets';
 import { ModulePlaceholder } from '../components/shell/ModulePlaceholder.ets';
@@ -123,7 +123,7 @@ struct Index {
     }
     const key: string = this.mapNav;
     this.mapNav = '';
-    if (key === 'map') {
+    if (isMapNavRequest(key)) {
       this.selectModule('map');
     }
   }

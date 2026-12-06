@@ -315,7 +315,7 @@ v1.0 / 2026-11-24
 | 编号 | 状态 | 证据 |
 |---|---|---|
 | G07-03 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapTileCachePolicy.ts`（7 天 TTL / 10MB / LRU 纯策略，单测钉死）；`MapPage` 显式 `.cacheMode(CacheMode.Default)`（ArkWeb HTTP 磁盘缓存，与 Android OkHttp Cache 同构）；`map.html` 瓦片 URL 无 cache-buster、ODbL 署名保留。`test-mapparity.mjs` 静态守卫锁定。**边界如实**：ArkWeb 缓存的实际容量/过期由 WebView 内核与服务端 Cache-Control 决定，应用层的 7 天/10MB 是策略声明与纪律常量，不是强制配额；断网重进可见性需真机验 |
-| G07-04 | ✅ 真机已验（定位生效 + 提示条）/ ⚠️ 提示只弹一次动态项 | `corelogic/MapTarget.ts` 一次性 holder（consume 取完即清，拆红反证 `evidence/map-parity-20261127/red-consume-20261127.log`）；`targetFromPlace` 复用 `CampusLocations.match` 最长别名（文萃楼I404→文萃楼I，地点级 z18）；`SchedulePage` 课程详情「在地图查看」入口 + 匹配失败明说「暂未收录」；`Index` 的 `@Watch('onMapNav')` 切模块；`MapPage.onPageEnd` 消费并弹提示。**真机 alpha.68/2026-12-05**：点「在地图查看」后切到 `map.html` + 校区按钮乡/村/珠/嘉（`evidence/s02-g04-device-20261205/12-map-avoid.xml`），截图 `13-map-shot.png` 显示定位到文萃楼I + 提示条「已定位到文萃楼I」；`check-device.py` A4/A5 PASS。⚠️ 「提示只弹一次」真机切走切回时被微信抢焦点未稳定复验，静态 consume 语义已覆盖；alpha.69 已修掉详情 FAB 遮挡（见下），但同版真机「在地图查看」按钮 onClick 不触发（另行排查，见下，非本项逻辑缺陷） |
+| G07-04 | ✅ 真机已验（定位生效 + 提示条）/ ⚠️ 提示只弹一次动态项 | `corelogic/MapTarget.ts` 一次性 holder（consume 取完即清，拆红反证 `evidence/map-parity-20261127/red-consume-20261127.log`）；`targetFromPlace` 复用 `CampusLocations.match` 最长别名（文萃楼I404→文萃楼I，地点级 z18）；`SchedulePage` 课程详情「在地图查看」入口 + 匹配失败明说「暂未收录」；`Index` 的 `@Watch('onMapNav')` 切模块；`MapPage.onPageEnd` 消费并弹提示。**真机 alpha.68/2026-12-05**：点「在地图查看」后切到 `map.html` + 校区按钮乡/村/珠/嘉（`evidence/s02-g04-device-20261205/12-map-avoid.xml`），截图 `13-map-shot.png` 显示定位到文萃楼I + 提示条「已定位到文萃楼I」；`check-device.py` A4/A5 PASS。⚠️ 「提示只弹一次」真机切走切回时被微信抢焦点未稳定复验，静态 consume 语义已覆盖；alpha.69 已修掉详情 FAB 遮挡（见下），同版曾暴露「点后不跳」→ **alpha.70 已定位并修复（见下）**；切走切回不重复弹的动态项仍未稳定复验 |
 | G07-05 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapScaleLogic.ts` 单一来源（默认 1，用户拍板；scaleToZoom 1→z15 / 5→z18）；`data/MapSettingsStore.ts` key `ui_map_scale`（不在 CacheIndex 白名单，清缓存不掉倍率）；`MapPage` aboutToAppear 读回、滑杆 onChange 写盘 |
 | G07-06 | ⚠️ 代码完成 + 静态绿，**真机待验** | `shouldStayInApp` 扩为学校域 + `bit101.cn`(含子域) + `10.0.0.55`（对齐 `A:InAppWebUrls.kt:39-46`，拆红反证 `red-weblink-20261127.log`）；`WebNavPolicy.ts` 纯判定；`WebServicesPage` 外部链接 `startAbility(viewData)` 交系统浏览器、无浏览器 toast 不崩；`WorldWebPage`/`WebShellPage` 的 `.onLoadIntercept` 拦下外部导航（内部域放行保 CAS 会话 cookie）。旧「本版不跳」提示已移除 |
 
@@ -323,7 +323,7 @@ v1.0 / 2026-11-24
 
 > ✅ **FAB 遮挡已修（alpha.69）**：`SchedulePage.ets:1218` 详情展开时不再渲染 FabColumn；真机 `evidence/fab-detail-fix/fab-01-detail-open.xml` 显示 FAB 命中区=0（修复前 5），`check-b1.py` 4/4 + 拆红真红。原先点右半区误跳考试页/设置页的问题消除，无需再点左半区避让。
 >
-> ⚠️ **alpha.69 新暴露（另行排查，非 G07-04 逻辑、非本次代码改动）**：「在地图查看」按钮 onClick 在该真机不触发（坐标 [957,2075][1184,2122]，点后无跳转/无 toast），两门课复现；已排除焦点/点击工具/地图模块/代码回归（`git diff HEAD` 仅 FAB 一行）。根因未定位，不判 ✅；G07-04 的 alpha.68 定位成功证据仍然有效。详见 `evidence/fab-detail-fix/REPORT.md`。
+> ✅ **alpha.69 暴露的「点后不跳」已于 alpha.70（2026-12-07）定位并修复**：不是 onClick 失效、不是 G07-04 逻辑缺陷、不是 FAB 改动回归。根因：切模块中转键 `ui_map_nav` 写固定 `'map'`，一次请求若未被 `Index.@Watch('onMapNav')` 消费就残留，之后同值写入不再触发 `@Watch` ⇒ 按钮永久失效、重启进程才恢复。判据链：alpha.69 点按钮无跳转但手动切「图」Tab 出现「已定位到文萃楼I」⇒ onClick/匹配/pending 全正常；`aa force-stop` 重启后首次点击立刻成功 ⇒ 进程内残留是必要条件。修复：`MapTarget.ts` 递增请求值 `map#N` + `isMapNavRequest()`（兼容旧裸 `'map'`），页面/Index 同步接线。证据 `evidence/map-nav-fix-20261207/`：真机连续两次点击 A1~A6 全 PASS、旧包红对照 R1 PASS、判据反转 A5 真红恢复真绿；静态 97 断言 + 两次拆红。`test-mapparity.mjs` 从 87 增至 97。⚠️ 边界：学期仍 `2026-2027-1` 未还原、「提示只弹一次」切走切回未稳定复验。详见 `evidence/map-nav-fix-20261207/REPORT.md`。
 
 *v1.2 进度登记 / 2026-11-27；v1.3 G07-04 真机登记 / 2026-12-05*
 
@@ -351,3 +351,11 @@ v1.0 / 2026-11-24
 | G07-11 | ⚠️ 代码完成 + 静态绿，**真机待验，不判 ✅** | alpha.65；一级 `SettingsPage` 改为 11 卡索引（目录唯一真相 `corelogic/SettingIndexCards.ts`），9 张新建二级页 + 2 张复用；PRD §4 的 13 组 45 项 + 开发者选项 7 项 + 页面级 2 件逐项有落点；R1–R6 副作用全部点击触发（Q3 去掉 EC 会话自动复查、改提示条 + 「重新检查」），索引页不实现 `aboutToAppear`。`tools/check-settings-split.mjs` 六道守卫登记进全测，故意拆红验过（证据 `evidence/g07d11-20261201/`）。真机需验：11 卡布局/返回、深浅 × 三 palette 一致性、登录态回刷、进页不发请求、逐项走查（PRD §8 T1–T7）。 |
 
 *v1.5 G07-11 进度 / 2026-12-01*
+
+### 7.6 G07-04 点后不跳根因收口（2026-12-07，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| G07-04 | ✅ 定位生效 + 提示条（真机）；根因已收口 | alpha.70；`ui_map_nav` 由固定 `'map'` 改递增 `map#N`（`MapTarget.nextMapNavRequest` / `isMapNavRequest`），消除「残留后同值写入不触发 @Watch」导致的连续点击失效。真机两次点击均自动跳 `map.html` + 显示「已定位到文萃楼I」，`check-map-nav-fix.py` A1~A6 + 旧包红对照 R1 共 7/7 PASS；判据反转真红恢复真绿。`test-mapparity.mjs` 97 断言 + 两次静态拆红。详见 §7.2 引用块与 `evidence/map-nav-fix-20261207/REPORT.md`。⚠️ 「提示只弹一次」切走切回动态项仍未稳定复验，不写 ✅ |
+
+*v1.6 G07-04 根因收口 / 2026-12-07*

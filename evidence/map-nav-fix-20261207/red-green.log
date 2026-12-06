@@ -1,0 +1,10 @@
+=== GREEN: restored ===
+(Use `node --trace-warnings ...` to show where the warning was created)
+=== G07-05 缩放倍率持久化 ===
+=== G07-05 静态接线守卫 ===
+=== G07-04 课表教室 → 地图定位 ===
+=== G07-03 瓦片磁盘缓存策略 ===
+=== G07-06 外链策略 ===
+
+ALL PASS  pass=97 fail=0
+EXIT_GREEN=0

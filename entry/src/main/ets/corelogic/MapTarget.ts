@@ -33,6 +33,26 @@ export const PLACE_TARGET_SCALE: number = 5;
  */
 export const STORAGE_MAP_NAV: string = 'ui_map_nav';
 
+/**
+ * 切模块请求值的前缀。
+ * ⚠️ 2026-12-07 真机根因：以前固定写 'map'，一次请求没被 Index 消费就会残留；
+ * 之后再点「在地图查看」写同值，@StorageLink 的 @Watch 因值未变不再触发 ⇒ 按钮永久失效，
+ * 只有杀进程才恢复。改成带序号的一次性值，保证每次点击都产生可观察的变化。
+ */
+export const MAP_NAV_PREFIX: string = 'map#';
+let navSeq: number = 0;
+
+/** 生成一次性的切模块请求值（进程内递增，连续调用必不同）。 */
+export function nextMapNavRequest(): string {
+  navSeq += 1;
+  return MAP_NAV_PREFIX + navSeq.toString();
+}
+
+/** 判定是不是地图切模块请求（兼容历史残留的裸 'map'）。 */
+export function isMapNavRequest(value: string): boolean {
+  return value === 'map' || value.startsWith(MAP_NAV_PREFIX);
+}
+
 let pending: MapTarget | null = null;
 
 /** 放一个待定位目标（后写覆盖前写，与 Android `@Volatile pending =` 同）。 */

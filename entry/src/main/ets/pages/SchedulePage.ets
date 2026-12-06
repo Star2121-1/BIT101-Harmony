@@ -53,7 +53,7 @@ import { shiftWeek, swipeWeek, weekLabel, weekA11y, swipeDirFromAngle, WeekMove 
 import { creditText, categoryText, summaryText } from '../corelogic/CourseDetailLogic.ts';
 import { todayBadge } from '../corelogic/TeachingAdjustmentView.ts';
 import { STORAGE_FOCUS_COURSE, sanitizeCourseName } from '../corelogic/SearchNav.ts';
-import { targetFromPlace, requestMapTarget, STORAGE_MAP_NAV } from '../corelogic/MapTarget.ts';
+import { targetFromPlace, requestMapTarget, nextMapNavRequest, STORAGE_MAP_NAV } from '../corelogic/MapTarget.ts';
 import { of as courseColorOf } from '../corelogic/CourseColorLogic.ts';
 import { courseColorsOf } from '../core/theme/CoursePalette.ts';
 import type { CourseColorFamily } from '../core/theme/CoursePalette.ts';
@@ -1320,7 +1320,8 @@ export struct SchedulePage {
       return;
     }
     requestMapTarget(target);
-    AppStorage.setOrCreate<string>(STORAGE_MAP_NAV, 'map');
+    // ⚠️ 不能写固定值：残留时 @Watch 不会因同值再触发（2026-12-07 真机根因）。
+    AppStorage.setOrCreate<string>(STORAGE_MAP_NAV, nextMapNavRequest());
   }
 
   /** S02：给当前选中课程改色号（覆盖哈希，落盘）。 */

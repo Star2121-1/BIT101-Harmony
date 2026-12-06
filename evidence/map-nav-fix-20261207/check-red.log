@@ -1,0 +1,10 @@
+=== RED: inverted A5 expectation ===
+PASS  A1 第一次点击自动切到地图  map.html=True
+PASS  A2 第一次显示定位提示  已定位到文萃楼I=True
+PASS  A3 回到课表  map.html=False
+PASS  A4 第二次详情可见入口  entry=True
+FAIL  A5 第二次点击仍自动切地图（修复核心）  map.html=True
+PASS  A6 第二次仍显示定位提示  已定位到文萃楼I=True
+PASS  R1 旧包点击后未进地图（判据可证伪）  alpha.69 map.html=False
+SUMMARY total=7 passed=6 failed=1
+EXIT_RED=1

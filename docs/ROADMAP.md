@@ -1,9 +1,16 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-07 alpha.70（versionCode 69→70）修复「在地图查看」连续点击失效（alpha.69 遗留项根因定位并修复）**：
+> - ✅ **根因已定位，不是 alpha.69 的 FAB 改动回归，也不是按钮点击失效**：切模块中转键 `ui_map_nav` 原写入固定 `'map'`；一次请求若没被 `Index.@Watch('onMapNav')` 消费就残留，之后同值写入不再触发 `@Watch` ⇒ 按钮永久失效、杀进程才恢复。定位链：①alpha.68/69 按钮 dump 节点与源码 diff 均一致；②alpha.69 点按钮无跳转但手动点底栏「图」后出现「已定位到文萃楼I」⇒ `onClick`/匹配/pending 都正常；③`aa force-stop` 重启后第一次点击立刻成功 ⇒ 进程内残留是必要条件。
+> - 改动：`corelogic/MapTarget.ts` 新增 `MAP_NAV_PREFIX='map#'` / `nextMapNavRequest()`（递增，保证每次值不同）/ `isMapNavRequest()`（兼容历史裸 `'map'`）；`SchedulePage` 写递增请求值；`Index.onMapNav` 改前缀识别（仍先判空再清空）。
+> - ✅ **真机已验（连续两次点击）**：`evidence/map-nav-fix-20261207/` — `check-map-nav-fix.py` A1~A6 全 PASS（两次都自动进 `map.html` + 显示「已定位到文萃楼I」），R1 用 alpha.69 旧证据做红对照可证伪；首轮用错返回坐标时 A3/A4 真红、拦下 A5/A6 假绿后修正重采。判据反转 A5 → `EXIT_RED=1`、恢复 → `EXIT_GREEN=0`。设备 `4CY9K25614019980`，`bm dump` **70 / 1.0.0-alpha.70**，HAP MD5 `6689C04155BD55AB1F52F96C4748EF57`，`BUILD SUCCESSFUL / EXIT=0`。
+> - 静态门：`test-mapparity.mjs` 87→**97 断言**（请求值唯一性 + 接线守卫）；两次独立拆红（写回固定 `'map'`、请求值退化为常量）均真红，恢复 sha256 一致后全绿（`red-a.log` / `red-b.log` / `red-green.log`）。全测 **111/111 套件 6049 断言 EXIT=0**。
+> - ⚠️ 边界：真机学期仍是上一轮切到的 `2026-2027-1`（未还原「跟随教务」）；「已定位到」一次性 consume 的切走切回动态项本轮未复验（此前受微信抢焦点干扰）；中间版本未逐版上机。详见 `evidence/map-nav-fix-20261207/REPORT.md`。
+
 > **2026-12-06 alpha.69（versionCode 68→69）修复课程详情 FAB 遮挡**：
 > - 一行改动 `SchedulePage.ets:1218`：`if (this.isEmbedded)` → `if (this.isEmbedded && this.selected === null)`；详情展开时 FabColumn 不渲染，不再压住「在地图查看」/「重置」。
 > - ✅ **FAB 遮挡真机已验**：装 69（`bm dump` 确认，`install -r` 未卸载），详情展开时右下 FAB 命中区=0（修复前 5）；`check-b1.py` 4/4 PASS + 拆红真红；截图见 `evidence/fab-detail-fix/`。静态门 `test-scheduledisplay` 24/24、全测 111/111 / 6039 断言、QA 独立复核 PASS、编译 BUILD SUCCESSFUL。
-> - ⚠️ **同版新暴露、根因未定位（不判 ✅，非本次代码改动引入）**：详情「在地图查看」按钮真机 onClick 不触发（点后无跳转/无 toast，两门课复现）；已排除焦点、点击工具、地图模块、代码回归（`git diff HEAD` 仅 FAB 一行）。B2/B3/B4 判据因此未取到真机证据，不冒充通过。详见 `evidence/fab-detail-fix/REPORT.md`。
+> - ⚠️ **同版新暴露（当时根因未定位；2026-12-07 alpha.70 已定位并修复，见顶部条目）**：详情「在地图查看」按钮真机点后无跳转/无 toast，两门课复现；当时已排除焦点、点击工具、地图模块、代码回归（`git diff HEAD` 仅 FAB 一行）。B2/B3/B4 判据在该版未取到真机证据，不冒充通过。后经判别实验确认是 `ui_map_nav` 固定值残留使 `@Watch` 不再触发，非 onClick 失效。详见 `evidence/fab-detail-fix/REPORT.md` 与 `evidence/map-nav-fix-20261207/REPORT.md`。
 > - 顺带修 `test-message-center.mjs` 陈旧版本断言（基线 68 却硬编码 67）→ 改 `>=67` 且名码一致；QA 确认非掩盖回归，但不再能检出 68→67 回退，如实记。
 > - ⚠️ 真机学期被切到 `2026-2027-1` 读缓存（焦点干扰未稳定还原「跟随教务」），用户知悉。
 
@@ -12,7 +19,7 @@
 > - ✅ **真机已验**：① S01 切族——设置页选「莫兰迪 12 色」后课表 6 门课块呈 5 种可区分柔和色，详情 12 色块背景两两不同且 8 位 `#AARRGGBB`；初始 Legacy 族 12 块全 `#FFE7ECF3`（即用户「配色肉眼无区别」成因）。② S02 改色——点色块后详情出现「重置」=`hasOverride` 真，关详情重进「重置」仍在=覆盖落盘保持。③ G07-04——点课程详情「在地图查看」切到 `map.html` + 校区按钮，截图显示定位到文萃楼I + 提示条「已定位到文萃楼I」。设备 `4CY9K25614019980`，装前 67→`install -r`（未 uninstall）→`bm dump` 确认 **68 / 1.0.0-alpha.68**，HAP MD5 `18BAB3AD19E445B02D5B1A4F35CA1082`。
 > - 静态门：`test-coursefamily` 101 / `test-s06-shade` 156 / `test-mapparity` 87 均绿；真机断言 `check-device.py` 9/9 PASS，拆红（去掉「重置」串）A2 真红、恢复 byte-identical 全绿；编译 `BUILD SUCCESSFUL in 1m27s / 33 tasks / EXIT=0`。证据 `evidence/s02-g04-device-20261205/`（REPORT.md）。
 > - ⚠️ **未验，不判 ✅**：改色块底色像素级精确色号（dump 无课块底色节点字段）、「重置」按钮真机点击（坐标与悬浮 FAB 重叠点到设置页）、「已定位到」提示只弹一次（切走切回被微信抢焦点未稳定复验）。课表数据为缓存（教务 cookie 过期），三项功能均本地操作，缓存数据足以验收。
-> - 🔧 **真机交互缺陷（alpha.68 发现 → alpha.69 已修）**：课程详情「在地图查看」与右侧悬浮 FAB 坐标重叠（点右半区命中 FAB 跳考试页/设置页）→ alpha.69 详情展开时不渲染 FAB，真机确认消失（`check-b1.py` 4/4）。另 alpha.69 新暴露「在地图查看」onClick 不触发，见顶部条目，另行排查。详见 `evidence/fab-detail-fix/REPORT.md`。
+> - 🔧 **真机交互缺陷（alpha.68 发现 → alpha.69 已修）**：课程详情「在地图查看」与右侧悬浮 FAB 坐标重叠（点右半区命中 FAB 跳考试页/设置页）→ alpha.69 详情展开时不渲染 FAB，真机确认消失（`check-b1.py` 4/4）。另 alpha.69 曾暴露点后不跳，根因已于 alpha.70 定位修复（见顶部条目）。详见 `evidence/fab-detail-fix/REPORT.md`。
 > - 构建两次失败如实记录（非源码缺陷）：首次 `tail` 管道吞进度 11 分钟无产出（TaskStop）；次次漏设 `DEVECO_SDK_HOME` 报 00303217（本工程裸调 hvigorw 必须显式设，README:226）；第三次带正确变量 1m27s 成功。见 `build-attempts.md`。
 
 > **2026-12-03 alpha.67（versionCode 66→67）G06-P0-1/2/3 社区消息中心——代码完成 + 静态绿，真机待验**：
