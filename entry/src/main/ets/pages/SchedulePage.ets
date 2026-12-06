@@ -1215,7 +1215,7 @@ export struct SchedulePage {
     .width('100%').height('100%')
     .backgroundColor(this.p().background)
 
-      if (this.isEmbedded) {
+      if (this.isEmbedded && this.selected === null) {
         FabColumn({ actions: this.fabActions() })
       }
     }

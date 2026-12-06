@@ -281,8 +281,10 @@ console.log('\n=== 6. 具名 @State 与入口守卫 ===');
   ok(!notifyPage.includes('/messages'), 'D NotifyListPage 无 /messages');
 
   const app = readFileSync(join(root, APP_JSON), 'utf8');
-  ok(/"versionCode"\s*:\s*67/.test(app), 'versionCode = 67');
-  ok(/"versionName"\s*:\s*"1\.0\.0-alpha\.67"/.test(app), 'versionName = 1.0.0-alpha.67');
+  const vc = Number(/\"versionCode\"\s*:\s*(\d+)/.exec(app)?.[1] ?? 0);
+  ok(vc >= 67, 'versionCode >= 67（G06 落地基线，只增不减）');
+  const vn = /\"versionName\"\s*:\s*\"1\.0\.0-alpha\.(\d+)\"/.exec(app);
+  ok(vn !== null && Number(vn[1]) === vc, 'versionName alpha.N 与 versionCode 一致');
 }
 
 console.log('\n=== 7. 三态文案分离 ===');

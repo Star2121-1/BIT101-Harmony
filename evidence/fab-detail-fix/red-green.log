@@ -1,0 +1,61 @@
+FAB 遮挡修复 · 拆红-恢复-绿证据
+仓库: F:/Agent_Work/BIT-102/harmony/BIT101-harmony
+基线提交: 6764739
+NODE_BIN=F:/Agent_Work/BIT-102/harmony/clt/command-line-tools/tool/node/node.exe
+命令统一在仓库根目录执行。
+
+[0] 修复态基线（绿）与恢复用哈希
+$ sha256sum entry/src/main/ets/pages/SchedulePage.ets
+de37a8f3ebb8cb222fd311fdb270cd464c1d4aa5bb15a7dc7706ed01eb9813bd *entry/src/main/ets/pages/SchedulePage.ets
+
+$ "$NODE_BIN" --experimental-transform-types --experimental-strip-types tools/test-scheduledisplay.mjs
+=== 课表显示开关 ===
+ALL PASS  pass=24
+EXIT=0
+
+[1] MUTATION：对真实判据做精确 mutation —— 把 1218 行条件改回裸 if (this.isEmbedded) {
+      FabColumn({ actions: this.fabActions() }) 本身不动，只改条件：
+  -      if (this.isEmbedded && this.selected === null) {
+  +      if (this.isEmbedded) {
+
+$ "$NODE_BIN" --experimental-transform-types --experimental-strip-types tools/test-scheduledisplay.mjs
+=== 课表显示开关 ===
+AssertionError [ERR_ASSERTION]: FAB 只在课程详情关闭时渲染（if 与 FabColumn 同块）
+    at ok (file:///F:/Agent_Work/BIT-102/harmony/BIT101-harmony/tools/test-scheduledisplay.mjs:18:34)
+    at file:///F:/Agent_Work/BIT-102/harmony/BIT101-harmony/tools/test-scheduledisplay.mjs:74:1
+  actual: false, expected: true
+EXIT=1
+结论：测试确实因目标判据变红（非人为造红，非无关失败）。
+
+[2] RESTORE：把条件改回修复态，并确认 byte-identical
+  -      if (this.isEmbedded) {
+  +      if (this.isEmbedded && this.selected === null) {
+
+$ sha256sum entry/src/main/ets/pages/SchedulePage.ets
+de37a8f3ebb8cb222fd311fdb270cd464c1d4aa5bb15a7dc7706ed01eb9813bd *entry/src/main/ets/pages/SchedulePage.ets
+与 [0] 修复态哈希完全一致 ⇒ 恢复后 byte-identical。
+
+$ git diff -- entry/src/main/ets/pages/SchedulePage.ets
+@@ -1215,7 +1215,7 @@ export struct SchedulePage {
+     .width('100%').height('100%')
+     .backgroundColor(this.p().background)
+
+-      if (this.isEmbedded) {
++      if (this.isEmbedded && this.selected === null) {
+         FabColumn({ actions: this.fabActions() })
+       }
+     }
+（仅此一处业务改动，相对 HEAD 6764739）
+
+[3] GREEN：恢复后针对性测试重跑
+$ "$NODE_BIN" --experimental-transform-types --experimental-strip-types tools/test-scheduledisplay.mjs
+=== 课表显示开关 ===
+ALL PASS  pass=24
+EXIT=0
+结论：mutation→红→恢复（byte-identical）→绿，闭环完成。
+
+## 真机 B1 断言拆红（2026-12-06）
+mutation: check-b1.py 的「修复前对照」证据路径改为修复后文件 fab-01-detail-open.xml（FAB=0）
+结果: FAIL「对照：修复前 FAB>=3（实际 0）」，MUT_EXIT=1（真红）
+恢复: 删除临时副本，check-b1.py 原件未改；重跑 4/4 PASS，EXIT=0
+结论: B1 真机断言可证伪，非假绿。B2/B3/B4 无真机证据，未纳入通过判定（见 REPORT.md）。

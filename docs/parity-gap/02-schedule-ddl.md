@@ -148,11 +148,13 @@ v1.0 / 2026-11-24
 | 编号 | 状态 | 证据 |
 |---|---|---|
 | S01 | ✅ 真机已验（切族生效 + 色块值） | alpha.68/versionCode 68，`bm dump` 确认、HAP MD5 `18BAB3AD19E445B02D5B1A4F35CA1082`。设置页切「莫兰迪 12 色」后课表 6 门课块肉眼呈 5 种不同柔和色（`evidence/s02-g04-device-20261205/25-schedule-morandi.png`）；详情 12 色块背景两两不同且均 8 位 `#AARRGGBB`（`26-detail-morandi.xml`）。初始 Legacy 族 12 块全 `#FFE7ECF3`（`16-detail-color.xml`）——即用户「配色肉眼无区别」口径的成因，切族后消除。`check-device.py` A1 三条 PASS |
-| S02 | ✅ 真机已验（改色生效 + 重进保持）/ ⚠️ 像素级色号与重置点击 | 点色块后详情出现「重置」=`hasOverride()` 真（`18-after-color.xml`）；关详情重进「重置」仍在=覆盖落盘保持（`19-reenter-color.xml`）。拆红：去掉「重置」串 A2 真红，恢复全绿（`red-green.log`）。⚠️ 未验：块底色像素级精确色号（dump 无课块底色节点字段）、「重置」按钮真机点击（坐标与悬浮 FAB 重叠，点到 FAB 跳设置页 `20-after-reset.xml`）；静态守卫已覆盖，真机标 ⚠️ |
+| S02 | ✅ 真机已验（改色生效 + 重进保持）/ ⚠️ 像素级色号；重置点击见下 | 点色块后详情出现「重置」=`hasOverride()` 真（`18-after-color.xml`）；关详情重进「重置」仍在=覆盖落盘保持（`19-reenter-color.xml`）。拆红：去掉「重置」串 A2 真红，恢复全绿（`red-green.log`）。⚠️ 未验：块底色像素级精确色号（dump 无课块底色节点字段）。alpha.69 真机确认色块点击仍生效（点后出现「重置」，`evidence/fab-detail-fix/15-colorclick.xml`）；但「在地图查看」按钮在 alpha.69 真机 onClick 不触发（见下缺陷条），故「重置」按钮的**右半区**点击未独立复验 |
 
 > 两项不再「真机待验」；S01 判 ✅（G5 真机签字完成），S02 数据层判 ✅、两个细化项标 ⚠️。证据目录 `evidence/s02-g04-device-20261205/`（含 REPORT.md）。
 >
-> ⚠️ **新发现的真机交互缺陷（非本轮功能，另行排期）**：课程详情底部「在地图查看」[957,2075][1184,2122] 与右侧悬浮操作列 FAB [1053,2032][1186,2165] 坐标重叠，点右半区命中 FAB（跳考试页/设置页），需点左半区 x∈[957,1053] 才命中正确按钮。详见同目录 REPORT.md。
+> ✅ **FAB 遮挡已修复（alpha.69，代码+静态+真机）**：`SchedulePage.ets:1218` 改为 `if (this.isEmbedded && this.selected === null)`，详情展开时 FabColumn 节点不渲染。真机 `fab-01-detail-open.xml` 显示详情内右下 FAB 命中区=0（修复前 `05-detail-again.xml` 为 5），`check-b1.py` 4/4 PASS + 拆红真红；静态栅栏随全测 111/111、`test-scheduledisplay` 24/24。证据 `evidence/fab-detail-fix/REPORT.md`。旧缺陷（点右半区命中 FAB 跳考试页/设置页）消除。
+>
+> ⚠️ **alpha.69 真机新暴露（另行排查，非本次代码改动引入）**：课程详情「在地图查看」按钮 point 坐标 [957,2075][1184,2122] 点击无响应（不跳地图、无 toast、详情保持），两门课复现；已排除焦点（干净前台仍失败）、点击工具（同面板色块/关闭可点）、地图模块（底部「图」tab 正常）、代码回归（`git diff HEAD` 仅 FAB 一行）。根因未定位，不判 ✅。详见 `evidence/fab-detail-fix/REPORT.md`。
 
 ### 7.2 S-07 乐学源结论登记（2026-11-27，v1.0 审计内容不改动）
 

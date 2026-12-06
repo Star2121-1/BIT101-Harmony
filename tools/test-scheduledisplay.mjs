@@ -3,7 +3,8 @@
  * - 7 个默认值严格对齐 Android SettingDataStore.kt:85-109；
  * - 读全部走注入的 BoolReader（离线，不碰 @kit）；
  * - 键名与 Android SharedPreferences key 逐字一致（真机老用户升级后值不丢）；
- * - 源码栅栏：默认 false 的只有 showBorder（对齐原版）。
+ * - 源码栅栏：默认 false 的只有 showBorder（对齐原版）；
+ * - FAB 遮挡栅栏：FabColumn 必须绑在 selected === null 的 if 块内，裸 isEmbedded 组合已消失。
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -66,5 +67,13 @@ ok(storeSrc.indexOf("showBorder: false") >= 0, '源码默认边框 false');
 const scheduleSrc = code('../entry/src/main/ets/pages/SchedulePage.ets');
 ok(scheduleSrc.indexOf('ScheduleDisplayStore') >= 0 || scheduleSrc.indexOf('loadScheduleDisplay') >= 0,
   '课表页读取显示开关（非假开关）');
+
+// FAB 遮挡修复栅栏：条件和 FabColumn 必须在同一个 if 块（只断言 selected === null 会因别处出现而假绿）
+const fabCall = /FabColumn\(\{\s*actions:\s*this\.fabActions\(\)\s*\}\)\s*\}/;
+const guardedFab = /if\s*\(\s*this\.isEmbedded\s*&&\s*this\.selected\s*===\s*null\s*\)\s*\{\s*/.source + fabCall.source;
+ok(new RegExp(guardedFab).test(scheduleSrc),
+  'FAB 只在课程详情关闭时渲染（if 与 FabColumn 同块）');
+ok(!new RegExp(/if\s*\(\s*this\.isEmbedded\s*\)\s*\{\s*/.source + fabCall.source).test(scheduleSrc),
+  '裸 isEmbedded 的 FabColumn 组合已不存在');
 
 console.log('ALL PASS  pass=' + pass);
