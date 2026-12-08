@@ -1,0 +1,20 @@
+PASS  G07-14 署名是 link 节点且在地图页  attrib link present on map page
+PASS  G07-14 点署名拉起系统浏览器  browser bundle present, app gone
+PASS  G07-14 浏览器打开 openstreetmap.org  url shown in browser dump
+PASS  G07-04 触发后显示「已定位到文萃楼I」  located tip shown
+PASS  G07-04 切走再切回地图仍在  map shown after switch back
+PASS  G07-04 切回后不再弹定位提示（一次性 consume）  located tip NOT repeated
+PASS  G07-06 内部域 bit101.cn 留 App 内  Web(bit101.cn) in app, no browser
+PASS  G07-06 外部域交系统浏览器（复用 G07-14）  external url handed to browser
+PASS  G07-01 设置页有开关 UI  toggle UI present
+PASS  G07-01 开关默认开（true）  default checked=true
+PASS  G07-01 关闭后落盘（跨进程）  prefs on-disk false
+FAIL  G07-02 阈值默认 0（RED 反转）  wrongly expect 0
+PASS  G07-09 开关默认开  toggle default true
+PASS  G07-09 默认开时自动检查  auto-check ran
+PASS  G07-09 关闭落盘（跨进程）  prefs on-disk false
+PASS  G07-09 重启后开关仍关  toggle false after restart
+PASS  G07-09 关闭后进关于页不发自动检查  no auto-check result
+PASS  G07-09 手动按钮始终可用  manual works with toggle off
+
+SUMMARY total=18 passed=17 failed=1  RED_MODE=G07-02

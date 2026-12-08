@@ -217,8 +217,11 @@ export struct MapPage {
         .padding(20)
         .backgroundColor(this.tk().surfaceElevated)
         .borderRadius({ topLeft: 16, topRight: 16 })
+        // G07-05：锚点取面板自身右下角（markAnchor 百分比按组件自身尺寸解析），
+        // 令面板底边贴齐 MapPage 内容区底边、整体向上展开；BottomNavBar 是 Index
+        // 在内容区下方另渲染的兄弟组件，面板不再伸进它的坐标区，故不会被覆盖。
         .position({ x: 0, y: '100%' })
-        .markAnchor({ x: 0, y: 0 })
+        .markAnchor({ x: 0, y: '100%' })
       }
     }
     .width('100%')

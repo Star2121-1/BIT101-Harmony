@@ -1,0 +1,8 @@
+FAIL  R1 Slider 仍落在底栏遮挡区（RED 反转）  wrongly expect slider behind bottom tab
+PASS  R2 拖动到 3.0 后 UI 显示 3.0  scale shown=3.0
+PASS  R2 仍停留在地图页（未被踢出）  map page still in app
+PASS  R3 ui_map_scale=3 已落盘  on-disk ui_map_scale=3.0
+PASS  R4 切到「网」Tab 再切回「图」Tab后仍 3.0  scale shown=3.0
+PASS  R5 aa force-stop 重启后再进「图」Tab后仍 3.0  scale shown=3.0
+
+SUMMARY total=6 passed=5 failed=1 pending=0  RED_MODE=R1

@@ -1,0 +1,13 @@
+BASELINE rc=0
+MUTATE entry/src/main/ets/data/MapSettingsStore.ts             rc=1 red_ok=True keyword=key=ui_map_scale
+RESTORE entry/src/main/ets/data/MapSettingsStore.ts            sha256_identical=True
+MUTATE entry/src/main/ets/pages/MapPage.ets                    rc=1 red_ok=True keyword=aboutToAppear 读回
+RESTORE entry/src/main/ets/pages/MapPage.ets                   sha256_identical=True
+MUTATE entry/src/main/resources/rawfile/map.html               rc=1 red_ok=True keyword=署名 pointer-events 可点
+RESTORE entry/src/main/resources/rawfile/map.html              sha256_identical=True
+MUTATE entry/src/main/ets/data/UpdateSettings.ts               rc=1 red_ok=True keyword=默认开=true
+RESTORE entry/src/main/ets/data/UpdateSettings.ts              sha256_identical=True
+MUTATE entry/src/main/ets/corelogic/ClassroomFree.ts           rc=1 red_ok=True keyword=阈值默认 5 分钟
+RESTORE entry/src/main/ets/corelogic/ClassroomFree.ts          sha256_identical=True
+FINAL rc=0
+RESULT=RED_GREEN_OK

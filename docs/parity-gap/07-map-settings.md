@@ -316,7 +316,7 @@ v1.0 / 2026-11-24
 |---|---|---|
 | G07-03 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapTileCachePolicy.ts`（7 天 TTL / 10MB / LRU 纯策略，单测钉死）；`MapPage` 显式 `.cacheMode(CacheMode.Default)`（ArkWeb HTTP 磁盘缓存，与 Android OkHttp Cache 同构）；`map.html` 瓦片 URL 无 cache-buster、ODbL 署名保留。`test-mapparity.mjs` 静态守卫锁定。**边界如实**：ArkWeb 缓存的实际容量/过期由 WebView 内核与服务端 Cache-Control 决定，应用层的 7 天/10MB 是策略声明与纪律常量，不是强制配额；断网重进可见性需真机验 |
 | G07-04 | ✅ 真机已验（定位生效 + 提示条）/ ⚠️ 提示只弹一次动态项 | `corelogic/MapTarget.ts` 一次性 holder（consume 取完即清，拆红反证 `evidence/map-parity-20261127/red-consume-20261127.log`）；`targetFromPlace` 复用 `CampusLocations.match` 最长别名（文萃楼I404→文萃楼I，地点级 z18）；`SchedulePage` 课程详情「在地图查看」入口 + 匹配失败明说「暂未收录」；`Index` 的 `@Watch('onMapNav')` 切模块；`MapPage.onPageEnd` 消费并弹提示。**真机 alpha.68/2026-12-05**：点「在地图查看」后切到 `map.html` + 校区按钮乡/村/珠/嘉（`evidence/s02-g04-device-20261205/12-map-avoid.xml`），截图 `13-map-shot.png` 显示定位到文萃楼I + 提示条「已定位到文萃楼I」；`check-device.py` A4/A5 PASS。⚠️ 「提示只弹一次」真机切走切回时被微信抢焦点未稳定复验，静态 consume 语义已覆盖；alpha.69 已修掉详情 FAB 遮挡（见下），同版曾暴露「点后不跳」→ **alpha.70 已定位并修复（见下）**；切走切回不重复弹的动态项仍未稳定复验 |
-| G07-05 | ⚠️ 代码完成 + 静态绿，**真机待验** | `corelogic/MapScaleLogic.ts` 单一来源（默认 1，用户拍板；scaleToZoom 1→z15 / 5→z18）；`data/MapSettingsStore.ts` key `ui_map_scale`（不在 CacheIndex 白名单，清缓存不掉倍率）；`MapPage` aboutToAppear 读回、滑杆 onChange 写盘 |
+| G07-05 | ✅ 真机已验（alpha.71，含布局缺陷修复） | `corelogic/MapScaleLogic.ts` 单一来源（默认 1，用户拍板；scaleToZoom 1→z15 / 5→z18）；`data/MapSettingsStore.ts` key `ui_map_scale`（不在 CacheIndex 白名单，清缓存不掉倍率）；`MapPage` aboutToAppear 读回、滑杆 onChange 写盘。**alpha.70 真机发现布局缺陷**：设置面板 `.position(y:'100%')+.markAnchor(y:0)` 被 `BottomNavBar` 覆盖、Slider 0 命中 ⇒ alpha.71 改 `.markAnchor(y:'100%')` 上移面板；Slider 命中 `[67,2385][1157,2520]`（下界 2520 < 底栏 2604），拖动到 3.0 后 UI/prefs/切 Tab/force-stop 重启全保持。`check-g07-05-regression.py` 7/7 + 两层拆红真红，证据 `evidence/g07-device-20261208/`。详见 §7.7 |
 | G07-06 | ⚠️ 代码完成 + 静态绿，**真机待验** | `shouldStayInApp` 扩为学校域 + `bit101.cn`(含子域) + `10.0.0.55`（对齐 `A:InAppWebUrls.kt:39-46`，拆红反证 `red-weblink-20261127.log`）；`WebNavPolicy.ts` 纯判定；`WebServicesPage` 外部链接 `startAbility(viewData)` 交系统浏览器、无浏览器 toast 不崩；`WorldWebPage`/`WebShellPage` 的 `.onLoadIntercept` 拦下外部导航（内部域放行保 CAS 会话 cookie）。旧「本版不跳」提示已移除 |
 
 > 本批（G07-03/05/06）不判 ✅（G5 集中验收未做）。真机需验：断网重进地图瓦片可见、缩放滑杆杀进程后保持、非内部链接拉起系统浏览器且无浏览器不崩。G07-04 已于 2026-12-05 alpha.68 真机验（见上表），不在此列。
@@ -359,3 +359,20 @@ v1.0 / 2026-11-24
 | G07-04 | ✅ 定位生效 + 提示条（真机）；根因已收口 | alpha.70；`ui_map_nav` 由固定 `'map'` 改递增 `map#N`（`MapTarget.nextMapNavRequest` / `isMapNavRequest`），消除「残留后同值写入不触发 @Watch」导致的连续点击失效。真机两次点击均自动跳 `map.html` + 显示「已定位到文萃楼I」，`check-map-nav-fix.py` A1~A6 + 旧包红对照 R1 共 7/7 PASS；判据反转真红恢复真绿。`test-mapparity.mjs` 97 断言 + 两次静态拆红。详见 §7.2 引用块与 `evidence/map-nav-fix-20261207/REPORT.md`。⚠️ 「提示只弹一次」切走切回动态项仍未稳定复验，不写 ✅ |
 
 *v1.6 G07-04 根因收口 / 2026-12-07*
+
+### 7.7 G07 域剩余项真机集中验 + G07-05 布局修复（2026-12-08/09，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| G07-04「只弹一次」 | ✅ 真机已验 | alpha.70；点「在地图查看」弹「已定位到文萃楼I」，切「网」Tab 再切回「图」提示变「已切换到良乡校区」不再弹定位 ⇒ 一次性 consume 动态项补验完成 |
+| G07-14 署名可点击 | ✅ 真机已验 | 署名是 `type=link`，点击后前台 bundle 变 `com.huawei.hmos.browser` 显示 openstreetmap.org，不崩 |
+| G07-06 外链策略 | ✅ 真机已验 | 内部域「网」Tab Web 节点 bundle 仍 `cn.bit101.next` 不踢浏览器；外部域交系统浏览器（复用 G07-14 证据）；内部三域判定由纯函数守卫覆盖 |
+| G07-01 空教室开关 | ✅ UI 默认值+落盘；⚠️ 列表过滤效果 | Toggle 默认 true、关闭后写 `classroom_hide_busy=false` 且 force-stop 重启仍在；列表级过滤受教务会话过期限制未验 |
+| G07-02 阈值 | ✅ UI 初值；⚠️ 临界过滤效果 | 显示 5 分钟对齐 Android；0vs5 临界差异由纯函数单测覆盖，真机改值列表效果未验 |
+| G07-09 更新开关 | ✅ UI/落盘/自动检查行为；⚠️ 抓包 | 默认 true、关闭落盘且重启不再自动检查、手动按钮始终可用；未抓真实 `GET /version/` 报文 |
+| G07-03 瓦片缓存 | ⚠️ 静态守卫绿，断网可见未验 | `.cacheMode(CacheMode.Default)` + 无 cache-buster + 署名保留；7天/10MB 是策略常量非强制配额，无可靠断网开关未做真机 |
+| G07-05 缩放持久化 | ✅ 真机已验（alpha.71 修复布局后） | 见 §7.2 表本行 + 上文：修复被底栏覆盖的锚点写法，Slider 真机命中且拖到 3.0，prefs/切 Tab/重启全保持；7/7 判据 + 两层拆红 |
+
+> 判据纪律：`evidence/g07-device-20261208/` 下 `check-g07-device.py` 18/18 + 6 组拆红、`check-g07-static.mjs` 45 断言 + 5 组源码拆红、`check-g07-05-regression.py` 7/7 + 两层拆红（判据级 R1 + 证据级 R2），均真红恢复绿。**设备开关已还原默认 true/true；地图倍率停在测试值 3.0（持久化的被测结果，属正常用户设置）。** 学期仍 `2026-2027-1` 未还原。完整报告 `evidence/g07-device-20261208/REPORT.md`。
+
+*v1.8 G07 剩余项集中验 / 2026-12-09*
