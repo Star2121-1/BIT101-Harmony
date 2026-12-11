@@ -81,7 +81,7 @@ function makeCard() {
         return resp('', '6981'); // 定长记录文件
       }
       if (selectedFid === 0x0016 && off === 0) {
-        return resp('B8DFCCECCFE8', '9000'); // 0016 姓名
+        return resp('D5C5D0A1C3F7', '9000'); // 0016 姓名
       }
       return resp('', '6B00');
     }

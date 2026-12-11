@@ -282,7 +282,7 @@ export const STORAGE_NFC_TAP: string = 'ui_nfc_tap';
 /** 贴纸命中目标内容 id（Index 显示提示条，不自动跳）。 */
 export const STORAGE_NFC_STICKER: string = 'ui_nfc_sticker';
 
-/** 只留字母数字并大写：'77 75 F0 7B' / '77:75:F0:7B' / '7775f07b' → '7775F07B'。 */
+/** 只留字母数字并大写：'12 34 56 FA' / '12:34:56:FA' / '123456fa' → '123456FA'。 */
 export function normalizeUid(raw: string | null): string;
 
 /** 贴上来的是不是我存过的那张卡。任一侧归一化后为空 ⇒ false（不「默契放行」）。 */
@@ -629,7 +629,7 @@ sequenceDiagram
     SVC->>SVC: readTag()：UID / tech / NDEF(uris, shortcut)
     SVC->>TAP: onTap(tagInfo, NfcScanResult)
     TAP->>STORE: loadCard()
-    STORE-->>TAP: SavedCard{uid:'77 75 F0 7B'}
+    STORE-->>TAP: SavedCard{uid:'12 34 56 FA'}
     TAP->>TAP: SessionStore.snapshot() → NfcTapLogic.isLoggedIn(snap)
     TAP->>LOGIC: decideTap({shortcut:'', savedUid, tagUid, loggedIn, chosenTarget})
     alt 是贴纸（shortcut 非空）
@@ -823,7 +823,7 @@ NfcPage.aboutToAppear
    人话名 = 页签取 `SCHEDULE_TABS.label`、模块取 `shellNav.moduleFullName()`（**不是**底栏那六个单字）。
    `pages/ScorePage` **不在**白名单（Q2：贴卡不产生登录态，跳成绩页大概率空态）。
 5. **UID 归一化口径**：比较前一律 `normalizeUid`（只留字母数字 + 大写）；
-   **展示**仍用 `NfcLogic.uidText`（空格分隔，`77 75 F0 7B`，与既有真机证据/文档一致），两者不混用。
+   **展示**仍用 `NfcLogic.uidText`（空格分隔，`12 34 56 FA`，与既有真机证据/文档一致），两者不混用。
 6. **日志格式（真机判据依赖，字段顺序别改）**：
    - `NfcTapService sync fg=%d page=%d enabled=%d card=%d cap=%s owner=%s action=%s`
    - `NfcTapService tap ignored uid=…`

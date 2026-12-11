@@ -19,17 +19,17 @@ function eq(a, b, name) { assert.equal(a, b, name); pass++; }
 
 const baseLine = {
   label: 'SELECT 文件 0016', apdu: '00 A4 02 00 02 00 16', sw: '9000', swText: '成功',
-  data: 'B8 DF CC EC CF E8', note: '', text: null, studentIdHit: null,
+  data: 'D5 C5 D0 A1 C3 F7', note: '', text: null, studentIdHit: null,
   guessedStudentId: null, guessedStudentIdNote: null, dates: [], bytes: []
 };
 const input = {
-  uid: '77 75 F0 7B', techs: 'NfcA, IsoDep', apdu: true, classic: true,
+  uid: '12 34 56 FA', techs: 'NfcA, IsoDep', apdu: true, classic: true,
   ndef: ['NDEF text'], error: '',
   identity: {
-    name: '高天翔', studentId: '1120241355',
+    name: '张小明', studentId: '2020241355',
     studentIdNote: '0016 第 2 段与填入学号核对命中',
     guessedStudentId: null, guessedStudentIdNote: null,
-    dates: ['2026.10.01'], cardNo: '7775F07B', cardNoNote: 'UID 小端解读'
+    dates: ['2026.10.01'], cardNo: '123456FA', cardNoNote: 'UID 小端解读'
   },
   probeLines: [{
     ...baseLine,
@@ -40,7 +40,7 @@ const input = {
   deepLines: [
     {
       context: 'MF', target: 'FID 0016', op: 'READ BINARY', apdu: '00 B0 00 00 20',
-      sw: '9000', swText: '成功', data: 'B8 DF CC EC CF E8', note: '', allZero: false
+      sw: '9000', swText: '成功', data: 'D5 C5 D0 A1 C3 F7', note: '', allZero: false
     },
     {
       context: 'MF', target: 'FID 0017', op: 'READ BINARY', apdu: '00 B0 00 00 20',
@@ -48,7 +48,7 @@ const input = {
     }
   ],
   classicLines: [{
-    sector: 0, block: 0, op: 'READ BLOCK', status: 'ok', data: '77 75 F0 7B',
+    sector: 0, block: 0, op: 'READ BLOCK', status: 'ok', data: '12 34 56 FA',
     allZero: false, note: '制造商块'
   }],
   authReport: {
@@ -64,10 +64,10 @@ const input = {
 
 console.log('=== dumpText 内容与红线 ===');
 const text = dumpText(input);
-ok(text.indexOf('UID: 77 75 F0 7B') >= 0, '导出 UID');
+ok(text.indexOf('UID: 12 34 56 FA') >= 0, '导出 UID');
 ok(text.indexOf('technology: NfcA, IsoDep') >= 0, '导出 technology');
 ok(text.indexOf('NDEF text') >= 0, '导出 NDEF');
-ok(text.indexOf('学号（已核对）: 1120241355') >= 0, '核对后的学号独立成行');
+ok(text.indexOf('学号（已核对）: 2020241355') >= 0, '核对后的学号独立成行');
 ok(text.indexOf('学号核对说明: 0016 第 2 段与填入学号核对命中') >= 0, '汇总说明单独成行');
 ok(text.indexOf('学号核对说明: 0016 第 2 段匹配填入学号') >= 0, '流水里的 studentIdHit 单独成行');
 ok(text.indexOf('学号（已核对）: 0016') < 0, '绝不把核对说明当学号');
@@ -87,11 +87,11 @@ const guessed = dumpText({
   identity: {
     ...input.identity,
     studentId: null, studentIdNote: null,
-    guessedStudentId: '1120241355', guessedStudentIdNote: '0016 BCD 段推断'
+    guessedStudentId: '2020241355', guessedStudentIdNote: '0016 BCD 段推断'
   }
 });
-ok(guessed.indexOf('疑似学号（未核对）: 1120241355') >= 0, '未核对学号标「疑似」');
-ok(guessed.indexOf('学号（已核对）: 1120241355') < 0, '没有核对结果就不写「已核对」');
+ok(guessed.indexOf('疑似学号（未核对）: 2020241355') >= 0, '未核对学号标「疑似」');
+ok(guessed.indexOf('学号（已核对）: 2020241355') < 0, '没有核对结果就不写「已核对」');
 ok(guessed.indexOf('疑似学号推断说明: 0016 BCD 段推断') >= 0, '推断说明独立成行');
 ok(guessed.indexOf('疑似学号（未核对）: 0016 BCD 段推断') < 0, '推断说明不当学号');
 
@@ -115,9 +115,9 @@ ok(noSticker.indexOf('[NDEF 原始 URI]') < 0, '没有 URI 记录 ⇒ 不写 URI
 console.log('=== hasProbeData：快速读折叠口径（N31-R-2）===');
 eq(hasProbeData(input.probeLines[0]), true, '有 data → 展示');
 eq(hasProbeData({ ...baseLine, data: '' }), false, '无 data、无文本、无学号 → 折叠（6A82 这类）');
-eq(hasProbeData({ ...baseLine, data: '', text: '高天翔' }), true, '解出文本 → 展示（信息在 text 里）');
+eq(hasProbeData({ ...baseLine, data: '', text: '张小明' }), true, '解出文本 → 展示（信息在 text 里）');
 eq(hasProbeData({ ...baseLine, data: '', studentIdHit: '0016 命中' }), true, '命中核对学号 → 展示');
-eq(hasProbeData({ ...baseLine, data: '', guessedStudentId: '1120241355' }), true, '疑似学号 → 展示');
+eq(hasProbeData({ ...baseLine, data: '', guessedStudentId: '2020241355' }), true, '疑似学号 → 展示');
 eq(hasProbeData({ ...baseLine, data: '', dates: ['2026.10.01'] }), true, '卡上日期 → 展示');
 eq(hasProbeData({ ...baseLine, data: '00 00 00 00' }), false, '全零 data → 折叠');
 

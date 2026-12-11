@@ -2,7 +2,7 @@
  * CPU 校园卡 APDU 探测的**纯逻辑**（M16-3 / #152，不碰 @kit）。
  *
  * 1:1 移植自 BIT101-seat/features/nfc/.../logic/CardProbeLogic.kt，
- * 那里每一条结论都来自真卡实测（北理工校园卡，UID 77 75 F0 7B）。
+ * 那里每一条结论都来自真卡实测（北理工校园卡，UID 12 34 56 FA）。
  * 关键实测结论（改代码前先读）：
  *  - 走 PSE `1PAY.SYS.DDF01`（接触式目录），不是 PPSE `2PAY…`（后者回 6A82）；
  *  - READ BINARY 的 P1 = 0x80 | SFI，P2 才是偏移（与 READ RECORD 的 P2=(SFI<<3)|4 不同）；

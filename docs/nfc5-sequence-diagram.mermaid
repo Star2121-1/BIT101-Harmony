@@ -23,7 +23,7 @@ sequenceDiagram
     SVC->>SVC: readTag() → uid / techs / ndef[] / uris[] / shortcut
     SVC->>TAP: onTap(tagInfo, NfcScanResult)
     TAP->>STORE: loadCard()
-    STORE-->>TAP: SavedCard{uid:'77 75 F0 7B'}
+    STORE-->>TAP: SavedCard{uid:'12 34 56 FA'}
     TAP->>TAP: SessionStore.snapshot() → NfcTapLogic.isLoggedIn(snap)（贴卡那一刻现算）
 
     alt 是我们的贴纸（shortcut 非空）—— N09，判定优先

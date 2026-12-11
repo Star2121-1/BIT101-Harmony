@@ -753,7 +753,7 @@ struct NfcPage {
             Text('学号（选填，填了才做核对；留空则自动识别并标「疑似」）')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant)
               .width('100%').padding({ top: 6 })
-            TextInput({ text: this.studentIdInput, placeholder: '如 1120241355' })
+            TextInput({ text: this.studentIdInput, placeholder: '如 2020241355' })
               .fontSize(14).width('100%').height(40)
               .onChange((v: string) => {
                 this.onStudentIdChange(v);

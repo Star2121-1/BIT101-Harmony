@@ -20,7 +20,7 @@ function toHexStr(bytes) {
   return bytes.map(b => (b < 16 ? '0' : '') + b.toString(16).toUpperCase()).join(' ');
 }
 function gbkDecoder(bytes) {
-  const t = { B8DF: '高', CCEC: '天', CFE8: '翔' };
+  const t = { D5C5: '张', D0A1: '小', C3F7: '明' };
   let out = '';
   for (let i = 0; i < bytes.length;) {
     const b = bytes[i] & 0xff;
@@ -30,8 +30,8 @@ function gbkDecoder(bytes) {
   return out;
 }
 // 真卡 0016：第 1 段是姓名（GBK），第 2 段是分段学号
-const NAME_BYTES = hx('0000B8DFCCECCFE80000');
-const ID_BYTES = hx('3131063230323431330435350000');
+const NAME_BYTES = hx('0000D5C5D0A1C3F70000');
+const ID_BYTES = hx('3230063230323431330435350000');
 
 // 模拟一张「只有 0016 有数据」的卡
 function fakeCard(overrides = {}) {
@@ -62,7 +62,7 @@ async function main() {
     const card = fakeCard();
     const lines = await runQuickProbe(quickScan(), { studentId: null, decodeGbk: gbkDecoder, transmit: card.tx });
     ok(lines.length > 0, '产出流水');
-    ok(lines.some(l => l.text === '高天翔'), '0016 解出姓名高天翔');
+    ok(lines.some(l => l.text === '张小明'), '0016 解出姓名张小明');
     ok(card.calls[0] === '00 A4 00 00 02 3F 00', '第一条是 SELECT MF');
     ok(card.calls.some(c => c === '00 A4 02 00 02 00 16'), '扫到 0016');
   }
@@ -72,12 +72,12 @@ async function main() {
     const card = fakeCard();
     const lines = await runQuickProbe(quickScan(), { studentId: null, decodeGbk: gbkDecoder, transmit: card.tx });
     const gl = lines.filter(l => l.guessedStudentId !== null);
-    ok(gl.length > 0 && gl[0].guessedStudentId === '1120241355', '不填学号猜出 1120241355');
+    ok(gl.length > 0 && gl[0].guessedStudentId === '2020241355', '不填学号猜出 2020241355');
     ok(lines.every(l => l.studentIdHit === null), '不填学号时无核对命中');
   }
   {
     const card = fakeCard();
-    const lines = await runQuickProbe(quickScan(), { studentId: '1120241355', decodeGbk: gbkDecoder, transmit: card.tx });
+    const lines = await runQuickProbe(quickScan(), { studentId: '2020241355', decodeGbk: gbkDecoder, transmit: card.tx });
     const hl = lines.filter(l => l.studentIdHit !== null);
     ok(hl.length > 0 && hl[0].studentIdHit.indexOf('分段形式') >= 0, '填学号核对命中（学号在第 2 段）');
     ok(lines.every(l => l.guessedStudentId === null), '填学号时不猜（两条路互斥）');
@@ -175,9 +175,9 @@ async function main() {
   // ── 9. 汇总名片（端到端）───────────────────────────────────────────────
   {
     const card = fakeCard();
-    const lines = await runQuickProbe(quickScan(), { studentId: '1120241355', decodeGbk: gbkDecoder, transmit: card.tx });
-    const id = summarize(lines, cardNoCandidates(hx('7775F07B')), '1120241355');
-    ok(id.name === '高天翔' && id.studentId === '1120241355', '端到端得到姓名+学号');
+    const lines = await runQuickProbe(quickScan(), { studentId: '2020241355', decodeGbk: gbkDecoder, transmit: card.tx });
+    const id = summarize(lines, cardNoCandidates(hx('123456FA')), '2020241355');
+    ok(id.name === '张小明' && id.studentId === '2020241355', '端到端得到姓名+学号');
     ok(hasPerson(id), '认出了人（不必开深度扫描）');
   }
 

@@ -18,11 +18,11 @@ function ok(cond, name) {
   pass++;
 }
 
-// 测试用 GBK 解码器：真卡姓名「高天翔」的字节 B8 DF CC EC CF E8。
+// 测试用 GBK 解码器：真卡姓名「张小明」的字节 D5 C5 D0 A1 C3 F7。
 // Node 环境用 iconv 不可靠，这里直接给一个最小映射，验证注入路径与判据。
 function gbkDecoder(bytes) {
   const table = {
-    'B8DF': '高', 'CCEC': '天', 'CFE8': '翔', 'D6D0': '中', 'CEC4': '文'
+    'D5C5': '张', 'D0A1': '小', 'C3F7': '明', 'D6D0': '中', 'CEC4': '文'
   };
   let out = '';
   for (let i = 0; i < bytes.length;) {
@@ -93,8 +93,8 @@ ok(quickScan(0x0016, 0x0016).length === 2, '范围可收窄');
 // ── 4. parseResponse / 状态字 ────────────────────────────────────────────
 const okRes = parseResponse(parseHex('9000'));
 ok(okRes.success && okRes.sw === '9000' && okRes.data.length === 0, '9000 成功无数据');
-const withData = parseResponse(parseHex('0000B8DFCCECCFE89000'));
-ok(withData.success && toHexCompact(withData.data) === '0000B8DFCCECCFE8', '9000 带数据');
+const withData = parseResponse(parseHex('0000D5C5D0A1C3F79000'));
+ok(withData.success && toHexCompact(withData.data) === '0000D5C5D0A1C3F7', '9000 带数据');
 const le = parseResponse(parseHex('6C1E'));
 ok(le.correctLe === 30 && !le.success, '6C1E → Le=30（真卡 0015）');
 ok(parseResponse(parseHex('6C00')).correctLe === 256, '6C00 → Le=256 而非 0');
@@ -123,10 +123,10 @@ ok(fci.some(t => t.tag === '88' && toHexCompact(t.value) === '01'), '构造型 T
 ok(fci.some(t => t.tag === '84'), '构造型 TLV 递归出 DF 名');
 
 // ── 6. GBK 解码（真卡姓名）───────────────────────────────────────────────
-ok(decodeGbkText(parseHex('0000B8DFCCECCFE80000'), gbkDecoder) === '高天翔', 'GBK 解出姓名，首尾 0x00 去掉');
+ok(decodeGbkText(parseHex('0000D5C5D0A1C3F70000'), gbkDecoder) === '张小明', 'GBK 解出姓名，首尾 0x00 去掉');
 ok(decodeGbkText(parseHex('48690A'), gbkDecoder) === null, '含控制字符（0A）返回 null，不端乱码');
 ok(decodeGbkText(parseHex('00000000'), gbkDecoder) === null, '全零返回 null');
-ok(decodeGbkText(parseHex('B8DFFFFF'), gbkDecoder) === null, '替换字符 U+FFFD 返回 null');
+ok(decodeGbkText(parseHex('D5C5FFFF'), gbkDecoder) === null, '替换字符 U+FFFD 返回 null');
 ok(decodeGbkText(parseHex('416263'), gbkDecoder) === 'Abc', 'ASCII 直通');
 
 // ── 7. F05-03 tlvTextOf：构造型递归不漏 SFI ──────────────────────────────

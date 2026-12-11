@@ -12,7 +12,7 @@ function ok(cond, name) {
 }
 
 // ── 1. 真卡模型：16 扇区 × 4 块，默认 KeyA 全通，块0 制造商块其余全零 ──
-const MFU = [0x77, 0x75, 0xF0, 0x7B, 0x89, 0x28, 0x04, 0x00,
+const MFU = [0x12, 0x34, 0x56, 0xFA, 0x89, 0x28, 0x04, 0x00,
   0x90, 0x10, 0x15, 0x01, 0x00, 0x00, 0x00, 0x00];
 const ZERO = new Array(16).fill(0);
 
@@ -60,7 +60,7 @@ console.log('\n=== Classic 只读 dump ===');
       '全部用唯一默认密钥 FFFFFFFFFFFF');
     // 制造商块 + 全零
     const mfu = lines.find(l => l.block === 0);
-    ok(mfu !== undefined && mfu.data.indexOf('77 75 F0 7B') === 0, '块0=制造商块，读出 UID');
+    ok(mfu !== undefined && mfu.data.indexOf('12 34 56 FA') === 0, '块0=制造商块，读出 UID');
     ok(mfu.note.indexOf('制造商块') >= 0, '块0 标注制造商块');
     const zeros = lines.filter(l => l.op === 'READ BLOCK' && l.status === 'ok' && l.block !== 0);
     ok(zeros.length === 63 && zeros.every(l => l.allZero), '其余 63 块全零且被标记 allZero');

@@ -89,7 +89,7 @@
 - Android 基线：`BIT101-seat/docs/nfc-card-probe.md`（393 行真卡实测，本次读 1–45 行）——**文件实际存在**。
 - 鸿蒙进度与验收数字：`R:562`（M16-2）、`R:563`（M16-3）、`R:564`（M16-5）、`R:566`（M16-6）、`R:571`（M16-7）、`R:570`（M16-10）、`R:147-152`（alpha.22/21/20/19/18/17 版本行）。
 - 卡区域语义：`REG:20-72`（双通道/Classic）、`REG:76-200`（MF/FID/目录/认证门）、`REG:204-253`（365 条 dump）、`REG:285-317`（速查/卡里没有什么）、`REG:321-323`（边界声明）。
-- 设备与卡：鸿蒙真机 `4CY9K25614019980`（alpha.17~22 debug）、UID `77 75 F0 7B`；Android 开发机 ZTE NP05J 无 NFC 硬件，真卡数据来自另一台带 NFC 安卓机**七次贴卡**（`docs/nfc-card-probe.md:3-4`）。
+- 设备与卡：鸿蒙真机 `4CY9K25614019980`（alpha.17~22 debug）、UID `12 34 56 FA`；Android 开发机 ZTE NP05J 无 NFC 硬件，真卡数据来自另一台带 NFC 安卓机**七次贴卡**（`docs/nfc-card-probe.md:3-4`）。
 
 ---
 
@@ -103,7 +103,7 @@
 |---|---|---|---|---|---|
 | N01 | NFC 三态（无能力/已关闭/可用） | `NfcCapability.check`：hasSystemFeature + NfcAdapter.isEnabled | `NfcService.capability`：canIUse(NFC.Core) + nfcController.isNfcOpen | ✅ | A:`NfcCapability.kt:45-57`；H:`NfcService.ts:108-125`；R:562（M16-2 真机「NFC 可用」） |
 | N02 | 前台 readerMode 注册/停止 | `enableReaderMode`（NFC_A/B/F/V + SKIP_NDEF_CHECK） | `tag.on('readerMode', [NFC_A,NFC_B,NFC_F,NFC_V])`，`running` 幂等 | ✅ | A:`NfcController.kt:133-156`；H:`NfcService.ts:131-170`、`477-494`；R:562、R:152（`NfcService reader started`） |
-| N03 | UID 读取与展示格式 | `uidHex` **紧凑无分隔符** `7775F07B` | `uidText` **空格分隔** `77 75 F0 7B` | ⚠️ | A:`NfcCardLogic.kt:454-455`；H:`NfcLogic.ts:52-54`、`NfcPage.ets:378-380`；R:562（鸿蒙显示空格分隔）；REG:3、REG:65 |
+| N03 | UID 读取与展示格式 | `uidHex` **紧凑无分隔符** `123456FA` | `uidText` **空格分隔** `12 34 56 FA` | ⚠️ | A:`NfcCardLogic.kt:454-455`；H:`NfcLogic.ts:52-54`、`NfcPage.ets:378-380`；R:562（鸿蒙显示空格分隔）；REG:3、REG:65 |
 | N04 | technology 列表去重 | `techShortNames()` 用 `.distinct()` | `techListText()` 直接 `join`，**不去重** | ⚠️ | A:`NfcCardLogic.kt:450-451`；`docs/nfc-card-probe.md:28`（「NfcA 会重复出现，展示时要 distinct」）；H:`NfcLogic.ts:74-80`；R:152（鸿蒙真机显示 `IsoDep / NfcA / NfcA / MifareClassic / NdefFormatable`） |
 | N05 | ISO 14443-4 历史字节 / ATS | `IsoDep.historicalBytes` → `historicalHex` 展示 | **未找到证据**（Grep `historical/ATS` 无实现） | ⚠️ | A:`NfcController.kt:257-265`、`NfcCardLogic.kt:499`；H:未找到证据 |
 | N06 | 卡大类枚举（CPU/Classic/贴纸/NFC_V/UNKNOWN，IsoDep 优先） | `CardKind` 5 类 + `recognize()` | 仅 `supportsApdu`/`isMifareClassic` 两个布尔 | ⚠️ | A:`NfcCardLogic.kt:46-65`、`425-437`；H:`NfcLogic.ts:93-100`；`docs/nfc-card-probe.md:24-27` |
@@ -259,7 +259,7 @@
 | F05-07 | 卡大类枚举与「双界面卡」说明：`NfcLogic` 增加 `CardKind`（IsoDep 优先于 MifareClassic），页面展示卡类型与「同时有 Classic 层 → 不能写入」 | `corelogic/NfcLogic.ts`、`pages/NfcPage.ets` | ①tech=[IsoDep,NfcA,MifareClassic] 判为 CPU 卡而非 MifareClassic（顺序可单测、判反须红）；②页面出现「双界面卡」文案；③UNKNOWN 有明确文案而非空白；④不因此改变 `supportsApdu` 现有取值 | 纯逻辑 / 纯 UI；顺序必须与真卡实测一致，判反会掐掉 APDU 通道 | P2 |
 | F05-08 | NDEF 贴纸快捷入口**只读**部分：解析 `bit101://nfc/shortcut?to=` 白名单 URI 并显示目标名（**不写标签、不加任何写路径**） | 新增 `corelogic/NdefShortcutLogic.ts`；`service/NfcService.ts`、`pages/NfcPage.ets` | ①`decode` 对非 `bit101` scheme / 缺 `to` / 非白名单 route 一律返回空；②读到自有贴纸 NDEF URI 时页面显示目标名，**不触发任何写**；③源码检索无 `writeNdef`/`format`/`NdefFormatable` 写入调用；④route 白名单与鸿蒙路由表单点维护 | 纯读 + 白名单；**写贴纸 / 格式化不在本项范围**（R03）；route 白名单漂移会导致「贴了没反应」 | P2 |
 | F05-09 | Classic 只读流水口径对齐：跳过扇区尾块（对齐 Android `plan`），或**仅补文档说明**「鸿蒙读尾块但只读无害」 | `corelogic/ClassicScanLogic.ts`（或仅 `docs/NFC-CARD-REGIONS.md`） | ①若选择对齐：1K 卡流水由 80 条变为 16×(1 认证 + 3 块)=64 条，且尾块不出现在 readout；②源码仍无 `write`/第二密钥；③若选择文档说明：`NFC-CARD-REGIONS.md` §2 明确写出两端口径差异 | **低价值且会改动已真机验的 80 条证据口径**（R:571、REG:47-49）；默认建议**只补文档、不改代码**；若改须同步 ROADMAP M16-7 计数 | P3 |
-| F05-10 | UID 展示口径对齐（Android 紧凑无分隔符 / 鸿蒙空格分隔），统一一种并同步卡号候选解析 | `corelogic/NfcLogic.ts`、`pages/NfcPage.ets`、`corelogic/CardIdentityLogic.ts` | ①同一 UID 两端展示字符串一致；②改后 `NfcPage.runProbe` 的 `uid.split(' ')` 仍解析出正确字节、卡号候选 `2004****79` 不变（R:563）；③`docs/NFC-CARD-REGIONS.md` 中 `77 75 F0 7B` 写法同步 | 纯展示；鸿蒙既有文档/真机证据用空格分隔，改动需同步多处文案 | P3 |
+| F05-10 | UID 展示口径对齐（Android 紧凑无分隔符 / 鸿蒙空格分隔），统一一种并同步卡号候选解析 | `corelogic/NfcLogic.ts`、`pages/NfcPage.ets`、`corelogic/CardIdentityLogic.ts` | ①同一 UID 两端展示字符串一致；②改后 `NfcPage.runProbe` 的 `uid.split(' ')` 仍解析出正确字节、卡号候选 `2004****79` 不变（R:563）；③`docs/NFC-CARD-REGIONS.md` 中 `12 34 56 FA` 写法同步 | 纯展示；鸿蒙既有文档/真机证据用空格分隔，改动需同步多处文案 | P3 |
 | F05-11 | technology 列表去重（对齐 Android `.distinct()`） | `corelogic/NfcLogic.ts`（`techListText`） | ①输入 `[3,1,1,8,7]`（IsoDep/NfcA/NfcA/MifareClassic/NdefFormatable）输出不含重复 `NfcA`；②`techs` 字符串与 `docs/nfc-card-probe.md:21` 去重后一致；③不改变 `hasTech`/`supportsApdu` 判定 | 纯逻辑；去重只影响展示数组，不得改变能力判定 | P3 |
 
 **P0 编号：F05-01、F05-02**（均为 Android 有、鸿蒙完全缺失、且落在只读边界内的最大 parity 缺口；F05-02 依赖 F05-01）。

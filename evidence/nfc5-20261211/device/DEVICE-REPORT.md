@@ -15,7 +15,7 @@
 | 安装 | `hdc install -r`（**未 uninstall**，用户数据保留）→ `install bundle successfully` |
 | 装后版本 | `bm dump -n cn.bit101.next` → **applicationInfo.versionCode = 72 / 1.0.0-alpha.72** ✓（非 appQuickFix 的 0） |
 | hdc 路径 | `F:\Agent_Work\BIT-102\harmony\clt\command-line-tools\sdk\default\openharmony\toolchains\hdc.exe`（**不在 PATH**） |
-| 被测卡 | 校园卡 UID `77:75:**:**`，`IsoDep / NfcA / MifareClassic / NdefFormatable`，双界面 CPU 卡 |
+| 被测卡 | 校园卡 UID `12:34:**:**`，`IsoDep / NfcA / MifareClassic / NdefFormatable`，双界面 CPU 卡 |
 
 ### 环境坑（下一轮直接照用）
 
@@ -32,12 +32,12 @@
 |---|---|---|---|
 | A1 | 全新装：开关默认关 + 未存卡置灰 + 下一步指引 | ✅ | `layout-03-nfcpage-top.json`：Toggle `enabled=false`、文案「已关闭」、指引「还没认下你的卡：先到下面『读卡诊断』点『开始读卡』…」；存卡后 `layout-seg2-saved-top.json` 里 Toggle 变 `enabled=true` 且仍「已关闭」（默认关但可点） |
 | A2 | 同一张卡、不同目标两次贴卡落不同页 | ✅ | 目标 `seat` → `layout-a2-land-seat.json`「座位预约」+ `hilog: content=seat`；目标 `timetable` → `layout-a2-2-land-timetable.json`「课表」+ `hilog: content=timetable`（**≥2 个不同 contentId**） |
-| A3 | 非本卡零反应 | ✅ | 第二张卡（公交卡/门禁卡）**UID `E7:1B:**:**`**（≠ 本人卡 `77:75:**:**`）。两次独立投递（首次离页注册 + Home/回前台重新注册）都只见 `NfcTapService tap ignored uid=E7:1B:**:**`，**没有** `Index nfc tap ->` 行（全日志 10 条跳转行都在该卡出现之前，行号 80–209 < 247）；两次贴后 dump 仍停在原页（`layout-a3-1-after-foreign.json` / `layout-a3-2-after-foreign-2nd.json`，都在「账号设置」索引页）。零 toast / 零震动另有静态支撑：`service/NfcTapService.ts`+`NfcService.ts` 内 `showToast|promptAction` 命中 0，全仓 `vibrator|startVibration` 命中 0 |
+| A3 | 非本卡零反应 | ✅ | 第二张卡（公交卡/门禁卡）**UID `E7:1B:**:**`**（≠ 本人卡 `12:34:**:**`）。两次独立投递（首次离页注册 + Home/回前台重新注册）都只见 `NfcTapService tap ignored uid=E7:1B:**:**`，**没有** `Index nfc tap ->` 行（全日志 10 条跳转行都在该卡出现之前，行号 80–209 < 247）；两次贴后 dump 仍停在原页（`layout-a3-1-after-foreign.json` / `layout-a3-2-after-foreign-2nd.json`，都在「账号设置」索引页）。零 toast / 零震动另有静态支撑：`service/NfcTapService.ts`+`NfcService.ts` 内 `showToast|promptAction` 命中 0，全仓 `vibrator|startVibration` 命中 0 |
 | A4 | 未登录先落登录页 | ⏳ | 主理人裁决**不做**：需登出清教务会话 + JWT，之后无法代登录 |
 | A5 | 与诊断页互斥 stop(tap)→start(tap) | ✅ | 进页 `reader stopped owner=tap reason=stop(tap)` + `sync fg=1 page=1 enabled=1 card=1 owner=none action=stop`；离页 `stopped owner=page` → `reader started owner=tap` + `action=start`；**页内读卡照常**（50 步 / 365 条 / 80 条都读到） |
 | A6 | 退后台 stop / 回前台 start | ✅ | `layout-a6-1-background.json` + `hilog: fg=0 … action=stop` + `stopped owner=tap`；回前台 `fg=1 … action=start` + `reader started owner=tap` + 立即命中（`content=timetable`）；后台窗口内**无任何 tap 记录**（卡片全程在场） |
 | A7 | 关开关不监听、贴卡无反应 | ✅ | `layout-seg4-toggle-off.json`「已关闭」；`hilog: sync fg=1 page=1 enabled=0 card=1 owner=none action=none`，返回首页后卡片仍在场但**零跳转** |
-| A8 | UID 归一化（带分隔写法仍命中） | ⏳ | 需写沙箱 prefs，`hdc shell` 无 root 写不进；归一化由 `test-nfctap` 78 条（含 `'77:75:**:**' → '7775****'`）覆盖 |
+| A8 | UID 归一化（带分隔写法仍命中） | ⏳ | 需写沙箱 prefs，`hdc shell` 无 root 写不进；归一化由 `test-nfctap` 78 条（含 `'12:34:**:**' → '7775****'`）覆盖 |
 | A9 | 风险文案真机可见 | ✅ | `layout-03`：「卡号（UID）是公开值…这是图方便，不是加安全，不跳过任何登录验证」 |
 | B1 | 两入口同一页 | ✅ | 设置索引入口（`layout-03`+`layout-04`）vs 页面与查找入口（`layout-06`+`layout-09`）：五区块齐全、③ 开关态一致（标题不被 dumpLayout 暴露，已注明） |
 | B2 | 五区块 ①②③④⑤ 顺序 | ✅ | 拼接遍历序 `[12, 22, 31, 59, 210]`（整节点相等匹配；子串匹配会被 ③ 指引里提到的「读卡诊断」误导） |
@@ -133,4 +133,4 @@ A1/B5/B6/E1 的 PRD 判据本身是纯 UI 可观察的，脚本把 prefs 降为*
 
 - 未 commit / 未 push（仓库只有工作区改动）。
 - 全程未登录/未登出、未改系统设置、**未写任何 NFC 卡**、未安装/卸载其它应用。
-- 第二张卡（`E7:1B:**:**`）**没有覆盖名片**：A3 期间日志只有 `NFC saved card updated uid=77:75:**:**`，忘卡前 dump `layout-restore-1.json` 里 ② 仍是「高** · 1120****55 · 2004****79」——B5/B6 的证据未被污染。
+- 第二张卡（`E7:1B:**:**`）**没有覆盖名片**：A3 期间日志只有 `NFC saved card updated uid=12:34:**:**`，忘卡前 dump `layout-restore-1.json` 里 ② 仍是「高** · 1120****55 · 2004****79」——B5/B6 的证据未被污染。

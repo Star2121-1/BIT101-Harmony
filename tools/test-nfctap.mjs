@@ -31,8 +31,8 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
 /** 六行真值表的公共输入（各用例只改要测的字段）。 */
 const baseInput = (over) => Object.assign({
   shortcut: '',
-  savedUid: '77 75 F0 7B',
-  tagUid: '77 75 F0 7B',
+  savedUid: '12 34 56 FA',
+  tagUid: '12 34 56 FA',
   loggedIn: true,
   chosenTarget: 'seat'
 }, over);
@@ -44,21 +44,21 @@ eq(STORAGE_NFC_TAP, 'ui_nfc_tap', '贴卡落点键名冻结');
 eq(STORAGE_NFC_STICKER, 'ui_nfc_sticker', '贴纸落点键名冻结');
 
 console.log('\n=== 1. normalizeUid：三种写法同卡（A8）===');
-eq(normalizeUid('77 75 F0 7B'), '7775F07B', '空格分隔 → 连续大写');
-eq(normalizeUid('77:75:F0:7B'), '7775F07B', '冒号分隔 → 连续大写');
-eq(normalizeUid('7775f07b'), '7775F07B', '小写无分隔 → 连续大写');
-eq(normalizeUid('7775F07B'), '7775F07B', '已是标准写法 → 原样');
-eq(normalizeUid(' 77-75-F0-7B '), '7775F07B', '连字符与首尾空白一并忽略');
+eq(normalizeUid('12 34 56 FA'), '123456FA', '空格分隔 → 连续大写');
+eq(normalizeUid('12:34:56:FA'), '123456FA', '冒号分隔 → 连续大写');
+eq(normalizeUid('123456fa'), '123456FA', '小写无分隔 → 连续大写');
+eq(normalizeUid('123456FA'), '123456FA', '已是标准写法 → 原样');
+eq(normalizeUid(' 12-34-56-FA '), '123456FA', '连字符与首尾空白一并忽略');
 eq(normalizeUid(null), '', 'null → 空串');
 eq(normalizeUid(''), '', '空串 → 空串');
 eq(normalizeUid('::  --'), '', '只有分隔符 → 空串');
 
 console.log('\n=== 2. isMyCard：任一侧为空一律 false ===');
-ok(isMyCard('77 75 F0 7B', '7775f07b'), '两种写法视为同一张卡');
-ok(isMyCard('7775F07B', '77:75:F0:7B'), '冒号写法也命中');
-ok(!isMyCard('77 75 F0 7B', 'AA BB CC DD'), '不同 UID ⇒ false');
-ok(!isMyCard(null, '77 75 F0 7B'), '没存过卡 ⇒ false（不默契放行）');
-ok(!isMyCard('77 75 F0 7B', ''), '贴上来读不到 UID ⇒ false');
+ok(isMyCard('12 34 56 FA', '123456fa'), '两种写法视为同一张卡');
+ok(isMyCard('123456FA', '12:34:56:FA'), '冒号写法也命中');
+ok(!isMyCard('12 34 56 FA', 'AA BB CC DD'), '不同 UID ⇒ false');
+ok(!isMyCard(null, '12 34 56 FA'), '没存过卡 ⇒ false（不默契放行）');
+ok(!isMyCard('12 34 56 FA', ''), '贴上来读不到 UID ⇒ false');
 ok(!isMyCard('', ''), '两侧都空 ⇒ false');
 
 console.log('\n=== 3. target：未登录先登录页；已登录走白名单 ===');

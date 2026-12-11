@@ -18,7 +18,7 @@
 | date | 免 | ✅ 200 code 1 | times[].id=null（不传 build_id 时，正常） |
 | **subscribe** | **需 JWT** | **✅ 200 code 1** | 我的预约通，返回真实数据 |
 | **reneges** | **需 JWT** | **✅ 200 code 1** | 通 |
-| **seminar** | **需 JWT** | **✅ 200 code 1** | 通，返回 real booker=1120241355 的 9 条 |
+| **seminar** | **需 JWT** | **✅ 200 code 1** | 通，返回 real booker=2020241355 的 9 条 |
 
 ⇒ **JWT 认证完全正常**。3 个需认证端点全 200 code 1。所谓"未授权"是误判。
 

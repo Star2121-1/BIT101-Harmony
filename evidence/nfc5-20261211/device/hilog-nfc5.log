@@ -1,25 +1,25 @@
 
 ===== [seg1-quickread] 2026-12-11 10:39:05 =====
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService probe done uid=77:75:**:** steps=50
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService probe done uid=12:34:**:** steps=50
 I A000CC/cn.bit101.next/BIT101: NFC page probe done lines=50 person=true
-I A000CC/cn.bit101.next/BIT101: NFC saved card updated uid=77:75:**:**
+I A000CC/cn.bit101.next/BIT101: NFC saved card updated uid=12:34:**:**
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=0 card=1 cap=enabled owner=page action=none
 
 ===== [seg2-authgate] 2026-12-11 10:42:08 =====
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService probe done uid=77:75:**:** steps=50
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService probe done uid=12:34:**:** steps=50
 I A000CC/cn.bit101.next/BIT101: NFC page probe done lines=50 person=true
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=0 card=1 cap=enabled owner=page action=none
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
 I A000CC/cn.bit101.next/BIT101: AUTHGATE 回 MF（钉死上下文） | APDU 00 A4 00 00 02 3F 00 | SW 9000（成功） | DATA 6F 15 84 0E 31 50 41 59 2E 53 59 53 2E 44 44 46 30 31 A5 03 88 01 01 | 命令成功
 I A000CC/cn.bit101.next/BIT101: AUTHGATE MF / SELECT 0004 | APDU 00 A4 02 00 02 00 04 | SW 6A82（找不到文件） | 状态 6A82
 I A000CC/cn.bit101.next/BIT101: AUTHGATE MF / READ 0004 前 32 字节 | APDU 00 B0 00 00 20 | SW 6986 | 状态 6986
@@ -32,31 +32,31 @@ I A000CC/cn.bit101.next/BIT101: NFC page authgate done report=challenge-response
 ===== [seg2-deep] 2026-12-11 10:45:50 =====
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService deep scan done uid=77:75:**:** lines=365
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService deep scan done uid=12:34:**:** lines=365
 I A000CC/cn.bit101.next/BIT101: NFC page deep done lines=365
 
 ===== [seg2-classic] 2026-12-11 10:48:58 =====
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService classic scan done uid=77:75:**:** lines=80 defaultBlocks=4
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService classic scan done uid=12:34:**:** lines=80 defaultBlocks=4
 I A000CC/cn.bit101.next/BIT101: NFC page classic done lines=80
 
 ===== [seg2-firstround] 2026-12-11 10:49:48 =====
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService classic scan done uid=77:75:**:** lines=80 defaultBlocks=4
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService classic scan done uid=12:34:**:** lines=80 defaultBlocks=4
 I A000CC/cn.bit101.next/BIT101: NFC page classic done lines=80
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService firstRound done uid=77:75:**:** steps=6
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService firstRound done uid=12:34:**:** steps=6
 I A000CC/cn.bit101.next/BIT101: NFC firstRound done lines=6
 
 ===== [seg3-reenter] 2026-12-11 10:53:26 =====
@@ -76,7 +76,7 @@ I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=1 card=1 
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> timetable
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=timetable label=课表
 
@@ -94,7 +94,7 @@ I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> seat
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=seat label=座位
 
@@ -105,7 +105,7 @@ I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> seat
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=seat label=座位
 I A000CC/cn.bit101.next/BIT101: SsoCookieBroker seed jar=bit_lib count=4
@@ -123,7 +123,7 @@ I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=1 card=1 
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> timetable
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=timetable label=课表
 
@@ -134,7 +134,7 @@ I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> seat
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=seat label=座位
 I A000CC/cn.bit101.next/BIT101: SsoCookieBroker seed jar=bit_lib count=4
@@ -152,7 +152,7 @@ I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=1 card=1 
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> timetable
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=timetable label=课表
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=tap reason=stop(tap)
@@ -165,7 +165,7 @@ I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> seat
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=seat label=座位
 I A000CC/cn.bit101.next/BIT101: SsoCookieBroker seed jar=bit_lib count=4
@@ -183,29 +183,29 @@ I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=1 card=1 
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> timetable
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=timetable label=课表
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=tap reason=stop(tap)
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=0 page=0 enabled=1 card=1 cap=enabled owner=none action=stop
 I A000CC/cn.bit101.next/BIT101: [a92ab16cafe8749 4dbced bb5cda]NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: [a92ab16cafe8749 4dbced bb5cda]NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> timetable
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=timetable label=课表
 
 ===== [d6-authgate] 2026-12-11 11:29:35 =====
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
-I A000CC/cn.bit101.next/BIT101: NfcService probe done uid=77:75:**:** steps=50
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService probe done uid=12:34:**:** steps=50
 I A000CC/cn.bit101.next/BIT101: NFC page probe done lines=50 person=true
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=1 card=1 cap=enabled owner=page action=none
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=page reason=stop(page)
 I A000CC/cn.bit101.next/BIT101: NFC page disappear, reader stopped
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=tap
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=0 enabled=1 card=1 cap=enabled owner=tap action=start
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
 I A000CC/cn.bit101.next/BIT101: Index nfc tap -> timetable
 I A000CC/cn.bit101.next/BIT101: NfcTapService tap kind=content content=timetable label=课表
 I A000CC/cn.bit101.next/BIT101: net fetch kind=online len=127
@@ -219,8 +219,8 @@ I A000CC/cn.bit101.next/BIT101: me refresh done loggedIn=true
 I A000CC/cn.bit101.next/BIT101: NfcService reader stopped owner=tap reason=stop(tap)
 I A000CC/cn.bit101.next/BIT101: NfcTapService sync fg=1 page=1 enabled=1 card=1 cap=enabled owner=none action=stop
 I A000CC/cn.bit101.next/BIT101: NfcService reader started owner=page
-I A000CC/cn.bit101.next/BIT101: NfcService scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
-I A000CC/cn.bit101.next/BIT101: NFC page scan uid=77:75:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
+I A000CC/cn.bit101.next/BIT101: NfcService scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable ndef=0 uris=0 shortcut=-
+I A000CC/cn.bit101.next/BIT101: NFC page scan uid=12:34:**:** tech=IsoDep / NfcA / MifareClassic / NdefFormatable shortcut=-
 I A000CC/cn.bit101.next/BIT101: AUTHGATE 回 MF（钉死上下文） | APDU 00 A4 00 00 02 3F 00 | SW 9000（成功） | DATA 6F 15 84 0E 31 50 41 59 2E 53 59 53 2E 44 44 46 30 31 A5 03 88 01 01 | 命令成功
 I A000CC/cn.bit101.next/BIT101: AUTHGATE MF / SELECT 0004 | APDU 00 A4 02 00 02 00 04 | SW 6A82（找不到文件） | 状态 6A82
 I A000CC/cn.bit101.next/BIT101: AUTHGATE MF / READ 0004 前 32 字节 | APDU 00 B0 00 00 20 | SW 6986 | 状态 6986

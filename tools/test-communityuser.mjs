@@ -21,7 +21,7 @@ console.log('\n=== 社区我的资料解析 ===');
 const normal = JSON.stringify({
   data: {
     user: {
-      id: 1120241355, nickname: '高天翔', motto: '让模型跑得更快更省',
+      id: 2020241355, nickname: '张小明', motto: '让模型跑得更快更省',
       createTime: '2024-09-01 10:00:00',
       avatar: { url: 'https://x/big.jpg', lowUrl: 'https://x/low.jpg' },
       identity: { id: 1, color: '#FF9800', text: '学生' }
@@ -30,8 +30,8 @@ const normal = JSON.stringify({
   }
 });
 const p = parseUserProfile(normal);
-eq(p.id, 1120241355, 'id 提取');
-eq(p.nickname, '高天翔', '昵称提取');
+eq(p.id, 2020241355, 'id 提取');
+eq(p.nickname, '张小明', '昵称提取');
 eq(p.motto, '让模型跑得更快更省', '签名提取');
 eq(p.followerNum, 42, '粉丝数');
 eq(p.followingNum, 7, '关注数');

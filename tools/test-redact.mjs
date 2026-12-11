@@ -48,10 +48,10 @@ ok(stripQuery('') === '', '空串安全', stripQuery(''));
 ok(stripQuery('?only=query') === '', '纯 query 返回空', stripQuery('?only=query'));
 
 // ── 3. redactPii：抹值保结构 ──────────────────────────────────────────────
-const sid = '1120241355';
+const sid = '2020241355';
 const red = redactPii('学号 ' + sid + ' 登录失败');
 ok(red.indexOf(sid) < 0, '10 位学号被抹', red);
-ok(red.indexOf('112****55') >= 0, '学号保前3后2（排查可用）', red);
+ok(red.indexOf('202****55') >= 0, '学号保前3后2（排查可用）', red);
 ok(red.indexOf('登录失败') >= 0, '正文骨架保留', red);
 const phone = '13812345678';
 const red2 = redactPii('手机 ' + phone);
