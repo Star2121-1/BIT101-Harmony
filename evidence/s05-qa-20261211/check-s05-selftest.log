@@ -1,0 +1,265 @@
+# S05 判据骨架自检日志（check-s05-device.py）
+
+- 日期：2026-12-11 14:5x（+08:00，主理人六条裁决固化后重跑）
+- 目的：证明这份**判据骨架**会判绿、会判红、会拒判（PENDING/MANUAL），不是摆设。
+- 本轮**不做真机采集**：设备仍是 alpha.72，S05（目标 alpha.73）未上机 ⇒ 默认证据目录
+  必然是「全 PENDING / 退出码 2」，这是**正确结果**，不是脚本坏了。
+- mock 证据全部在**仓库外** `F:/tmp/s05-*`（生成器 `F:/tmp/s05-mock-gen.py`），
+  自检结束即删目录；仓库内不落任何 mock 文件（§9 有清单与 `git status` 核对）。
+- mock 只验证「脚本的判读逻辑」，**不构成 S05 的任何真机结论**。
+- 判据条数：A1–A8(8) + B1–B4(4) + C1–C8(8) + D1–D5(5) + E1–E3(3) + R1–R6(6) = 34 条
+  （PRD §5 全量），另加 X-1 / X-2 两条相邻缺陷验据（标「附」）= 共 36 条。
+
+## 已固化的六条裁决（2026-12-11 主理人）
+
+1. A1/A2 与 Q1 补课强制显示：按「基础列 + 强制列」判、补课列排除出课名比对；采集挑无周末补课周。
+2. A8 不排真机 → 固定 PENDING，理由写"破坏用户真实学期数据 / 单测覆盖"（§3b 验证）。
+3. E1 = 两套栅栏拆红任一有效（§6b 只给 s05grid 拆红也必须 PASS 并写明缺口）。
+4. C1 断言 `== 5`（12:50 恰好第 5/6 节边界），PRD 文案由 PM 同步。
+5. D5 必须带 `d5_other_week_exam_title`，否则 PENDING。
+6. 验收排期按架构（T05 收尾），不看 PRD §8。
+
+## 六个 mock 场景（各自证明一件事）
+
+| mock | 构造 | 期望 |
+|---|---|---|
+| `s05-mock` | 全量证据，课名逐列一致 | GREEN：36 PASS / EXIT=0 |
+| `s05-mock-bad` | 关周末后**整列左移一天** | A2 自行判 FAIL（不靠 --red） |
+| `s05-mock-makeup` | 周六有补课 → 被隐藏列强制显示（Q1 定案②） | A2 排除强制列后仍 PASS（不误判错位） |
+| `s05-noa8` | 删掉 `grid_no_firstday` | A8 固定 PENDING，理由是裁决原文 |
+| `s05-e1a` | 只登记 test-s05grid 的拆红 | E1 PASS，detail 写明 scheduledisplay 缺拆红 |
+| `s05-mock-manual` | 删掉 D3 手验旁证 | D3 = MANUAL / EXIT=2（手验缺失不算通过） |
+
+================================================================================
+以下为**真实命令输出**（`bash F:/tmp/s05-selftest.sh`，未手改）
+================================================================================
+
+PASS 36 / FAIL 0 / PENDING 0 / MANUAL 0
+-- A2 的判读依据（逐列条数，不是只看列数）:
+A2   PASS    关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        逐列课名一致（周一 6 条，周二 4 条，周三 2 条，周四 2 条，周五 2 条）；[obs] 人工逐列比对亦一致
+
+=== 5b. GREEN 下 36 条逐条状态（覆盖分布，不逐条贴 detail） ===
+A1 PASS 只关周六：表头与网格同为 6 列，第 6 列是周日
+A2 PASS 关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+A3 PASS 关周日后详情课名/教室/节次一致；补课列「按周X」正确
+A4 PASS 关周末后列变宽，课名不再被截断
+A5 PASS 纵向仍 13 节；第 13 节与网格下沿不漂移
+A6 PASS 今天被隐藏时必须上屏提示（不许静默）
+A7 PASS 周六/周日两键独立：只关周日，重启后仍是"六开日关"
+A8 PASS 无开学日 + 关周末：按裁决不排真机（防御分支，记 PENDING）
+B1 PASS 关高亮：列底/字重/表头底三处同时消失
+B2 PASS 再开高亮：三处同时恢复且逐像素一致
+B3 PASS 关高亮后翻第 6 周：仍无任何列高亮
+B4 PASS 回归：高亮开着翻非本周也无高亮
+C1 PASS lineWeight 边界：07:00/22:00→null，08:20≈0.44，12:50=5.0
+C2 PASS 时间线上屏且落在第 3 节范围内（与时间列对齐）
+C3 PASS 关时间线完全消失；重开回来
+C4 PASS 07:30 / 22:30 不画线，也不贴边补位
+C5 PASS 非本周不画线（Q3 定案）
+C6 PASS 退后台 3 分钟回来：按真实时间重算
+C7 PASS 退后台后 ticker 停（5 分钟无新 tick），回前台恢复
+C8 PASS 改自定义作息后线位置跟着变（读 this.table）
+D1 PASS 考试块落在正确的列与节次
+D2 PASS 点考试块进考试页，列表含该场考试
+D3 PASS 关考试色块：网格无块，考试列表仍完整（MANUAL）
+D4 PASS KSSJMS 解析不出：不画块 + 明说 N 场未识别
+D5 PASS 非本周考试不画进本显示周
+E1 PASS 拆红自证：test-scheduledisplay / test-s05grid 任一有效即计入
+E2 PASS test-currenttimeline 套件通过（C1 全边界）
+E3 PASS 静态栅栏：五调用点无 i+1（test-s05grid）
+R1 PASS 边框/分隔线逐像素不变
+R2 PASS 配色族/单课改色/深浅档同色
+R3 PASS 教学调整：放假转灰 + 补课「按周X」（关周末下也正确）
+R4 PASS 左右滑动切周在 5/7 列下都可用
+R5 PASS 搜索定位在关周末下仍可跳转选中
+R6 PASS 杀进程重启开关保持；7 个默认值不变
+X-1 PASS 附：读屏星期念对（周一/周日不 undefined）
+X-2 PASS 附：写盘失败如实提示，不假报「已保存」
+
+=== 6. 可证伪：--red A2 恰好反转 1 条 → EXIT=1 ===
+EXIT=1
+合计：PASS 35 / FAIL 1 / PENDING 0 / MANUAL 0（共 36 条）
+结果：存在 FAIL —— 真机判据不成立，必须修。
+FAIL 条数（必须恰好 1）: 1
+A2   FAIL    关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        [--red 自证] 本条本应 PASS，被强制反转成 FAIL：逐列课名一致（周一 6 条，周二 4 条，周三 2 条，周四 2 条，周五 2 条）；[obs] 人工逐列比对亦一致
+
+=== 6b. E1 裁决落地：只登记 test-s05grid 的拆红也计入（detail 写明缺口） ===
+EXIT=0
+E1  PASS    拆红自证：test-scheduledisplay / test-s05grid 任一有效即计入
+        拆红自证有效：s05grid（INV-3 闸门命中数）；缺口：scheduledisplay（逐键 7 键） 缺拆红日志
+
+=== 7. A2 的真实抓错能力：错位一天的 mock 必须自行判 FAIL（不靠 --red） ===
+EXIT=1
+A2  FAIL    关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        整体错位一天（INV-1 破）：周一→原周二，周二→原周三，周三→原周四，周四→原周五；明细 周一(差 线性代数/I401/体育/I409/高等数学/I403)；周二(差 数据结构/I403/线性代数/I401/体育/I409)；周三(差 大学物理/I405/数据结构/I403)；周四(差 概率论/I407/大学物理/I405)；周五(差 概率论/I407)
+
+=== 7b. 补课周（周六有补课 → Q1 强制显示）：A2 必须排除强制列而不是误判错位 ===
+derived mocks ready
+�周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        逐列课名一致（周一 6 条，周二 4 条，周三 2 条，周四 2 条，周五 2 条）；已排除补课强制列 周六（装的是别天的课）；[obs] 人工逐列比对亦一致
+
+=== 8. MANUAL ≠ PASS：D3 缺手验旁证 → MANUAL / EXIT=2 ===
+EXIT=2
+D3  MANUAL  关考试色块：网格无块，考试列表仍完整（MANUAL）
+合计：PASS 0 / FAIL 0 / PENDING 0 / MANUAL 1（共 1 条）
+结果：无 FAIL，但存在 PENDING/MANUAL —— 证据没采齐或待手验，**不算通过**。
+D3 手验步骤：
+-- 手验步骤（脚本自动打印，不假装自动判）:
+
+=== 0. 环境（自检可复现） ===
+D3 手验步骤：
+  1) 设置页关掉「考试色块」，回课表：网格里不得有任何「（考试）」块（layout grid_exam_off）；
+  2) 课表 FAB「考试」进 ExamPage：列表必须仍有**全部**本周考试（逐条数给 observations.d3_manual_exam_list_complete=true）；
+  3) 记录条数 N≥2（只有 1 条时说明"完整"无法与"只剩 1 条"区分，需换一周或补数据）；
+  4) 反向自证：把 ExamCache.load 改成受开关过滤（临时），列表应变空 —— 若不变空，说明栅栏口径错。
+
+=== 9. 清理：mock 证据在仓库外，跑完即删；工作区不留 QA 残渣 ===
+date        : 2026-12-11 14:26:51 +0800
+python      : Python 3.13.14
+node        : v22.23.4
+repo HEAD   : 982a8c6
+worktree    : 20 个未提交改动（S05 实现，QA 只读不碰）
+script      : evidence/s05-qa-20261211/check-s05-device.py (1871 行)
+
+=== 1. 语法自检（不产出 __pycache__） ===
+ast.parse OK -> evidence/s05-qa-20261211/check-s05-device.py
+
+=== 2. 输入契约可导出（--emit-manifest） ===
+EXIT=0
+head: cannot open '/tmp/s05-manifest.out' for reading: No such file or directory
+…（略）
+grep: /tmp/s05-manifest.out: No such file or directory
+layout key 数 : 
+残留 mock 目录数（必须 0）: 0
+QA 产出目录下文件（应恰好 3 个）:
+check-s05-device.py
+check-s05-selftest.log
+static-review-checklist.md
+grep: /tmp/s05-manifest.out: No such file or directory
+D3 手验步骤行（含标题行）: 
+grep: /tmp/s05-manifest.out: No such file or directory
+文件数: 3
+notes 里的采集纪律条数（应为 6）: 0
+
+=== 3. 无证据（设备仍是 alpha.72，本轮不做真机）→ 必须全 PENDING / EXIT=2 ===
+QA 目录里的 pyc/缓存（必须 0）: 0
+git status 里 QA 的足迹（应只有该未跟踪目录）:
+EXIT=2
+?? evidence/s05-qa-20261211/
+
+⚠️ 注意：本工作区与工程师**并行共享**（他在跑 T01–T05），git status 会同时显示
+   他的改动（本次快照里 tools/test-p1batch2.mjs 的 M 就是 14:12 他改的，不是 QA）。
+   所以「QA 有没有碰源码」不能靠 git status 判 —— 靠本节上面的产出清单：
+   QA 只写了 evidence/s05-qa-20261211/ 下 3 个文件，mock 全在仓库外 F:/tmp。
+   本轮未执行任何 git add/commit/push。
+合计：PASS 0 / FAIL 0 / PENDING 36 / MANUAL 0（共 36 条）
+结果：无 FAIL，但存在 PENDING/MANUAL —— 证据没采齐或待手验，**不算通过**。
+PASS 条数（必须 0）     : 0
+PENDING 条数（36 全量） : 36
+
+=== 3b. A8 裁决落地：不排真机 → 固定 PENDING，理由必须是裁决原文（不是「未验」） ===
+EXIT=2
+A8  PENDING 无开学日 + 关周末：按裁决不排真机（防御分支，记 PENDING）
+        按裁决不排真机场景：清 firstDay 会破坏用户真实学期数据，代价与收益不成比例；该分支为纯防御性（无开学日 + 关周末不崩），已由 visibleDaysOf(null/0) 单测覆盖。如需复核，可另建一次性测试学期再采 grid_no_firstday。
+-- 理由含裁决关键词（破坏用户真实学期数据）: 1
+
+=== 4. --red 对 PENDING 判据只能如实说「无法反转」（证明不是硬翻绿/硬翻红） ===
+EXIT=2
+A1  PENDING 只关周六：表头与网格同为 6 列，第 6 列是周日
+        [--red 自证] 无证据，**无法反向证明**（先补齐证据再自证）：缺 grid_sat_off_6col layout（只关周六后的课表网格）
+
+=== 5. GREEN：仓库外 mock 证据全绿 → EXIT=0 ===
+EXIT=2
+合计：PASS 0 / FAIL 0 / PENDING 36 / MANUAL 0（共 36 条）
+结果：无 FAIL，但存在 PENDING/MANUAL —— 证据没采齐或待手验，**不算通过**。
+PASS 0 / FAIL 0 / PENDING 36 / MANUAL 0
+-- A2 的判读依据（逐列条数，不是只看列数）:
+A2   PENDING 关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        缺 grid_7col 与 grid_weekend_off_5col 两份 layout（A2 必须逐列比对）
+
+=== 5b. GREEN 下 36 条逐条状态（覆盖分布，不逐条贴 detail） ===
+A1 PENDING 只关周六：表头与网格同为 6 列，第 6 列是周日
+A2 PENDING 关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+A3 PENDING 关周日后详情课名/教室/节次一致；补课列「按周X」正确
+A4 PENDING 关周末后列变宽，课名不再被截断
+A5 PENDING 纵向仍 13 节；第 13 节与网格下沿不漂移
+A6 PENDING 今天被隐藏时必须上屏提示（不许静默）
+A7 PENDING 周六/周日两键独立：只关周日，重启后仍是"六开日关"
+A8 PENDING 无开学日 + 关周末：按裁决不排真机（防御分支，记 PENDING）
+B1 PENDING 关高亮：列底/字重/表头底三处同时消失
+B2 PENDING 再开高亮：三处同时恢复且逐像素一致
+B3 PENDING 关高亮后翻第 6 周：仍无任何列高亮
+B4 PENDING 回归：高亮开着翻非本周也无高亮
+C1 PENDING lineWeight 边界：07:00/22:00→null，08:20≈0.44，12:50=5.0
+C2 PENDING 时间线上屏且落在第 3 节范围内（与时间列对齐）
+C3 PENDING 关时间线完全消失；重开回来
+C4 PENDING 07:30 / 22:30 不画线，也不贴边补位
+C5 PENDING 非本周不画线（Q3 定案）
+C6 PENDING 退后台 3 分钟回来：按真实时间重算
+C7 PENDING 退后台后 ticker 停（5 分钟无新 tick），回前台恢复
+C8 PENDING 改自定义作息后线位置跟着变（读 this.table）
+D1 PENDING 考试块落在正确的列与节次
+D2 PENDING 点考试块进考试页，列表含该场考试
+D3 PENDING 关考试色块：网格无块，考试列表仍完整（MANUAL）
+D4 PENDING KSSJMS 解析不出：不画块 + 明说 N 场未识别
+D5 PENDING 非本周考试不画进本显示周
+E1 PENDING 拆红自证：test-scheduledisplay / test-s05grid 任一有效即计入
+E2 PENDING test-currenttimeline 套件通过（C1 全边界）
+E3 PENDING 静态栅栏：五调用点无 i+1（test-s05grid）
+R1 PENDING 边框/分隔线逐像素不变
+R2 PENDING 配色族/单课改色/深浅档同色
+R3 PENDING 教学调整：放假转灰 + 补课「按周X」（关周末下也正确）
+R4 PENDING 左右滑动切周在 5/7 列下都可用
+R5 PENDING 搜索定位在关周末下仍可跳转选中
+R6 PENDING 杀进程重启开关保持；7 个默认值不变
+X-1 PENDING 附：读屏星期念对（周一/周日不 undefined）
+X-2 PENDING 附：写盘失败如实提示，不假报「已保存」
+
+=== 6. 可证伪：--red A2 恰好反转 1 条 → EXIT=1 ===
+EXIT=2
+合计：PASS 0 / FAIL 0 / PENDING 36 / MANUAL 0（共 36 条）
+结果：无 FAIL，但存在 PENDING/MANUAL —— 证据没采齐或待手验，**不算通过**。
+FAIL 条数（必须恰好 1）: 0
+A2   PENDING 关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        [--red 自证] 无证据，**无法反向证明**（先补齐证据再自证）：缺 grid_7col 与 grid_weekend_off_5col 两份 layout（A2 必须逐列比对）
+
+=== 6b. E1 裁决落地：只登记 test-s05grid 的拆红也计入（detail 写明缺口） ===
+EXIT=2
+E1  PENDING 拆红自证：test-scheduledisplay / test-s05grid 任一有效即计入
+        缺 suites.scheduledisplay / suites.s05grid 日志（node …; echo EXIT=$?）
+
+=== 7. A2 的真实抓错能力：错位一天的 mock 必须自行判 FAIL（不靠 --red） ===
+EXIT=2
+A2  PENDING 关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        缺 grid_7col 与 grid_weekend_off_5col 两份 layout（A2 必须逐列比对）
+
+=== 7b. 补课周（周六有补课 → Q1 强制显示）：A2 必须排除强制列而不是误判错位 ===
+EXIT=2
+A2  PENDING 关周末后基础 5 列，且**逐列**课名不位移（补课强制列另计）
+        缺 grid_7col 与 grid_weekend_off_5col 两份 layout（A2 必须逐列比对）
+
+=== 8. MANUAL ≠ PASS：D3 缺手验旁证 → MANUAL / EXIT=2 ===
+EXIT=2
+D3  PENDING 关考试色块：网格无块，考试列表仍完整（MANUAL）
+合计：PASS 0 / FAIL 0 / PENDING 1 / MANUAL 0（共 1 条）
+结果：无 FAIL，但存在 PENDING/MANUAL —— 证据没采齐或待手验，**不算通过**。
+-- 手验步骤（脚本自动打印，不假装自动判）:
+
+=== 9. 清理：mock 证据在仓库外，跑完即删；工作区不留 QA 残渣 ===
+残留 mock 目录数（必须 0）: 0
+QA 产出目录下文件（应恰好 3 个）:
+check-s05-device.py
+check-s05-selftest.log
+static-review-checklist.md
+文件数: 3
+QA 目录里的 pyc/缓存（必须 0）: 0
+git status 里 QA 的足迹（应只有该未跟踪目录）:
+?? evidence/s05-qa-20261211/
+
+⚠️ 注意：本工作区与工程师**并行共享**（他在跑 T01–T05），git status 会同时显示
+   他的改动（本次快照里 tools/test-p1batch2.mjs 的 M 就是 14:12 他改的，不是 QA）。
+   所以「QA 有没有碰源码」不能靠 git status 判 —— 靠本节上面的产出清单：
+   QA 只写了 evidence/s05-qa-20261211/ 下 3 个文件，mock 全在仓库外 F:/tmp。
+   本轮未执行任何 git add/commit/push。

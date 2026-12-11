@@ -63,7 +63,13 @@ const classroomSrc = src('entry/src/main/ets/pages/FreeClassroomSettingsPage.ets
 const settings = scheduleSrc + '\n' + classroomSrc;
 ok(scheduleSrc.includes("import { switchA11y } from '../corelogic/A11yText.ts'"), '课程表设置页导入 switchA11y');
 const swCount = (settings.match(/\.accessibilityText\(switchA11y\(/g) || []).length;
-ok(swCount === 3, '三处 Toggle 都带读屏文案（边框/分隔线/隐藏非空闲），实际 ' + swCount);
+// S05 起「课表显示」组从 2 个 Toggle 增到 7 个（周末×2/边框/今日/分隔线/时间线/考试）：
+// 判据从「恰好 3 处」升级为更强的「**每一处** Toggle 都必须带 switchA11y 文案」——
+// 数量对不上就说明有人加了开关却没写读屏文案。
+const toggleCount = (settings.match(/Toggle\(\{\s*type:\s*ToggleType\.Checkbox/g) || []).length;
+ok(toggleCount >= 3, '设置页 Toggle 至少 3 处（边框/分隔线 + 隐藏非空闲 + S05 新增），实际 ' + toggleCount);
+ok(swCount === toggleCount,
+  '每一处 Toggle 都带读屏文案（switchA11y 数 = Toggle 数），实际 ' + swCount + '/' + toggleCount);
 
 console.log('=== G07-15 注释订正（不作假陈述）===');
 const cls = src('entry/src/main/ets/pages/ClassroomPage.ets');

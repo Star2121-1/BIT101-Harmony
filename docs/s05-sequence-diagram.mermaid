@@ -1,0 +1,90 @@
+%% S05 增量调用流程（与 docs/s05-increment-arch.md §5 同源）
+%% 覆盖：首帧、切周、ticker 生命周期、今日闸门、考试数据流、设置写路径
+
+sequenceDiagram
+    autonumber
+    participant Page as SchedulePage
+    participant VD as VisibleDays (纯)
+    participant CT as CurrentTimeLine (纯)
+    participant EB as ExamBlocks (纯)
+    participant Store as ScheduleDisplayStore
+    participant EC as ExamCache
+    participant FG as AppForegroundState
+    participant UI as ArkUI 渲染树
+
+    %% ── ① 首帧 ──────────────────────────────────────────────
+    Note over Page,UI: ① 首帧（aboutToAppear）
+    Page->>Page: computeToday()  // todayDow 1..7
+    Page->>Store: loadScheduleDisplay()
+    Store-->>Page: displayFlags（7 键全量）
+    Page->>Page: syncTicker()  // active ∧ foreground ∧ showCurrentTime
+    Page->>Page: tick()        // nowMinutes = minutesOfDayOf(new Date())
+    Page->>Page: load()
+    Page->>Page: table = TimeTableStore.load()
+    Page->>Page: overlays = CourseOverlayStore.load()
+    Page->>EC: load(term)      // 只读，题中禁 write
+    EC-->>Page: exams: ExamRow[]
+    Page->>Page: applySchedule() → firstEpochDay / week / currentWeekNum / recountWeek()
+
+    Page->>UI: build()
+    UI->>Page: visibleDays()
+    Page->>VD: visibleDaysOf(showSaturday, showSunday, makeUpDows())
+    VD-->>Page: DayCol[]（label + dow + forced）
+    Page-->>UI: 同一份 DayCol[]（表头 ForEach 与网格 ForEach 共用）
+    Note right of UI: INV-2 表头/网格列数必然同源<br/>INV-1 每列传 col.dow，绝不 i+1
+    UI->>Page: headerCell(col.label, col.dow) / buildColumn(col.dow) / columnBg(col.dow) / courseBlock(b, col.dow)
+    UI->>Page: isToday(col.dow) → displayFlags.showHighlightToday ∧ dow===todayDow ∧ isCurrentWeek()
+    UI->>Page: examSlotsFor(col.dow)
+    Page->>EB: planExamBlocks(exams, dayEpochOf(1), table)
+    EB->>EB: examDateOf / examTimeOfMinutes / sectionFor
+    EB-->>Page: ExamPlan{blocks, unparsed, overlap}
+    Page->>EB: examSlotsOf(blocks, dow, 13)
+    EB-->>Page: ExamSlot[]（pad/exam 序列，覆盖层不参与布局）
+    UI->>Page: timeLineTop()
+    Page->>CT: lineWeight(table, nowMinutes) → weight|null
+    Page->>CT: lineTopVp(weight, CELL_H)
+    CT-->>Page: vp 偏移（-1 = 不画）
+    Page-->>UI: 覆盖层 Column（hitTestBehavior(None)，不挡课块点击）
+
+    %% ── ② 切周 ──────────────────────────────────────────────
+    Note over Page,UI: ② 切周（‹ › / FAB / SwipeGesture 三处共用入口）
+    Page->>Page: goWeek(delta) / onWeekSwipe(dir) → week, recountWeek()
+    Page->>UI: 重建 → visibleDays() 不变（列集合只随开关与补课变）
+    Page->>EB: planExamBlocks(exams, weekStart=dayEpochOf(1), table)
+    Note right of EB: 跨周考试自动被 w-[0,6] 过滤（d-2）
+    Page->>CT: lineWeight(...) → null（非本周，Q3）
+
+    %% ── ③ ticker 生命周期 ───────────────────────────────────
+    Note over Page,FG: ③ ticker 生命周期（60s，仅前台可见时跑）
+    FG-->>Page: onChange → foreground
+    Page->>Page: syncTicker()
+    alt active ∧ foreground ∧ showCurrentTime
+        Page->>Page: timer = setInterval(tick, 60000)  // 启动前先 tick() 一次
+        loop 每 60s
+            Page->>Page: tick() → nowMinutes（@State）
+            Page->>Page: info('timeline tick now=…')  // C7 取证用
+            Page->>UI: 覆盖层重算 timeLineTop()
+        end
+    else 任一为假
+        Page->>Page: clearInterval(timer); timer = -1
+        Note right of Page: 退后台/切页/关开关 → 立即停，不留后台 tick（N-5）
+    end
+    Page->>FG: aboutToDisappear → unsubFg() + clearInterval()
+
+    %% ── ④ 设置页写路径 ──────────────────────────────────────
+    Note over Page,Store: ④ 设置页切换 → 返回课表生效（e-3，不新增广播）
+    Page->>Store: toggleDisplayFlag(KEY_*, on)
+    alt 写盘成功
+        Store-->>Page: ok → loadDisplayFlags() → toast '已保存，切回课表生效'
+    else 写盘失败（X-2）
+        Store-->>Page: throw → catch → loadDisplayFlags()（回读真实值，回弹 Toggle）
+        Page->>Page: toast '保存失败，这次切换没生效：…'
+    end
+    Page->>Page: 课表页 onWake() → loadDisplayFlags() → syncTicker()
+    Page->>UI: 周末列/今日高亮/时间线重新求值
+
+    %% ── ⑤ 考试块点击（与 FAB 同目标，不新开页） ──────────────
+    Note over Page,UI: ⑤ 考试块点击
+    UI->>Page: examSlot.onClick
+    Page->>Page: router.pushUrl('pages/ExamPage', {term})
+    Note right of Page: 与 FAB「考试安排」同一目标（d-4）；<br/>ExamCache 一字不改写入（d-5 解耦）

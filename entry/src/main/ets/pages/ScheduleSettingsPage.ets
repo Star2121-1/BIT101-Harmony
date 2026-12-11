@@ -17,7 +17,9 @@ import { SchoolService } from '../service/SchoolService.ts';
 import { TimeTableStore } from '../data/TimeTableStore.ts';
 import {
   loadScheduleDisplay, saveScheduleDisplayFlag,
-  ScheduleDisplayFlags, defaultScheduleDisplay, KEY_SHOW_BORDER, KEY_SHOW_DIVIDER
+  ScheduleDisplayFlags, defaultScheduleDisplay,
+  KEY_SHOW_BORDER, KEY_SHOW_DIVIDER, KEY_SHOW_SATURDAY, KEY_SHOW_SUNDAY,
+  KEY_SHOW_HIGHLIGHT_TODAY, KEY_SHOW_CURRENT_TIME, KEY_SHOW_EXAM_INFO
 } from '../data/ScheduleDisplayStore.ts';
 import {
   CourseColorFamily, ALL_COURSE_FAMILIES, courseFamilyLabel, DEFAULT_COURSE_FAMILY
@@ -65,10 +67,24 @@ struct ScheduleSettingsPage {
     }
   }
 
+  /**
+   * 写单个显示开关（**唯一写通路**，e-2：不新增第二个存储入口）。
+   *
+   * ⚠️ X-2：原来没有 try/catch —— 写盘失败时 toast 仍显示「已保存」，用户以为生效了。
+   *    现在失败如实说「没生效」，并**回读真实值**：`loadDisplayFlags()` 整体替换
+   *    `@State displayFlags`（新对象）⇒ 该行重建 ⇒ `Toggle.isOn` 按真实值重新初始化，
+   *    复选框视觉回弹，不会停在假状态。
+   */
   private async toggleDisplayFlag(key: string, value: boolean): Promise<void> {
-    await saveScheduleDisplayFlag(key, value);
-    await this.loadDisplayFlags();
-    this.toast = '已保存，切回课表生效';
+    try {
+      await saveScheduleDisplayFlag(key, value);
+      await this.loadDisplayFlags();
+      this.toast = '已保存，切回课表生效';
+    } catch (e) {
+      this.toast = '保存失败，这次切换没生效：' + (e as Error).message;
+      await this.loadDisplayFlags();   // 回读真实值：让 Checkbox 回弹，不停在假状态
+      warn('ScheduleSettings save flag fail: ' + JSON.stringify(e));
+    }
   }
 
   private async loadLocalCourseFamily(): Promise<void> {
@@ -248,6 +264,51 @@ struct ScheduleSettingsPage {
                 .accessibilityText(switchA11y('网格分隔线', this.displayFlags.showDivider))
                 .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_DIVIDER, on); })
             }.width('100%')
+
+            // ── S05-e：课表显示 4 行（周末两键同行 + 今日/时间线/考试各一行）──
+            // ⚠️ 周末两枚 Checkbox **必须独立**（a-3 / A7）：合并成「显示周末」写两键会与
+            //    Android 数据语义分叉（用户在 Android 只关周日，鸿蒙读出来会被覆盖成两天都关）。
+            Row() {
+              Row() {
+                Text('显示周六').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+                Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showSaturday })
+                  .accessibilityText(switchA11y('显示周六', this.displayFlags.showSaturday))
+                  .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_SATURDAY, on); })
+              }.layoutWeight(1)
+              Row() {
+                Text('显示周日').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+                Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showSunday })
+                  .accessibilityText(switchA11y('显示周日', this.displayFlags.showSunday))
+                  .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_SUNDAY, on); })
+              }.layoutWeight(1)
+            }.width('100%').padding({ top: 10 })
+            Text('两个开关独立；关掉的列不出现在网格里（默认都开）')
+              .fontSize(11).fontColor(this.p().textPlaceholder).width('100%').padding({ top: 2 })
+
+            Row() {
+              Text('高亮今天').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('今天那列加底色，默认开').fontSize(11).fontColor(this.p().textPlaceholder)
+              Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showHighlightToday })
+                .accessibilityText(switchA11y('高亮今天', this.displayFlags.showHighlightToday))
+                .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_HIGHLIGHT_TODAY, on); })
+            }.width('100%').padding({ top: 10 })
+
+            Row() {
+              Text('当前时间线').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('网格里一条横线标出现在上到哪儿，默认开').fontSize(11).fontColor(this.p().textPlaceholder)
+              Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showCurrentTime })
+                .accessibilityText(switchA11y('当前时间线', this.displayFlags.showCurrentTime))
+                .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_CURRENT_TIME, on); })
+            }.width('100%').padding({ top: 10 })
+
+            Row() {
+              Text('考试色块').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('本周考试画成色块；关掉不影响「考试」页列表，默认开')
+                .fontSize(11).fontColor(this.p().textPlaceholder)
+              Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showExamInfo })
+                .accessibilityText(switchA11y('考试色块', this.displayFlags.showExamInfo))
+                .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_EXAM_INFO, on); })
+            }.width('100%').padding({ top: 10 })
 
             Row() {
               Text('课程配色').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)

@@ -1,5 +1,19 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-11 alpha.73（versionCode 72→73）S05 课表显示开关：7 键全部消费，真机待验**：
+> - 背景：7 个显示键里只有 `show_border` / `show_divider` 被消费，其余 5 项「键读了不用」——而旧 `test-scheduledisplay` 只断言「页面 import 了 store」，所以读而不用也全绿（**假绿**）。本轮先修栅栏再接功能。
+> - ✅ **消除 INV-1「静默错位一天」**：新增 `corelogic/VisibleDays.ts`，`visibleDaysOf(showSat, showSun, makeUpDows)` 内部 `for dow=1..7` 枚举，**dow 就是循环量本身**；表头与网格由两处独立 `ForEach(DAY_LABELS)` 收敛为**同一 `visibleDays()`**（INV-2）；`buildColumn/columnBg/headerCell/courseBlock/blockKey` 五处实参全部 `col.dow`，`blockKey` 首参由 `i` 改 `dow`（否则 key 错位复用）。单测钉死：只关周六 ⇒ dow 序列 `[1,2,3,4,5,7]`，**第 6 个元素必须是 7 不是 6**。
+> - ✅ **S05-a/b 周末列 + 今日高亮**：今日高亮闸门放在 `isToday()` **内部单点**（INV-3，避免三个调用点各加一个导致「底色没了字还粗」）。
+> - ✅ **S05-c 当前时间线**：`corelogic/CurrentTimeLine.ts` 纯插值 + 60s ticker，**仅「页面可见 ∧ App 前台 ∧ 开关开」时跑**（接 `core/AppForegroundState`，因为 `active` 只反映页签可见、退后台不变）；覆盖层用精确像素垫 + Blank（**不用 `.position()`**）并 `hitTestBehavior(HitTestMode.None)`（漏了会吞掉全部课块点击）；**仅本周显示**（历史周画线是错误信息，与 Android 的差异已记录）。本页原先无 `aboutToDisappear`，本轮新增并停表；`tick()` 顺手重算 `todayDow/currentWeekNum`（修跨零点不更新的既有缺陷）。
+> - ✅ **S05-d 考试色块**：复用 `NotifyAdapter.examDateOf/examTimeOfMinutes` + `sectionFor`，不另写解析、不加角标、不动 `ScheduleTint`；`ExamCache` **只读不 save**（栅栏：代码级 `ExamCache.save` 命中 0，唯一 1 处是注释）——关色块绝不能把考试列表清空。
+> - ✅ **四类提示行必须上屏**：①今天属于被隐藏的周末列（不许静默）②补课日落在被隐藏列 ⇒ 强制显示并标「按周X」（Q1，2026-09-29 缺课事故同一场景）③本周有考试时刻解析不出 ⇒ 不画块但明说 ④考试落在被隐藏列 ⇒ 不强制显示但说明「考试」页仍完整。
+> - ✅ **设置页 7 开关 + X-2**：`ScheduleSettingsPage` 补至 7 个 Toggle，「显示周六｜显示周日」合一行；`saveScheduleDisplayFlag` 加 catch（原先写盘失败仍弹「已保存」）。
+> - ✅ **X-1 读屏念错一天**：`accessibilityText` 用 `DAY_LABEL[dayIndex - 1]`（原 `DAY_LABELS[dayIndex]` 少 `-1` ⇒ 周一读成周二、周日念 undefined）；星期单字表收敛为 `VisibleDays.ts` 的 `DAY_LABEL` 唯一一份。
+> - 门：**119/119 套件、6590 断言**（114→119，新增 test-visibledays / test-currenttimeline / test-examblocks / test-s05grid / test-s05exam）；`assembleHap` **BUILD SUCCESSFUL**；**4 组拆红**（dow 改按索引 / 今日闸门注释掉 / 覆盖层去 hitTest / 加 `ExamCache.save`）均「改坏 EXIT=1 → 恢复 EXIT=0」。
+> - ⚠️ **真机未验，不判 ✅**：36 条判据骨架已备（`evidence/s05-qa-20261211/check-s05-device.py`），设备离线未采集。**A2 逐列核对课名是抓错位的关键判据**；采集须挑**无周末补课**的周，且**切列一律用网格列容器 x 区间、不用表头**（表头有 6vp 内边距、网格没有，用表头切会把边缘列课名切到区间外 → 假 FAIL）。
+> - ⚠️ **X-3 表头/网格 6vp 内边距差（本批不修）**：`SchedulePage.ets:1310` 表头 `.padding({left:6,right:6})` vs `:1381` 网格无 padding ⇒ 表头时间列右移 6vp、天列窄 `12/n`。既存差异非本批引入，改它会动 R1「边框/分隔线逐像素不变」的区域；观感待真机截图评估。
+> - 详见 `docs/s05-increment-arch.md`、`docs/s05-increment-prd.md`（v1.3，含 X-3 与取数口径约束）、`evidence/s05-increment-20261211/`、`evidence/s05-qa-20261211/`。
+
 > **2026-12-11 全仓个人标识脱敏（非功能变更）**：本仓库为公开仓库，历史证据与文档中曾含真实姓名/学号/卡号/卡 UID。已统一替换为合成值（姓名 `张小明`、学号 `2020241355`、UID `12 34 56 FA`），GBK/BCD/ASCII 派生十六进制同步重算并自洽。**只改标识值，不改 APDU 序列、状态字、行数统计、布局坐标、判据结论**；替换后重跑 `check-nfc5-device.py` 仍 25 PASS/0 FAIL/7 PENDING。范围与不变项见 `evidence/REDACTION-NOTICE.md`。⚠️ 历史提交（`da16a00` 及更早）中仍含原值，彻底清除需改写 git 历史（未做，需另行决策）。
 
 > **2026-12-11 alpha.72（versionCode 71→72）NFC 域增量迁移：贴卡即用 + NFC 设置页 + NDEF 贴纸（3 真缺口 + 2 收尾）**：

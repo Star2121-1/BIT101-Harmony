@@ -1,0 +1,169 @@
+classDiagram
+    direction TB
+
+    %% ─────────────────────────────────────────────────────────────
+    %% S05 增量类图（与 docs/s05-increment-arch.md §4.1 同源）
+    %% 新增 = VisibleDays / CurrentTimeLine / ExamBlocks（纯逻辑，零 @kit）
+    %% 修改 = SchedulePage（页内派生 + 覆盖层）/ ScheduleSettingsPage（4 行 + catch）
+    %% 不动 = ScheduleTint / ScheduleDisplayLogic / ScheduleDisplayStore / ExamCache
+    %% ─────────────────────────────────────────────────────────────
+
+    class VisibleDays {
+        <<pure, no @kit>>
+        +DAY_LABEL: string[]  %% ['一'..'日'] 全仓唯一一份
+        +visibleDaysOf(showSaturday: boolean, showSunday: boolean, makeUpDows: number[]) DayCol[]
+        +hiddenTodayNote(todayDow: number, isCurrentWeek: boolean, showSaturday: boolean, showSunday: boolean) string
+        +forcedMakeUpNote(forcedDows: number[]) string
+    }
+
+    class DayCol {
+        <<interface>>
+        +label: string   %% '一'..'日'
+        +dow: number     %% 1..7 绝对星期（唯一身份，禁由渲染索引推导）
+        +forced: boolean %% true = 被开关隐藏但因补课强制显示
+    }
+
+    class CurrentTimeLine {
+        <<pure, no @kit>>
+        +LINE_THICK_VP: number = 2
+        +minutesOfDayOf(d: Date) number
+        +lineWeight(table: TimeTable, nowMinutes: number) number|null
+        +lineTopVp(weight: number, cellHVp: number) number
+    }
+
+    class ExamBlocks {
+        <<pure, no @kit>>
+        +planExamBlocks(exams: ExamRow[], weekStartEpochDay: number, table: TimeTable) ExamPlan
+        +examSlotsOf(blocks: ExamBlockSpec[], dow: number, totalSections: number) ExamSlot[]
+        +examUnparsedNote(n: number) string
+        +hiddenExamNote(n: number, dows: number[]) string
+    }
+
+    class ExamPlan {
+        <<interface>>
+        +blocks: ExamBlockSpec[]
+        +unparsed: number
+        +overlap: number
+    }
+
+    class ExamBlockSpec {
+        <<interface>>
+        +title: string      %% '（考试）高等数学'
+        +room: string
+        +epochDay: number
+        +dow: number        %% 由日期算，不由列索引算
+        +beginSection: number
+        +endSection: number
+        +beginMinutes: number
+        +endMinutes: number
+    }
+
+    class ExamSlot {
+        <<interface>>
+        +kind: string      %% 'pad' | 'exam'
+        +span: number
+        +exam: ExamBlockSpec|null
+    }
+
+    class SchedulePage {
+        <<@Entry @Component, pages/SchedulePage.ets>>
+        +isEmbedded: boolean
+        +active: boolean
+        +displayFlags: ScheduleDisplayFlags
+        +table: TimeTable
+        +adjustments: TeachingEntry[]
+        +exams: ExamRow[]        %% 新增：本周考试原始行（ExamCache 读，只读不写）
+        +nowMinutes: number      %% 新增：-1 = 未知，不画线
+        +todayDow: number
+        +currentWeekNum: number
+        +week: number
+        -tickTimer: number
+        -foreground: boolean
+        -unsubFg: Function|null
+        +aboutToAppear() void
+        +aboutToDisappear() void   %% 新增：清 ticker + 退订前台
+        -loadDisplayFlags() Promise~void~  %% 成功后 syncTicker
+        -onWake() void             %% 末尾 syncTicker
+        -loadExams() Promise~void~ %% 新增
+        +visibleDays() DayCol[]    %% 表头与网格唯一列来源（INV-2）
+        +makeUpDows() number[]
+        +isCurrentWeek() boolean
+        +isToday(dow: number) boolean   %% 单点闸门（INV-3）
+        +buildColumn(dow: number) ColumnResult   %% 实参恒为 dow，禁 i+1（INV-1）
+        +columnBg(dow: number) string
+        +headerCell(label: string, dow: number) void
+        +courseBlock(b: Block, dow: number) void
+        +timeLineTop() number       %% -1 = 不画
+        +examSlotsFor(dow: number) ExamSlot[]
+        +hintLines() string[]
+        +recountWeek() void         %% 仍走 dow 1..7（见 arch §2.6）
+        +syncTicker() void
+        +tick() void
+    }
+
+    class ScheduleSettingsPage {
+        <<@Entry @Component, pages/ScheduleSettingsPage.ets>>
+        +displayFlags: ScheduleDisplayFlags
+        +toast: string
+        -toggleDisplayFlag(key: string, value: boolean) Promise~void~  %% 本批加 catch（X-2）
+        +build() void   %% 课表显示组：周六/周日 一行 + 今日/时间线/考试 三行
+    }
+
+    class ScheduleDisplayLogic {
+        <<既有，不改>>
+        +KEY_SHOW_SATURDAY..KEY_SHOW_EXAM_INFO: string
+        +defaultScheduleDisplay() ScheduleDisplayFlags
+        +readScheduleDisplay(reader: BoolReader) Promise~ScheduleDisplayFlags~
+    }
+
+    class ScheduleDisplayStore {
+        <<既有，不改>>
+        +loadScheduleDisplay() Promise~ScheduleDisplayFlags~
+        +saveScheduleDisplayFlag(key: string, value: boolean) Promise~void~
+    }
+
+    class ExamCache {
+        <<既有 data 层，只读>>
+        +save(term: string, exams: ExamRow[]) Promise~void~
+        +load(term: string) Promise~CachedExams|null~
+    }
+
+    class NotifyAdapter {
+        <<既有纯逻辑，复用不重写>>
+        +examDateOf(kssj: string, ksrq: string) number|null
+        +examTimeOfMinutes(kssjms: string) {begin,end}|null
+    }
+
+    class StudySpotLogic {
+        <<既有纯逻辑，复用>>
+        +sectionFor(table: TimeTable, now: number) number|null
+    }
+
+    class TimeTableLogic {
+        <<既有纯逻辑，复用>>
+        +FALLBACK_TIME_TABLE: TimeTable
+        +sectionStart(table, section) number|null
+        +sectionEnd(table, section) number|null
+    }
+
+    class ScheduleTint {
+        <<既有，本批禁改>>
+        +shadedScheduleColors(isDark, tint, palette, family, idx, title) BlockColors
+    }
+
+    SchedulePage ..> VisibleDays : 派生列（表头+网格两处共用）
+    SchedulePage ..> CurrentTimeLine : 画线位置
+    SchedulePage ..> ExamBlocks : 本周考试→色块
+    SchedulePage ..> ExamCache : 只读考试缓存（禁 save）
+    SchedulePage ..> ScheduleDisplayStore : load / 无 save
+    SchedulePage ..> ScheduleTint : 配色（normal 档，改动为零）
+    ScheduleSettingsPage ..> ScheduleDisplayStore : load + saveFlag
+    ScheduleSettingsPage ..> ScheduleDisplayLogic : 键常量
+    VisibleDays ..> DayCol : 产出
+    ExamBlocks ..> ExamPlan : 产出
+    ExamPlan *-- ExamBlockSpec
+    ExamBlocks ..> ExamSlot : 产出
+    ExamSlot --> ExamBlockSpec
+    ExamBlocks ..> NotifyAdapter : examDateOf / examTimeOfMinutes
+    ExamBlocks ..> StudySpotLogic : sectionFor
+    CurrentTimeLine ..> TimeTableLogic : TimeTable 类型（timeutil）

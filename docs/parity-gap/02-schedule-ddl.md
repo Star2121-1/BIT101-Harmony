@@ -102,7 +102,7 @@ Android 完整：服务端生成 + 下载 + FileProvider 分享（`features/sett
 | S02 | 补单课颜色覆盖（详情对话框选色/重置，落偏好） | `[H]pages/SchedulePage.ets`、新增 `corelogic/CourseColorOverrideLogic.ts` | 对「数据结构」改色号 7 后重进仍为 7；重同步课表不覆盖 | 中 | **P0** |
 | S03 | 补 ICS 导出（服务端生成 + 拉 ICS + 导入系统日历） | `[H]service/SchoolService.ts`、新增 `[H]pages` 设置项 | 有教务会话时点导出生成 `.ics`；未声明 service=jxz 时返回 409 而非空 | 高（认证主机 409 + 平台分享通道） | P1 |
 | S04 | 补 DDL 详情/编辑对话框（可改任意条目、删除） | `[H]pages/DdlPage.ets` | 点 eclass 同步条目能进详情并改时间，重同步保留改动 | 中 | P1 |
-| S05 | 补齐课表显示开关消费（周末/今日/时间线/考试） | `[H]pages/SchedulePage.ets`、`[H]corelogic/ScheduleDisplayLogic.ts` | 关「显示周末」后周六日列消失；开当前时间线后出现时间分割线 | 中（涉网格结构） | P1 |
+| S05 | ✅ 代码完成 + 静态绿 + 编译绿，**真机待验** | `[H]pages/SchedulePage.ets`、`[H]corelogic/VisibleDays.ts`、`[H]corelogic/CurrentTimeLine.ts`、`[H]corelogic/ExamBlocks.ts` | alpha.73：7 键全部消费（周末×2 / 今日高亮 / 当前时间线 / 考试色块；边框与分隔线为既有消费点未动）。**真机判据 36 条已备**（`evidence/s05-qa-20261211/check-s05-device.py`），未采集 | 中（涉网格结构） | P1 |
 | S06 | 补深浅档 shadeOf/fillAlphaOf | `[H]corelogic/CourseColorLogic.ts`、`[H]core/theme/CoursePalette.ts` | 同一色号不同课深浅不同且重进不闪 | 低 | P2 |
 | S07 | 定乐学源：要么验证契约后接回，要么明确文档化「永久不做」 | `[H]corelogic/DdlSourceLogic.ts`、`docs/FULL-PARITY-PLAN.md` | 设置页乐学行文案与结论一致；无契约时不出现假数据 | 低 | P2 |
 | S08 | 补动态页 StaleDataBanner + DDL/动态组件深链定位 | `[H]pages/EclassActivityPage.ets`、`[H]pages/DdlPage.ets` | 有数据时刷新 5xx 不清空列表且顶部出横幅；组件点条目滚到对应项 | 低 | P2 |
@@ -171,4 +171,4 @@ v1.0 / 2026-11-24
 | S06 | ✅ 代码完成 + 静态绿 + **真机数据级验（部分）**（原「未接课表块渲染」已订正） | alpha.61 落纯逻辑：`CourseColorLogic` 加 `SHADE_STEPS=9/shadeOf/fillAlphaOf`（对齐 Android `(fnv1a32 ushr 8)%9`、`1-shade*0.045`），`test-p1batch3` 拆红见 `evidence/p1batch3-20261127/red-shade-flat.log`。**alpha.66 已接课表块渲染**：新增纯函数 `ScheduleTint.shadedScheduleColors`（只调一次 `tintedScheduleColors`，再按 title 取 `fillAlphaOf`，仅给 fill 拼 8 位 `#AARRGGBB`）；`SchedulePage.blockColors` 改为调用它并传 title；调休 tint 仍在 alpha 之前，ink/4px 竖条保持不透明，空块不施深浅；禁止 `.opacity()` 淡化整块。`tools/test-s06-shade.mjs` 156 断言 + 4 组拆红真红绿（`evidence/s06d66-20261201/red-green.log`）。**真机（alpha.66）**：5 门真实课程块底色为 8 位 `#AARRGGBB`，alpha 字节与独立 Python FNV-1a 逐课吻合（FF/DD/DD/DD/C6，3 档），`check-shade-device.py` 11 断言 PASS + 拆红可证伪，证据 `evidence/s06-device-20261201/`。⚠️ 文字/竖条视觉不淡化、调休列 tint×alpha 叠加、首帧瞬态仍未验，不写成真机 ✅。 |
 | S09 | ⚠️ 登记为**真机补验项**（代码未改） | Android 对照源码未定位到「连续合并 summarize」的明确实现（「未找到证据」≠「不存在」）；鸿蒙 `TeachingAdjustmentView` 有 titleOf/upcoming/past/todayBadge/hasUpcomingWithin，无合并逻辑。无契约不臆造，保持现状，待真机对照列表页后再定。 |
 
-*v1.3 S06/S09 进度 / 2026-11-27*
+*v1.4 S05 课表显示开关落地（alpha.73，真机待验）/ 2026-12-11*

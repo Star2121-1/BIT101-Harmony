@@ -32,7 +32,7 @@ import { SchoolService, SchoolAuthError } from '../service/SchoolService.ts';
 import { SessionStore, SessionSnapshot } from '../data/SessionStore.ts';
 import { CourseCache, CachedSchedule } from '../data/CourseCache.ts';
 import {
-  CourseRow, TermSchedule, isRenderableCourse, maxWeekOf, skzcToWeeks
+  CourseRow, ExamRow, TermSchedule, isRenderableCourse, maxWeekOf, skzcToWeeks
 } from '../core/model/SchoolModels.ts';
 import { CourseOverlayStore } from '../data/CourseOverlayStore.ts';
 import { CourseOverlay, mergeOverlay } from '../corelogic/CourseOverlayLogic.ts';
@@ -46,6 +46,16 @@ import { DayPlan, DayPlanMakeUp, dayPlanOf } from '../corelogic/TeachingAdjustme
 import {
   loadScheduleDisplay, ScheduleDisplayFlags, defaultScheduleDisplay
 } from '../data/ScheduleDisplayStore.ts';
+// S05：列身份收敛（唯一数据源）+ 当前时间线 + 考试色块（三者都是纯函数，见 corelogic/）
+import {
+  DAY_LABEL, DayCol, visibleDaysOf, forcedDowsOf, hiddenTodayNote, forcedMakeUpNote
+} from '../corelogic/VisibleDays.ts';
+import { LINE_THICK_VP, minutesOfDayOf, lineWeight, lineTopVp } from '../corelogic/CurrentTimeLine.ts';
+import {
+  ExamPlan, ExamSlot, planExamBlocks, examSlotsOf, examUnparsedNote, hiddenExamNote
+} from '../corelogic/ExamBlocks.ts';
+import { ExamCache, CachedExams } from '../data/ExamCache.ts';
+import { AppForegroundState, isForegroundNow } from '../core/AppForegroundState.ts';
 import { TeachingEntry } from '../corelogic/TeachingAdjustmentParser.ts';
 import { info, warn } from '../core/log/BitLog.ts';
 import { weekSpanText } from '../corelogic/WeekSpan.ts';
@@ -56,14 +66,15 @@ import { STORAGE_FOCUS_COURSE, sanitizeCourseName } from '../corelogic/SearchNav
 import { targetFromPlace, requestMapTarget, nextMapNavRequest, STORAGE_MAP_NAV } from '../corelogic/MapTarget.ts';
 import { of as courseColorOf } from '../corelogic/CourseColorLogic.ts';
 import { courseColorsOf } from '../core/theme/CoursePalette.ts';
-import type { CourseColorFamily } from '../core/theme/CoursePalette.ts';
+import type { CourseColors, CourseColorFamily } from '../core/theme/CoursePalette.ts';
 import {
   loadCourseFamily, loadOverrides, saveOverrides, CourseColorOverride, indexOfOverride
 } from '../data/CourseColorFamilyStore.ts';
 
 const CELL_H: number = 43;
 const TOTAL_SECTIONS: number = 13;
-const DAY_LABELS: string[] = ['一', '二', '三', '四', '五', '六', '日'];
+// ⚠️ 星期单字表只有一份，在 corelogic/VisibleDays.ts（DAY_LABEL）。
+//    页面不再持有第二份 DAY_LABELS —— 否则表头/网格/角标/读屏四处各一套，迟早对不上。
 /** 1..13（节次，1-based）。ArkTS 里 Array.from({length}) 不可靠，直接列常量。 */
 const SECTIONS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 /** 课程色号 0..11（单课改色色块；ArkTS 里 Array.from 不可靠，直接列）。 */
@@ -167,12 +178,51 @@ export struct SchedulePage {
   @State cacheNote: string = '';
   /** 刷新失败但仍有缓存时的提示（不可把缓存当最新）。 */
   @State refreshNote: string = '';
+  /** S05-c：当前时刻（当天分钟数；**-1 = 未知 ⇒ 不画线**）。ticker 每 60s 刷一次。 */
+  @State nowMinutes: number = -1;
+  /** S05-d：本周考试原始行（`ExamCache.load` 得来，**只读**，本页永不 save）。 */
+  @State exams: ExamRow[] = [];
+  /** S05-c：ticker 句柄；-1 = 未启动。 */
+  private tickTimer: number = -1;
+  /**
+   * S05-c：App 是否前台。
+   * ⚠️ 故意**不用 @State**：它只影响定时器开关、不影响任何像素；用 @State 会让
+   *    前后台切换触发整页重建（无意义开销）。
+   */
+  private foreground: boolean = true;
+  /** S05-c：前台状态退订函数（`aboutToDisappear` 必须调，否则监听器泄漏）。 */
+  private unsubFg: (() => void) | null = null;
 
   aboutToAppear(): void {
     this.computeToday();
     this.loadDisplayFlags();
     this.loadCourseColorSettings();
     this.load();
+    // S05-c：时间线 ticker 只在「页面可见 ∧ App 前台 ∧ 开关开」时跑。
+    // ⚠️ 只判 `active` 不够：App 退后台时外壳的页签可见性**不会变**
+    //    （active 来自 Index 的页签状态），必须再接 EntryAbility 驱动的 AppForegroundState。
+    this.foreground = isForegroundNow();
+    this.unsubFg = AppForegroundState.get().onChange(() => {
+      this.foreground = isForegroundNow();
+      this.syncTicker();
+    });
+    this.tick();
+    this.syncTicker();
+  }
+
+  /**
+   * S05-c：本页**原先没有** aboutToDisappear（全文无 setInterval）——ticker 引入后必须新增，
+   * 否则离开页面定时器继续跑（耗电 + 回调打到已销毁的实例）。
+   */
+  aboutToDisappear(): void {
+    if (this.tickTimer >= 0) {
+      clearInterval(this.tickTimer);
+      this.tickTimer = -1;
+    }
+    if (this.unsubFg !== null) {
+      this.unsubFg();
+      this.unsubFg = null;
+    }
   }
 
   /** 读课程配色族 + 单课覆盖（设置页改完返回也重读，见 onWake）。 */
@@ -192,6 +242,8 @@ export struct SchedulePage {
     } catch (e) {
       warn('schedule display flags fail: ' + JSON.stringify(e));
     }
+    // 开关关了要立刻停 ticker、开了要立刻起（等 60s 下一拍就太迟了）
+    this.syncTicker();
   }
 
   /**
@@ -368,6 +420,9 @@ export struct SchedulePage {
       this.week = 1;
     }
     this.recountWeek();
+    // S05-d：本周考试（只读缓存，**永不 save**）。放在 applySchedule 末尾 ⇒
+    // 「缓存先上屏」与「联网刷新」两条路都覆盖，切学期也覆盖（switchTerm 也走这里）。
+    void this.loadExams();
   }
 
   /**
@@ -407,8 +462,11 @@ export struct SchedulePage {
     this.selectedPlanNote = '';
     this.loadDisplayFlags();  // 设置页改显示开关后切回来生效
     this.loadCourseColorSettings();  // 课程配色族/单课改色改完切回来生效
+    this.syncTicker();  // S05-c：切回本页立刻按真实时间重算线位置
     if (this.active) {
       this.reloadOverlaysAndRemerge();
+      // 考试缓存可能在「考试」页刷新过 ⇒ 切回来重读（只读，永不 save）
+      void this.loadExams();
       // 搜索页点课程结果 → replaceUrl(Index) → epoch 自增 → 这里触发。
       // 壳内保活时 load() 不会重跑，这里是唯一的定位消费点。
       // 课程已上屏才消费（否则 onFocusCourseChanged 找不到课，会保留 token 等 load 末尾）。
@@ -510,6 +568,200 @@ export struct SchedulePage {
     this.makeUpDays = makeUp;
   }
 
+  // ── S05-a：可见天列（**唯一数据源**，表头与网格都遍历它）──────────────────
+
+  /**
+   * 本页可见的列（按 dow 升序，长度 1..7，永不为空）。
+   *
+   * ⚠️ 表头与网格**都必须**遍历同一个 `visibleDays()` 返回值：两处各写一遍过滤逻辑
+   *    迟早期漏一处，表现是「表头 5 列 / 网格 7 列」（INV-2）。
+   */
+  private visibleDays(): DayCol[] {
+    return visibleDaysOf(this.displayFlags.showSaturday, this.displayFlags.showSunday,
+      this.makeUpDows());
+  }
+
+  /** 显示周里「有补课安排」的星期集合（1..7）。为 `visibleDaysOf` 供料。 */
+  private makeUpDows(): number[] {
+    const out: number[] = [];
+    for (let dow = 1; dow <= 7; dow++) {
+      const plan: DayPlan | null = this.planOn(dow);
+      if (plan !== null && plan.kind === 'MakeUp') {
+        out.push(dow);
+      }
+    }
+    return out;
+  }
+
+  /** 被强制显示的补课列（提示行用；与 `DayCol.forced` 同源，见 `forcedDowsOf`）。 */
+  private forcedDows(): number[] {
+    return forcedDowsOf(this.displayFlags.showSaturday, this.displayFlags.showSunday,
+      this.makeUpDows());
+  }
+
+  /**
+   * 网格上方的提示行（`''` 不进数组 ⇒ 不占位）。四类，全部**必须上屏**：
+   * ① 今天属于被隐藏的周末列（A6：隐藏了今天不许静默）；
+   * ② 补课日落在被隐藏的列 ⇒ 该列被强制显示，要说明（Q1）；
+   * ③ 本周有考试时刻解析不出 ⇒ 不画块但不许静默（d-3）；
+   * ④ 本周考试落在被隐藏列 ⇒ 不强制显示该列，但必须说清「考试」页仍完整（搬砖第 3 项）。
+   */
+  private hintLines(): string[] {
+    const lines: string[] = [];
+    const todayNote: string = hiddenTodayNote(this.todayDow, this.isCurrentWeek(),
+      this.displayFlags.showSaturday, this.displayFlags.showSunday);
+    if (todayNote.length > 0) {
+      lines.push(todayNote);
+    }
+    const makeupNote: string = forcedMakeUpNote(this.forcedDows());
+    if (makeupNote.length > 0) {
+      lines.push(makeupNote);
+    }
+    const plan: ExamPlan = this.examPlan();
+    const unparsedNote: string = examUnparsedNote(plan.unparsed);
+    if (unparsedNote.length > 0) {
+      lines.push(unparsedNote);
+    }
+    const hiddenDows: number[] = this.hiddenExamDows(plan);
+    let hiddenCount: number = 0;
+    for (let i = 0; i < plan.blocks.length; i++) {
+      if (hiddenDows.indexOf(plan.blocks[i].dow) >= 0) {
+        hiddenCount++;
+      }
+    }
+    const hiddenNote: string = hiddenExamNote(hiddenCount, hiddenDows);
+    if (hiddenNote.length > 0) {
+      lines.push(hiddenNote);
+    }
+    return lines;
+  }
+
+  /** 本周考试里落在「被开关隐藏的周末列」上的星期（升序去重）。 */
+  private hiddenExamDows(plan: ExamPlan): number[] {
+    const out: number[] = [];
+    for (let i = 0; i < plan.blocks.length; i++) {
+      const dow: number = plan.blocks[i].dow;
+      const hidden: boolean = (dow === 6 && !this.displayFlags.showSaturday) ||
+        (dow === 7 && !this.displayFlags.showSunday);
+      if (hidden && out.indexOf(dow) < 0) {
+        out.push(dow);
+      }
+    }
+    return out;
+  }
+
+  // ── S05-d：考试色块（覆盖层序列，**不并进 buildColumn**）───────────────────
+
+  /**
+   * 本周考试规划。**开关的唯一消费点**：关掉 ⇒ 空规划 ⇒ 网格不画块、也不出考试提示
+   * （否则「该列已按你的设置隐藏」在没有色块时会自相矛盾）。
+   * 开学日未知 ⇒ 定不了「本周」，同样不画（不猜）。
+   */
+  private examPlan(): ExamPlan {
+    if (!this.displayFlags.showExamInfo) {
+      return { blocks: [], unparsed: 0, overlap: 0, undated: 0 };
+    }
+    if (this.firstEpochDay < 0) {
+      return { blocks: [], unparsed: 0, overlap: 0, undated: 0 };
+    }
+    return planExamBlocks(this.exams, this.dayEpochOf(1), this.table);
+  }
+
+  /** 某一列的考试槽位序列（span 总和恒 = 13）；空数组 ⇒ 不渲染覆盖层。 */
+  private examSlotsFor(dow: number): ExamSlot[] {
+    return examSlotsOf(this.examPlan().blocks, dow, TOTAL_SECTIONS);
+  }
+
+  /**
+   * 考试块配色：走既有 `shadedScheduleColors` 的 **'normal' 档**，
+   * 不新开第 4 套 tint、不动 `ScheduleTint`（Q6 / R2 回归安全的理由）。
+   */
+  private examBlockColors(slot: ExamSlot): CourseColors {
+    const title: string = slot.exam === null ? '' : slot.exam.title;
+    const idx: number = courseColorOf(title);
+    return shadedScheduleColors(this.isDark, 'normal', this.paletteName,
+      this.courseFamily, idx, title);
+  }
+
+  /**
+   * 读本周考试（缓存优先，**只读**）。
+   * ⚠️ d-5 / N-10：本页**永不** `ExamCache.save` —— 关「考试色块」绝不能把考试
+   *    列表也清空（Android 特意把 `_allExams` 与开关解耦）。
+   */
+  private async loadExams(): Promise<void> {
+    if (this.term.length === 0) {
+      this.exams = [];
+      return;
+    }
+    try {
+      const cached: CachedExams | null = await ExamCache.load(this.term);
+      this.exams = cached === null ? [] : cached.exams;
+      info('SchedulePage exams=' + this.exams.length + ' term=' + this.term);
+    } catch (e) {
+      this.exams = [];
+      warn('SchedulePage exam load fail: ' + JSON.stringify(e));
+    }
+  }
+
+  // ── S05-c：当前时间线（覆盖层 + 60s ticker）────────────────────────────────
+
+  /**
+   * 时间线覆盖层的像素偏移；**`< 0` = 不画**（连透明占位都不留，C3/C4）。
+   * 三种不画：开关关 / 非本周（Q3：线在历史周上是错误信息）/ 时刻落在节次表外（N-9）。
+   * ⚠️ 读的是 `this.table`（用户自定义作息），不是 `FALLBACK_TIME_TABLE`（C8）。
+   */
+  private timeLineTop(): number {
+    if (!this.displayFlags.showCurrentTime) {
+      return -1;
+    }
+    if (!this.isCurrentWeek()) {
+      return -1;
+    }
+    const weight: number | null = lineWeight(this.table, this.nowMinutes);
+    if (weight === null) {
+      return -1;
+    }
+    return lineTopVp(weight, CELL_H);
+  }
+
+  /** 起停 ticker：只在「页面可见 ∧ App 前台 ∧ 开关开」时跑（c-5 / C7 / N-5）。 */
+  private syncTicker(): void {
+    const need: boolean = this.active && this.foreground && this.displayFlags.showCurrentTime;
+    if (need && this.tickTimer < 0) {
+      // 启动前先算一次 ⇒ 回前台/切回来时位置立刻按真实时间（C6 不靠上一拍残值）
+      this.tick();
+      this.tickTimer = setInterval(() => {
+        this.tick();
+      }, 60000);
+    } else if (!need && this.tickTimer >= 0) {
+      clearInterval(this.tickTimer);
+      this.tickTimer = -1;
+    }
+  }
+
+  /**
+   * 每 60s 一拍。**顺手重算今天**：跨零点后 `todayDow` 与会话里的 `currentWeekNum`
+   * 不重算，会让「今日高亮不跟、时间线停在昨天」—— ticker 让这个状态变得可达，故一并修。
+   * 每条 tick 打一条 `info`：C7 的取证方式就是「退后台后日志里 5 分钟无新 tick」。
+   */
+  private tick(): void {
+    this.computeToday();
+    this.refreshCurrentWeek();
+    this.nowMinutes = minutesOfDayOf(new Date());
+    info('SchedulePage timeline tick now=' + this.nowMinutes);
+  }
+
+  /** 按「当前真实日期」重算今天所在周（跨零点修复；`firstEpochDay` 未知则保持 -1）。 */
+  private refreshCurrentWeek(): void {
+    if (this.firstEpochDay < 0) {
+      this.currentWeekNum = -1;
+      return;
+    }
+    const d: Date = new Date();
+    const todayEpoch: number = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    this.currentWeekNum = weekOf(this.firstEpochDay, todayEpoch);
+  }
+
   /** 显示周第 dayIndex 天（1..7）的真实日期（epoch day）；-1 = 开学日未知。 */
   private dayEpochOf(dayIndex: number): number {
     if (this.firstEpochDay < 0) {
@@ -557,7 +809,7 @@ export struct SchedulePage {
       } else {
         sourceDay = (plan as DayPlanMakeUp).targetWeekday;
         planKind = 'MakeUp';
-        planLabel = '按周' + DAY_LABELS[sourceDay - 1];
+        planLabel = '按周' + DAY_LABEL[sourceDay - 1];
       }
     }
 
@@ -602,13 +854,24 @@ export struct SchedulePage {
   }
 
   /**
-   * 这一格是不是「今天」：**星期相同 且 显示的这一周就是本周**。
+   * 这一格是不是「今天」：**星期相同 且 显示的这一周就是本周**，且**开关开着**。
    *
    * ⚠️ 2026-10-20 真机栽过：只比星期几，翻到第 6 周时周二那列也被高亮成「今天」，
    * 用户会以为在提示今天的课。看历史周/未来周时**不许**有今日高亮。
+   *
+   * ⚠️ S05-b：「高亮今日」开关的闸门**只加在这一处**（INV-3）。
+   *    三个调用点（`columnBg` 列底 / 表头字重 / 表头底色）**一行都不用改**，
+   *    因此「底色、字重、表头底色」永远同进同出（分散判断必然漏一处）。
+   * ⚠️ 判据语义**逐字保留** `dow === todayDow && week === currentWeekNum`，
+   *    不许顺手改成 Android 的 `date == today`（N-8，会复活 2026-10-20 那个 bug）。
    */
   private isToday(dayIndex: number): boolean {
-    return dayIndex === this.todayDow && this.week === this.currentWeekNum;
+    return this.displayFlags.showHighlightToday && dayIndex === this.todayDow && this.isCurrentWeek();
+  }
+
+  /** 当前显示的这一周是不是「本周」（今日高亮 + 时间线共用，同一语义只写一次）。 */
+  private isCurrentWeek(): boolean {
+    return this.week === this.currentWeekNum;
   }
 
   /** 列头小字：日期（M/D）。开学日未知时返回空串，不猜。 */
@@ -630,7 +893,7 @@ export struct SchedulePage {
     if (plan.kind === 'NoClass') {
       return '放假';
     }
-    return '按周' + DAY_LABELS[(plan as DayPlanMakeUp).targetWeekday - 1];
+    return '按周' + DAY_LABEL[(plan as DayPlanMakeUp).targetWeekday - 1];
   }
 
   /**
@@ -747,7 +1010,9 @@ export struct SchedulePage {
   @Builder
   headerCell(label: string, day: number) {
     Column() {
-      Text('周' + day)
+      // ⚠️ 输出与原版逐字相同（label 与 day 一一对应），但用 `label` 让这个
+      //    一直「形参是 label、实际用 day」的歧义消失（两参数各有各的用处）。
+      Text('周' + label)
         .fontSize(12)
         .fontWeight(this.isToday(day) ? FontWeight.Bold : FontWeight.Normal)
         .fontColor(this.headerLabelColor(day))
@@ -1016,72 +1281,121 @@ export struct SchedulePage {
         .width('100%').padding({ left: 16, right: 16, top: 8 })
       }
 
-      // 表头：时间列 + 7 天
+      // 提示行（今日被隐藏 / 补课强制显示 / 考试时间解析失败 / 考试落在隐藏列）：
+      // 放在表头**之上**、`Scroll` **之外** —— 不随网格滚走；`''` 不进数组 ⇒ 不占位。
+      if (this.hintLines().length > 0) {
+        Column() {
+          ForEach(this.hintLines(), (line: string) => {
+            Text(line).fontSize(11).fontColor(this.p().error)
+              .width('100%').padding({ top: 2 })
+          }, (line: string) => 'hint_' + line)
+        }
+        .width('100%').padding({ left: 12, right: 12, bottom: 2 })
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      // 表头：时间列 + 可见天列（与网格**同一个数据源** `visibleDays()`，INV-2）
       Row() {
         Text('周' + this.week)
           .fontSize(10)
           .fontColor(this.p().onSurfaceVariant)
           .width(40)
           .textAlign(TextAlign.Center)
-        ForEach(DAY_LABELS, (label: string, i: number) => {
+        ForEach(this.visibleDays(), (col: DayCol) => {
           Column() {
-            this.headerCell(label, i + 1)
+            this.headerCell(col.label, col.dow)
           }.layoutWeight(1)
-        }, (label: string, i: number) => 'h_' + label)
+        }, (col: DayCol) => 'h_' + col.dow)
       }
       .width('100%').padding({ left: 6, right: 6 })
 
       // 网格
       Scroll() {
-        Row() {
-          // 时间列（13 节，1-based 显示）
-          Column() {
-            ForEach(SECTIONS,
-              (sec: number) => {
-                Column() {
-                  Text(String(sec)).fontSize(12).fontColor(this.p().onSurface)
-                  Text(this.timeText(sec)).fontSize(8).fontColor(this.p().onSurfaceVariant)
-                }
-                .width('100%').height(CELL_H)
-                .justifyContent(FlexAlign.Center)
-                .border({ width: { bottom: 0.5 }, color: this.p().outlineVariant })
-              }, (sec: number) => 'sec_' + sec)
-          }
-          .width(40)
-
-          // 7 天
-          ForEach(DAY_LABELS, (label: string, i: number) => {
-            // 放假列不再铺「放假/无教学安排」覆盖层（#84 对齐原版）：
-            // 那天的课**照常显示、整套转灰调**，列头角标「放假」——
-            // 藏课会让人以为「本来就没课」，连这一周的进度都看不出来。
-            Stack({ alignContent: Alignment.Center }) {
-              Column() {
-                ForEach(this.buildColumn(i + 1).blocks, (b: Block, idx: number) => {
-                  if (b.course === null) {
-                    Row()
-                      .width('100%').height(CELL_H * b.span)
-                      // 网格分隔线受原版 showDivider 开关控制（默认开）
-                      .border(this.displayFlags.showDivider
-                        ? { width: { bottom: 0.5, right: 0.5 }, color: this.p().outlineVariant }
-                        : { width: 0, color: Color.Transparent })
-                      // 点空白格收起课程详情（原版 AlertDialog 点外部 dismiss；
-                      // 此处详情是内联面板，关闭按钮又被 FAB 遮挡，空白格是可靠出口）
-                      .onClick(() => {
-                        this.selected = null;
-                        this.selectedPlanNote = '';
-                      })
-                  } else {
-                    this.courseBlock(b, i + 1)
+        // ★ 外层 Stack 只为放**覆盖层**（时间线）；高度与网格显式同高 ⇒ 覆盖而非撑开（INV-4）
+        Stack({ alignContent: Alignment.TopStart }) {
+          Row() {
+            // 时间列（13 节，1-based 显示）—— 本批**完全不动**，仍是 Row 第一个子节点
+            Column() {
+              ForEach(SECTIONS,
+                (sec: number) => {
+                  Column() {
+                    Text(String(sec)).fontSize(12).fontColor(this.p().onSurface)
+                    Text(this.timeText(sec)).fontSize(8).fontColor(this.p().onSurfaceVariant)
                   }
-                }, (b: Block, idx: number) => SchedulePage.blockKey(i, idx, b))
-              }
-              .width('100%')
+                  .width('100%').height(CELL_H)
+                  .justifyContent(FlexAlign.Center)
+                  .border({ width: { bottom: 0.5 }, color: this.p().outlineVariant })
+                }, (sec: number) => 'sec_' + sec)
             }
-            .layoutWeight(1)
-            .backgroundColor(this.columnBg(i + 1))
-          }, (label: string, i: number) => 'col_' + label)
+            .width(40)
+
+            // 可见天列（列身份唯一来自 `col.dow`，**禁止 `i + 1`**，INV-1）
+            ForEach(this.visibleDays(), (col: DayCol) => {
+              // 放假列不再铺「放假/无教学安排」覆盖层（#84 对齐原版）：
+              // 那天的课**照常显示、整套转灰调**，列头角标「放假」——
+              // 藏课会让人以为「本来就没课」，连这一周的进度都看不出来。
+              Stack({ alignContent: Alignment.TopStart }) {
+                Column() {
+                  ForEach(this.buildColumn(col.dow).blocks, (b: Block, idx: number) => {
+                    if (b.course === null) {
+                      Row()
+                        .width('100%').height(CELL_H * b.span)
+                        // 网格分隔线受原版 showDivider 开关控制（默认开）
+                        .border(this.displayFlags.showDivider
+                          ? { width: { bottom: 0.5, right: 0.5 }, color: this.p().outlineVariant }
+                          : { width: 0, color: Color.Transparent })
+                        // 点空白格收起课程详情（原版 AlertDialog 点外部 dismiss；
+                        // 此处详情是内联面板，关闭按钮又被 FAB 遮挡，空白格是可靠出口）
+                        .onClick(() => {
+                          this.selected = null;
+                          this.selectedPlanNote = '';
+                        })
+                    } else {
+                      this.courseBlock(b, col.dow)
+                    }
+                  }, (b: Block, idx: number) => SchedulePage.blockKey(col.dow, idx, b))
+                }
+                .width('100%')
+
+                // 考试色块覆盖层（S05-d）：pad 槽撑高、exam 槽上屏；
+                // `Transparent` 让 pad 区域的点击继续落到课块/空格上（pad 自身 None）。
+                if (this.examSlotsFor(col.dow).length > 0) {
+                  Column() {
+                    ForEach(this.examSlotsFor(col.dow), (slot: ExamSlot, idx: number) => {
+                      if (slot.kind === 'exam') {
+                        this.examBlock(slot, col.dow)
+                      } else {
+                        Row()
+                          .width('100%').height(CELL_H * slot.span)
+                          .hitTestBehavior(HitTestMode.None)
+                      }
+                    }, (slot: ExamSlot, idx: number) => SchedulePage.examKey(col.dow, idx, slot))
+                  }
+                  .width('100%')
+                  .hitTestBehavior(HitTestMode.Transparent)
+                }
+              }
+              .layoutWeight(1)
+              .backgroundColor(this.columnBg(col.dow))
+            }, (col: DayCol) => 'g_' + col.dow)
+          }
+          .width('100%')
+
+          // 当前时间线（S05-c）：覆盖层 = 精确像素垫 + 2vp 线 + Blank，**不参与布局**。
+          // ⚠️ 不用 `.position()`（在 ArkUI 里随容器可能仍占布局槽位，把 Stack 撑成两倍高）；
+          // ⚠️ 必须 `hitTestBehavior(HitTestMode.None)`：这层铺满整块网格，
+          //    默认模式会吞掉所有课块点击（编译不报错、真机全废）。
+          if (this.timeLineTop() >= 0) {
+            Column() {
+              Row().width('100%').height(this.timeLineTop())
+              Row().width('100%').height(LINE_THICK_VP).backgroundColor(this.p().secondary)
+              Blank()
+            }
+            .width('100%').height(CELL_H * TOTAL_SECTIONS)
+            .hitTestBehavior(HitTestMode.None)
+          }
         }
-        .width('100%')
+        .width('100%').height(CELL_H * TOTAL_SECTIONS)
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）
@@ -1143,7 +1457,7 @@ export struct SchedulePage {
                 this.selectedPlanNote = '';
             })
           }.width('100%')
-          Text('时间：周' + DAY_LABELS[this.selected!.SKXQ - 1] + ' 第 ' + this.selected!.KSJC +
+          Text('时间：周' + DAY_LABEL[this.selected!.SKXQ - 1] + ' 第 ' + this.selected!.KSJC +
             '-' + this.selected!.JSJC + ' 节（' +
             courseTimeText(this.table, this.selected!.KSJC, this.selected!.JSJC) + '）')
             .fontSize(12).fontColor(this.p().onSurfaceVariant).width('100%').margin({ top: 4 })
@@ -1273,7 +1587,9 @@ export struct SchedulePage {
       color: this.blockColors(b, dayIndex).ink
     })
     // 无障碍：读屏要念「课程名，第几节到第几节，教室」，只念课名等于没信息
-    .accessibilityText(b.course === null ? '' : (b.course.KCM + '，周' + DAY_LABELS[dayIndex] +
+    // ⚠️ X-1：`dayIndex` 是 1..7、`DAY_LABEL` 是 0..6 ⇒ 必须减 1。
+    //    原来写 `DAY_LABEL[dayIndex]` 会让周一念成「周二」、周日念成「undefined」。
+    .accessibilityText(b.course === null ? '' : (b.course.KCM + '，周' + DAY_LABEL[dayIndex - 1] +
       '第 ' + b.course.KSJC + '-' + b.course.JSJC + ' 节，' +
       (b.course.JASMC.length > 0 ? b.course.JASMC : '教室未标注')))
     .onClick(() => {
@@ -1299,6 +1615,54 @@ export struct SchedulePage {
     const idx: number = override >= 0 ? override : courseColorOf(title);
     return shadedScheduleColors(this.isDark, this.columnTint(dayIndex), this.paletteName,
       this.courseFamily, idx, title);
+  }
+
+  /**
+   * 考试块（S05-d 覆盖层）。与课程块**同一套取色通路**（'normal' 档），
+   * 靠标题「（考试）」前缀区分，**不加角标**（Q6：加角标要动 ScheduleTint，风险外溢）。
+   *
+   * ⚠️ 高度用 `CELL_H * span - 2`（与课程块同口径），槽位高度用 `CELL_H * span`：
+   *    差的那 2vp 就是块之间的缝，跨节块纵向对齐才和课块一致（INV-4）。
+   * ⚠️ @Builder 内禁局部变量（ArkTS 铁律）：配色全部行内取 `examBlockColors`。
+   */
+  @Builder
+  examBlock(slot: ExamSlot, dow: number) {
+    Column() {
+      Blank()
+      Text(slot.exam === null ? '' : slot.exam.title)
+        .fontSize(10)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.examBlockColors(slot).ink)
+        .maxLines(slot.span >= 2 ? 2 : 1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .textAlign(TextAlign.Center)
+        .width('100%')
+        .padding({ left: 2, right: 2 })
+      Blank()
+      Text(slot.exam === null ? '' : slot.exam.room)
+        .fontSize(9)
+        .fontColor(this.examBlockColors(slot).ink)
+        .opacity(0.75)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .textAlign(TextAlign.Center)
+        .width('100%')
+    }
+    .width('100%')
+    .height(CELL_H * slot.span - 2)
+    .padding(3)
+    .backgroundColor(this.examBlockColors(slot).fill)
+    .borderRadius(12)
+    .border({ width: { left: 4 }, color: this.examBlockColors(slot).ink })
+    .accessibilityText(slot.exam === null ? '' : (slot.exam.title + '，周' + DAY_LABEL[dow - 1] +
+      '第 ' + slot.exam.beginSection + '-' + slot.exam.endSection + ' 节，' +
+      (slot.exam.room.length > 0 ? slot.exam.room : '考场未标注')))
+    // 点击 → 与 FAB「考试安排」同一目标（不新开详情页，d-4）
+    .onClick(() => {
+      router.pushUrl({ url: 'pages/ExamPage', params: { term: this.term } }).catch((e: Error) => {
+        warn('open exam page fail: ' + JSON.stringify(e));
+      });
+    })
   }
 
   /**
@@ -1413,6 +1777,18 @@ export struct SchedulePage {
     //    ⇒ 节点被复用，网格仍显示旧教室（保存「506」后仍显示「文萃楼I404」，反之亦然）。
     return 'c_' + day + '_' + idx + '_' + b.course.KCM + '_' + b.course.KSJC + '_' +
       b.course.JSJC + '_' + b.course.JASMC;
+  }
+
+  /**
+   * 考试块 ForEach 键：由内容派生（含起止节次与标题）。
+   * pad 槽只需要「位置 + 跨度」，避免每次重算都重建整列节点。
+   */
+  private static examKey(day: number, idx: number, slot: ExamSlot): string {
+    if (slot.exam === null) {
+      return 'xpad_' + day + '_' + idx + '_' + slot.span;
+    }
+    return 'x_' + day + '_' + idx + '_' + slot.exam.epochDay + '_' + slot.exam.beginSection +
+      '_' + slot.exam.endSection + '_' + slot.exam.title;
   }
 
   private timeText(section: number): string {
