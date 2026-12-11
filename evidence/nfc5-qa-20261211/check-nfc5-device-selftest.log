@@ -1,0 +1,180 @@
+# check-nfc5-device.py 自检日志（mock 证据 dry-run）
+
+- 时间：2026-12-11 00:55:46 
+- 环境：Python 3.13.14 / v22.23.4
+- 脚本：`evidence/nfc5-qa-20261211/check-nfc5-device.py`（纯标准库，无第三方依赖）
+- mock 证据：`F:/tmp/nfc5-mock-evidence`（**仓库外**，本次跑完即删，见第 5 节）
+- 本轮**未做真机采集**（设备非最终包）。本日志只证明脚本本身三条性质：
+  ① 有证据会判（32 条全绿）② 没证据不判（27 条 PENDING，EXIT=2）③ 可被证伪（--red 与真实破坏证据各 1 条变红）。
+
+## 0. manifest 模板可生成（真机采集时按此填）
+
+```
+{
+  "layouts": {
+    "settings_fresh": "layout-01-settings-fresh.json",
+    "seat_after_tap": "layout-02-seat.json",
+    "login_page": "layout-03-login.json",
+    "settings_nonfc": "layout-04-settings-nonfc.json",
+    "settings_after_forget": "layout-05-after-forget.json",
+    "settings_relaunch": "layout-06-relaunch.json",
+    "settings_deep_expanded": "layout-07-deep-expanded.json",
+    "settings_from_entries": "layout-08-settings-from-entries.json"
+  },
+  "logs": [
+    "hilog-nfc5.log"
+  ],
+  "prefs": {
+    "fresh": "prefs-fresh.json",
+  ... (共 49 行，`--emit-manifest` 可完整打印)
+```
+
+## 1. 无证据（只有脚本与 static-review）：PENDING + EXIT=2 —— 没验绝不写 PASS
+
+```
+$ python check-nfc5-device.py          # 默认证据目录
+A1=PENDING A2=PENDING A3=PENDING A4=PENDING A5=PENDING A6=PENDING A7=PENDING A8=PENDING A9=PENDING B1=PENDING B2=PENDING B3=PENDING B4=PENDING B5=PENDING B6=PENDING C1=PASS C2=PASS C3=PASS C4=PENDING C5=PENDING C6=PASS C7=PENDING D1=PENDING D2=PENDING D3=PENDING D4=PENDING D5=PENDING D6=PENDING E1=PENDING E2=PENDING E3=PENDING E4=PASS
+EXIT=2
+合计：PASS 5 / FAIL 0 / PENDING 27
+结果：无 FAIL，但存在 PENDING —— 证据没采齐，**不算通过**。
+```
+
+说明：C1/C2/C3（单测）与 C6/E4（源码栅栏）此时仍 PASS —— 它们不依赖真机证据，
+脚本在这一轮**真跑了** node 断言与源码检索（不是白给）。其余 27 条一律 PENDING。
+
+## 2. 完整 mock 证据：32 条全 PASS，EXIT=0
+
+```
+$ python check-nfc5-device.py --evidence F:/tmp/nfc5-mock-evidence
+A1=PASS A2=PASS A3=PASS A4=PASS A5=PASS A6=PASS A7=PASS A8=PASS A9=PASS B1=PASS B2=PASS B3=PASS B4=PASS B5=PASS B6=PASS C1=PASS C2=PASS C3=PASS C4=PASS C5=PASS C6=PASS C7=PASS D1=PASS D2=PASS D3=PASS D4=PASS D5=PASS D6=PASS E1=PASS E2=PASS E3=PASS E4=PASS
+EXIT=0
+合计：PASS 32 / FAIL 0 / PENDING 0
+结果：全部 PASS（每条都有证据）。
+```
+
+## 3. `--red A1`：恰好 1 条 FAIL，其余 31 条仍 PASS，EXIT=1
+
+```
+$ python check-nfc5-device.py --evidence F:/tmp/nfc5-mock-evidence --red A1
+A1=FAIL A2=PASS A3=PASS A4=PASS A5=PASS A6=PASS A7=PASS A8=PASS A9=PASS B1=PASS B2=PASS B3=PASS B4=PASS B5=PASS B6=PASS C1=PASS C2=PASS C3=PASS C4=PASS C5=PASS C6=PASS C7=PASS D1=PASS D2=PASS D3=PASS D4=PASS D5=PASS D6=PASS E1=PASS E2=PASS E3=PASS E4=PASS
+EXIT=1
+A1  FAIL    全新安装：开关默认关 + 未存卡置灰 + 下一步指引
+[--red 自证] 本条本应 PASS，被强制反转成 FAIL：默认关 + 置灰 + 指引文案齐全，偏好无已开记录
+合计：PASS 31 / FAIL 1 / PENDING 0
+```
+
+`--red` 语义：**只反转被点名的那一条**，用来证明"这条判据真的能红"，不是全局摆烂。
+若被点名的判据本来就 PENDING，脚本会如实打印「无法反向证明」而不是假装变红。
+
+## 4. 真实反证：不靠 --red，直接破坏证据 → 对应判据自然变红
+
+目的是证明第 2 节那 32 个 PASS 不是同义反复（每条都真的在比对证据）。
+
+### 把 ③ 的「已关闭」改成「已开启」
+
+```
+EXIT=1    非 PASS 的判据=['A1']（期望只有 A1）
+A1  FAIL    全新安装：开关默认关 + 未存卡置灰 + 下一步指引
+开关未显示「已关闭」
+```
+
+### 深度 dump 旁证 365 → 200
+
+```
+EXIT=1    非 PASS 的判据=['B4']（期望只有 B4）
+B4  FAIL    读卡能力零回退（五模式条数量级）
+深度 dump 只有 200 条（重构前是 365 量级）
+```
+
+### card_uid 改成无分隔写法
+
+```
+EXIT=1    非 PASS 的判据=['A8']（期望只有 A8）
+A8  FAIL    UID 归一化（带分隔写法仍命中）
+存的就是无分隔写法，无法区分"归一化生效"与"字符串直比"
+```
+
+### 删掉非本卡那行的 ignore 日志
+
+```
+EXIT=1    非 PASS 的判据=['A3']（期望只有 A3）
+A3  FAIL    非本卡零反应（无 toast/无跳转/无震动）
+日志里没有 ignore 分支记录（可能压根没监听到）
+```
+
+### 让「忘掉卡」把 card_uid 留下来
+
+```
+EXIT=1    非 PASS 的判据=['B5']（期望只有 B5）
+B5  FAIL    忘卡：② 空态但 ④ 学号仍在
+偏好里 card_uid 仍在（没真删）
+```
+
+（以上反例每次只改一处证据；跑完已还原 mock，第 2/3 节可重跑复现。）
+
+## 5. 清理与残留检查
+
+```
+$ rm -rf F:/tmp/nfc5-mock-evidence F:/tmp/nfc5-mock-backup
+mock 已删除：是
+$ git status --short        # mock 全程在仓库外，仓库内无残留
+ M AppScope/app.json5
+ M entry/src/main/ets/corelogic/NfcDump.ts
+ M entry/src/main/ets/corelogic/SettingIndexCards.ts
+ M entry/src/main/ets/data/SavedCardStore.ts
+ M entry/src/main/ets/pages/Index.ets
+ M entry/src/main/ets/pages/NfcPage.ets
+ M entry/src/main/ets/pages/PageEntriesPage.ets
+ M entry/src/main/ets/service/NfcService.ts
+ M tools/check-settings-split.mjs
+ M tools/run-tests.sh
+ M tools/test-nfcdump.mjs
+?? docs/nfc5-class-diagram.mermaid
+?? docs/nfc5-increment-arch.md
+?? docs/nfc5-increment-prd.md
+?? docs/nfc5-sequence-diagram.mermaid
+?? docs/s05-increment-prd.md
+?? entry/src/main/ets/components/nfc/
+?? entry/src/main/ets/corelogic/Debounce.ts
+?? entry/src/main/ets/corelogic/NdefShortcutLogic.ts
+?? entry/src/main/ets/corelogic/NfcTapLogic.ts
+?? entry/src/main/ets/data/NfcTapStore.ts
+?? entry/src/main/ets/service/NfcTapService.ts
+?? evidence/nfc5-20261209/
+?? evidence/nfc5-20261211/
+?? evidence/nfc5-qa-20261211/
+?? tools/test-ndefshortcut.mjs
+?? tools/test-nfctap.mjs
+?? tools/test-nfctapwire.mjs
+$ ls evidence/nfc5-qa-20261211/
+check-nfc5-device-selftest.log
+check-nfc5-device.py
+static-review.md
+```
+
+注：`git status` 里除 NFC5 本批改动外只多两项无关内容 —— `docs/s05-increment-prd.md`（下一批 PRD）
+与 `evidence/nfc5-qa-20261211/`（本目录，QA 交付物）。**没有**任何 mock 文件残留。
+
+## 6. 追加：口径裁决后的复核（主理人 2026-12-11 三点对齐）
+
+- **裁决 1（设置卡位置）**：代码不动，NFC 保持**第 11 位**、`关于` 收尾第 12 位；由 PM 改 PRD 措辞
+  （`N37-c` 与判据 `B1` 两处需一致）。因此 P1-1 从"低危 FAIL"改判**已裁决闭环**，不再要求工程师改源码。
+  本脚本 **B1 断言逻辑零改动**（本来就只断言「两入口同一页：同标题 + 同五区块 + `b1_same_page` 旁证」，
+  没有"第几张卡"的字面）；仅在脚本文档里补了一句口径说明（描述文字，非断言）。
+- **裁决 2（互斥方向）**：按 ARCH`:452-461`，`startPage` **可抢占** tap（先 forceStop 再注册）、
+  `startTap` **不抢占** page。A5/A7 按此解释；原派单「startPage 拒绝」作废。A5 期望序列仍是
+  「`reader stopped owner=tap` → 之后 `reader started owner=tap`」，断言未改。
+- **裁决 3（装 alpha.72 后待命）**：届时 `--emit-manifest` 补证据跑 32 条，按 `0=全绿 / 1=FAIL / 2=PENDING`
+  判，PENDING 不算通过。C4 取证顺序：**先看 ⑤ 区块，再点 Index 提示条**（两者共用 `ui_nfc_sticker`）。
+
+复核（只改了注释/描述，测一遍确认断言逻辑没被改坏）：
+
+```
+$ python check-nfc5-device.py --evidence <重建的 mock>
+GREEN  EXIT=0  非 PASS=[]                       # 32 条仍全绿
+$ python check-nfc5-device.py --evidence <重建的 mock> --red C6
+--red C6 EXIT=1  非 PASS=['C6']                 # 仍恰好 1 条变红
+mock 已删除: True                               # 仓库外临时目录，零残留
+```
+
+`test-debounce.mjs` 建议主理人已记录，**本轮不强求，留作下批**。

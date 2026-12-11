@@ -33,6 +33,14 @@ export interface DumpInput {
   deepLines: DumpLine[];
   classicLines: ClassicLine[];
   authReport: GateReport | null;
+  /** 卡大类人话（`NfcLogic.cardKindLabel(cardKindOf(tech))` 的结果；页面算好传入）。 */
+  cardKindLabel: string;
+  /** 贴纸载荷目标 contentId；`''` = 这张卡/贴纸不是我们的快捷载荷。 */
+  shortcut: string;
+  /** NDEF URI 记录的**原始** URI（不含 `URI：` 前缀）。 */
+  uris: string[];
+  /** 双界面卡（同时具备 CPU 卡与 Mifare Classic 两层）。 */
+  dualInterface: boolean;
 }
 
 /** 一条流水是否有可读数据：空串/全零都不算（全零多半是填充，展示时默认折叠）。 */
@@ -45,6 +53,76 @@ export function hasDumpData(line: DumpLine): boolean {
     return false;
   }
   return !isAllZero(bytes);
+}
+
+/**
+ * 一条**快速读/基础轮**流水是否有可读数据（N31-R-2：折叠也要管到 probe 流水）。
+ *
+ * 与 `hasDumpData` 的差别：probe 流水的信息不一定在 `data` 里 ——
+ * 解出的姓名文本、命中的学号、推断的疑似学号、卡上日期都算「有数据」。
+ * 只看 `data` 会把「9000 但无数据、却认出了姓名」这种最有价值的行进折叠掉。
+ */
+export function hasProbeData(line: ProbeLine): boolean {
+  if (line.text !== null && line.text.length > 0) {
+    return true;
+  }
+  if (line.studentIdHit !== null) {
+    return true;
+  }
+  if (line.guessedStudentId !== null) {
+    return true;
+  }
+  if (line.dates.length > 0) {
+    return true;
+  }
+  if (line.data.length === 0) {
+    return false;
+  }
+  const bytes: number[] | null = parseHex(line.data);
+  if (bytes === null || bytes.length === 0) {
+    return false;
+  }
+  return !isAllZero(bytes);
+}
+
+/**
+ * Classic 汇总一行（N31-R-3）：80 条流水里有意义的就几条，先给结论再给明细。
+ *
+ * 口径：`AUTH KeyA` 行统计扇区数与通过数；`READ BLOCK` + `ok` + `allZero` 统计空块。
+ * 一个扇区都没通过时如实说「通不过、已全部跳过」，不粉饰成「0 个空块」。
+ */
+export function classicSummaryText(lines: ClassicLine[]): string {
+  if (lines.length === 0) {
+    return '';
+  }
+  let sectors: number = 0;
+  let authed: number = 0;
+  const emptyBlocks: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l: ClassicLine = lines[i];
+    if (l.op === 'AUTH KeyA') {
+      sectors++;
+      if (l.status === 'ok') {
+        authed++;
+      }
+    } else if (l.op === 'READ BLOCK' && l.status === 'ok' && l.allZero) {
+      emptyBlocks.push(l.block);
+    }
+  }
+  if (authed === 0) {
+    return '默认密钥在 ' + sectors + ' 个扇区上都通不过，已全部跳过（不试其他密钥）。';
+  }
+  const head: string = authed + ' 扇区认证通过（共 ' + sectors + ' 扇区，只用默认密钥）';
+  if (emptyBlocks.length === 0) {
+    return head + '，没有空块。';
+  }
+  const shown: string[] = [];
+  const limit: number = emptyBlocks.length > 8 ? 8 : emptyBlocks.length;
+  for (let i = 0; i < limit; i++) {
+    shown.push(String(emptyBlocks[i]));
+  }
+  return head + '，空块 ' + emptyBlocks.length + ' 个：' + shown.join(',') +
+    (emptyBlocks.length > limit ? '…' : '');
 }
 
 /** 通用空值文案：null/空白统一「—」，不伪造内容。 */
@@ -92,7 +170,11 @@ export function dumpText(input: DumpInput): string {
   out.push('BIT101 NFC 只读诊断导出');
   out.push('UID: ' + textOf(input.uid));
   out.push('technology: ' + textOf(input.techs));
+  out.push('卡大类: ' + textOf(input.cardKindLabel));
   out.push('CPU 卡(APDU): ' + (input.apdu ? '是' : '否') + '；Mifare Classic: ' + (input.classic ? '是' : '否'));
+  if (input.dualInterface) {
+    out.push('双界面卡: 是（CPU 卡层与 Mifare Classic 层同时在；本工具只读，不改任何一层）');
+  }
   if (input.error.length > 0) {
     out.push('读取异常: ' + input.error);
   }
@@ -101,6 +183,15 @@ export function dumpText(input: DumpInput): string {
     for (let i = 0; i < input.ndef.length; i++) {
       out.push('  ' + input.ndef[i]);
     }
+  }
+  if (input.uris.length > 0) {
+    out.push('[NDEF 原始 URI]');
+    for (let i = 0; i < input.uris.length; i++) {
+      out.push('  ' + textOf(input.uris[i]));
+    }
+  }
+  if (input.shortcut.length > 0) {
+    out.push('贴纸载荷目标: ' + input.shortcut);
   }
 
   out.push('[身份汇总]');
@@ -139,6 +230,10 @@ export function dumpText(input: DumpInput): string {
   }
 
   out.push('[Mifare Classic 只读 dump · ' + input.classicLines.length + ' 条]');
+  const classicHead: string = classicSummaryText(input.classicLines);
+  if (classicHead.length > 0) {
+    out.push('  汇总: ' + classicHead);
+  }
   for (let i = 0; i < input.classicLines.length; i++) {
     const l: ClassicLine = input.classicLines[i];
     out.push('  ' + (i + 1) + '. 扇区 ' + l.sector + ' · 块 ' + l.block + ' · ' + l.op +

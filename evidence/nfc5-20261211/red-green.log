@@ -1,0 +1,62 @@
+NFC5 拆红（可证伪性）—— 每组：改坏 → 期望 EXIT=1 → 恢复 → sha256 一致 → 期望 EXIT=0
+node   = v24.14.1
+时间   = 2026-12-11T01:09:32+08:00
+
+═══════════ 第 1 组：decideTap 顺序颠倒（我的卡优先于贴纸） ═══════════
+被改文件      : entry/src/main/ets/corelogic/NfcTapLogic.ts
+sha256(改前)  : bc6a49beeea35e46ec2ab93596e1576ede8f9b5c19d38733d3debed4acc7c5dc
+sha256(改坏后): 60745b56628b4503616c4f75a622c28472448f8f58b4b8bcc4d5eb1ad24854b1
+--- 改坏后跑 test-nfctap ---
+AssertionError [ERR_ASSERTION]: 行1 贴纸非空 ⇒ sticker（即使同时是自己的卡，也走贴纸）
+>> 改坏后 EXIT=1（期望 1）
+sha256(恢复后): bc6a49beeea35e46ec2ab93596e1576ede8f9b5c19d38733d3debed4acc7c5dc
+>> sha256 与改前一致：YES
+--- 恢复后跑 test-nfctap ---
+ALL PASS  pass=78 fail=0
+>> 恢复后 EXIT=0（期望 0）
+>> 结论：真红 → 真绿（可证伪）
+
+═══════════ 第 2 组：forgetCard 误删 nfc_tap_enabled（忘卡波及贴卡开关） ═══════════
+被改文件      : entry/src/main/ets/data/SavedCardStore.ts
+sha256(改前)  : b06c2df9ee5ee8f78af25ef9426d125f6e0db815dce5069506c308b6d9c455bb
+sha256(改坏后): ab51e98161f7019205917f1dbd697fd27de50d9d0d7ebeca5b9ed60470925af9
+--- 改坏后跑 test-nfctap ---
+AssertionError [ERR_ASSERTION]: forgetCard 不出现 nfc_tap（忘卡不波及开关）
+>> 改坏后 EXIT=1（期望 1）
+sha256(恢复后): b06c2df9ee5ee8f78af25ef9426d125f6e0db815dce5069506c308b6d9c455bb
+>> sha256 与改前一致：YES
+--- 恢复后跑 test-nfctap ---
+ALL PASS  pass=78 fail=0
+>> 恢复后 EXIT=0（期望 0）
+>> 结论：真红 → 真绿（可证伪）
+
+═══════════ 第 3 组：NfcService owner 三态退化为布尔 ═══════════
+被改文件      : entry/src/main/ets/service/NfcService.ts
+sha256(改前)  : 80013161177d90f543c697204db48b36863017c4f61934d72f1398286341d6db
+sha256(改坏后): 9045a41c23a2d0ad3c817e256b9aa61fa8802b64124ac2d4e83f0a482dd5fdfb
+--- 改坏后跑 test-nfctapwire ---
+AssertionError [ERR_ASSERTION]: owner 字段是三态类型
+>> 改坏后 EXIT=1（期望 1）
+sha256(恢复后): 80013161177d90f543c697204db48b36863017c4f61934d72f1398286341d6db
+>> sha256 与改前一致：YES
+--- 恢复后跑 test-nfctapwire ---
+ALL PASS  pass=112 fail=0
+>> 恢复后 EXIT=0（期望 0）
+>> 结论：真红 → 真绿（可证伪）
+
+═══════════ 第 4 组：check-settings-split 卡目录计数改回 11 ═══════════
+被改文件      : tools/check-settings-split.mjs
+sha256(改前)  : f47861f3cd20b7be521bcddb29a6e99b92825d2ce4c8a91fa4a63326af896924
+sha256(改坏后): 8ca4208fcf58dee7de8805af7753c9e47bd4f5aa3be11ecdce697f783e3051f6
+--- 改坏后跑 test-settings-split ---
+pass=588 fail=1
+>> 改坏后 EXIT=1（期望 1）
+sha256(恢复后): f47861f3cd20b7be521bcddb29a6e99b92825d2ce4c8a91fa4a63326af896924
+>> sha256 与改前一致：YES
+--- 恢复后跑 test-settings-split ---
+pass=589 fail=0
+ALL PASS  G07-11 六道守卫 pass=589 fail=0
+>> 恢复后 EXIT=0（期望 0）
+>> 结论：真红 → 真绿（可证伪）
+
+全部 4 组结束。改动已全部恢复（各组 sha256 一致=YES）。

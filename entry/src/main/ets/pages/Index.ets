@@ -19,7 +19,7 @@
 
 import { router } from '@kit.ArkUI';
 import { gridTokens } from '../core/theme/GridTokens.ts';
-import { warn } from '../core/log/BitLog.ts';
+import { info, warn } from '../core/log/BitLog.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, STORAGE_TOP_INSET, getPalette } from '../data/ThemeStore.ts';
 import {
   NAV_MODULES,
@@ -36,6 +36,12 @@ import type { ShellSelection } from '../corelogic/shellNav.ts';
 import { STORAGE_OPEN_CONTENT } from '../corelogic/WidgetDeepLink.ts';
 import { STORAGE_OPEN_PAGE, sanitizePage } from '../corelogic/NotifyDeepLink.ts';
 import { STORAGE_MAP_NAV, isMapNavRequest } from '../corelogic/MapTarget.ts';
+import {
+  STORAGE_NFC_TAP, STORAGE_NFC_STICKER, TAP_LOGIN_MARK
+} from '../corelogic/NfcTapLogic.ts';
+import { labelOf as shortcutLabelOf } from '../corelogic/NdefShortcutLogic.ts';
+import { PAGE_LOGIN } from '../corelogic/SearchNav.ts';
+import { NfcTapService } from '../service/NfcTapService.ts';
 import { TopTabBar } from '../components/shell/TopTabBar.ets';
 import { BottomNavBar } from '../components/shell/BottomNavBar.ets';
 import { ModulePlaceholder } from '../components/shell/ModulePlaceholder.ets';
@@ -59,6 +65,16 @@ struct Index {
   @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
   /** G07-04：课表教室点「在地图查看」写 'map'，这里切模块后清空（一次性）。 */
   @StorageLink(STORAGE_MAP_NAV) @Watch('onMapNav') mapNav: string = '';
+
+  /**
+   * N36：贴卡命中落点（`NfcTapService` 写，这里消费后**立即清空**）。
+   * ⚠️ `Index` 是**唯一**导航执行者：service 里不 import router，只写这个键。
+   */
+  @StorageLink(STORAGE_NFC_TAP) @Watch('onNfcTap') nfcTapTarget: string = '';
+  /**
+   * N09：贴纸命中目标（只显示提示条，**不自动跳** —— 外来输入要用户点一下）。
+   */
+  @StorageLink(STORAGE_NFC_STICKER) @Watch('onNfcSticker') nfcStickerTarget: string = '';
 
   /** 当前模块 key（卷/图/网/话/我/座）。 */
   @State private moduleKey: string = DEFAULT_MODULE;
@@ -132,8 +148,15 @@ struct Index {
    * M8-6：卡片深链落点。
    * `EntryAbility.onCreate` 把卡片带来的内容 id 写进 AppStorage，这里消费一次就清空
    * （否则每次回首页都会被它拽回同一页）。
+   *
+   * N36：同时初始化贴卡即用服务（幂等），并补一次 `@Watch` 覆盖不到的情况
+   * （冷启动瞬间贴卡：键在挂载前就已有值，`@Watch` 不会为初始赋值触发）。
    */
   aboutToAppear(): void {
+    NfcTapService.init();
+    if (this.nfcTapTarget.length > 0) {
+      this.onNfcTap();
+    }
     const raw: string | undefined = AppStorage.get<string>(STORAGE_OPEN_CONTENT);
     if (raw === undefined || raw.length === 0) {
       return;
@@ -143,6 +166,73 @@ struct Index {
     this.moduleKey = sel.module;
     this.tabKey = sel.tab;
     this.markVisited(contentIdOf(this.moduleKey, this.tabKey));
+  }
+
+  /**
+   * N36：贴卡命中。**顺序不能变**：先判空 → 先清键（防递归）→ 再执行导航。
+   * 未登录 ⇒ 只 push 登录页，**不自动续跳**（登录页自己 back 回原栈，避免二次跳转落错页）。
+   */
+  private onNfcTap(): void {
+    const raw: string = this.nfcTapTarget;
+    if (raw.length === 0) {
+      return;
+    }
+    AppStorage.setOrCreate<string>(STORAGE_NFC_TAP, '');
+    if (raw === TAP_LOGIN_MARK) {
+      router.pushUrl({ url: PAGE_LOGIN }).catch((e: Error) => {
+        warn('Index nfc tap to login fail: ' + JSON.stringify(e));
+      });
+      return;
+    }
+    info('Index nfc tap -> ' + raw);
+    this.applyContent(raw);
+  }
+
+  /** N09：贴纸命中只记一行日志，提示条由 `nfcStickerBanner()` 按值渲染（不改导航状态）。 */
+  private onNfcSticker(): void {
+    if (this.nfcStickerTarget.length > 0) {
+      info('Index nfc sticker hint -> ' + this.nfcStickerTarget);
+    }
+  }
+
+  /** 贴纸提示条上的人话目标名（未知回落 contentId 本身，不编名字）。 */
+  private nfcStickerLabel(): string {
+    const label: string = shortcutLabelOf(this.nfcStickerTarget);
+    return label.length > 0 ? label : this.nfcStickerTarget;
+  }
+
+  /**
+   * 切到某个内容（贴卡与贴纸共用）。
+   * 先切状态、再 try 弹回外壳：`router.back` 在鸿蒙上未必稳定，
+   * 弹不回就降级为「只切模块」（用户自己返回即见），**绝不抛**。
+   */
+  private applyContent(contentId: string): void {
+    const sel: ShellSelection = shellStateOf(contentId);
+    this.moduleKey = sel.module;
+    this.tabKey = sel.tab;
+    this.markVisited(contentIdOf(sel.module, sel.tab));
+    try {
+      if (router.getState().index >= 1) {
+        router.back({ url: 'pages/Index' });
+      }
+    } catch (e) {
+      warn('Index nfc tap back fail: ' + JSON.stringify(e));
+    }
+  }
+
+  /** 贴纸提示条「前往」：读完即清，再按 content 分支走与贴卡相同的落点。 */
+  private goSticker(): void {
+    const raw: string = this.nfcStickerTarget;
+    if (raw.length === 0) {
+      return;
+    }
+    AppStorage.setOrCreate<string>(STORAGE_NFC_STICKER, '');
+    this.applyContent(raw);
+  }
+
+  /** 贴纸提示条「忽略」：只清键，不改变任何导航状态。 */
+  private dismissSticker(): void {
+    AppStorage.setOrCreate<string>(STORAGE_NFC_STICKER, '');
   }
 
   /**
@@ -171,8 +261,41 @@ struct Index {
     this.epoch = this.epoch + 1;
   }
 
+  /**
+   * N09 贴纸提示条。文案纪律：**只有「前往」会跳**，提示条出现本身不改变任何导航状态。
+   * ⚠️ @Builder 内不声明局部变量（与 build() 同一条铁律）。
+   */
+  @Builder
+  nfcStickerBanner() {
+    Row() {
+      Text('贴纸指向：' + this.nfcStickerLabel() + '（' + this.nfcStickerTarget + '）')
+        .fontSize(12).fontColor(this.tk().onSurface)
+        .layoutWeight(1)
+        .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+      Text('前往')
+        .fontSize(12).fontColor(this.tk().primary).margin({ left: 8 })
+        .onClick(() => {
+          this.goSticker();
+        })
+      Text('忽略')
+        .fontSize(12).fontColor(this.tk().onSurfaceVariant).margin({ left: 12 })
+        .onClick(() => {
+          this.dismissSticker();
+        })
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+    .backgroundColor(this.tk().secondaryContainer)
+    .accessibilityText('贴纸指向 ' + this.nfcStickerLabel() + '，点前往或忽略')
+  }
+
   build() {
     Column() {
+      // ── N09 贴纸提示条：只在命中时出现，一次显式点击才跳 ──
+      if (this.nfcStickerTarget.length > 0) {
+        this.nfcStickerBanner()
+      }
+
       // ── 顶部 5 页签：只有「卷」有（座位页自带「预约/列表」双 chip，不共用这行）──
       if (showsTopTabs(this.moduleKey)) {
         TopTabBar({

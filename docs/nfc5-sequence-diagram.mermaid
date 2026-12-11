@@ -1,0 +1,134 @@
+%% NFC 域剩余 5 项增量 —— 时序图（4 条关键链路）
+%% 与 docs/nfc5-increment-arch.md §4 同源；改一处必须同步另一处。
+%% 判定顺序、日志字段、AppStorage 键名都是判据依赖，改它们等于改验收口径。
+%%
+%% ⚠️ 本文件含 **4 个独立 sequenceDiagram**（链路 1~4）。Mermaid 一次只渲染一个图，
+%%    粘贴/预览时请按 `%% ── 链路 N` 分隔符**逐段**取用；不要期望 4 个图同时出来。
+
+%% ── 链路 1：贴卡即用（N36 主链路，含三种落点与静默忽略）────────────────
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant SYS as 系统 NFC
+    participant SVC as NfcService
+    participant TAP as NfcTapService
+    participant LOGIC as NfcTapLogic
+    participant STORE as SavedCardStore / NfcTapStore
+    participant AS as AppStorage
+    participant IDX as Index.ets
+
+    Note over TAP: 前置：NfcTapService.init() 已订阅前台状态，owner='tap'
+    U->>SYS: 贴卡（校园卡 / 贴纸 / 别人的卡）
+    SYS->>SVC: readerMode 回调 (TagInfo)
+    SVC->>SVC: readTag() → uid / techs / ndef[] / uris[] / shortcut
+    SVC->>TAP: onTap(tagInfo, NfcScanResult)
+    TAP->>STORE: loadCard()
+    STORE-->>TAP: SavedCard{uid:'77 75 F0 7B'}
+    TAP->>TAP: SessionStore.snapshot() → NfcTapLogic.isLoggedIn(snap)（贴卡那一刻现算）
+
+    alt 是我们的贴纸（shortcut 非空）—— N09，判定优先
+        TAP->>LOGIC: decideTap({shortcut:'schedule', ...})
+        LOGIC-->>TAP: {kind:'sticker', contentId:'schedule', label:'课表'}
+        TAP->>AS: setOrCreate('ui_nfc_sticker','schedule')
+        AS->>IDX: @Watch onNfcSticker
+        IDX->>U: 顶部提示条「贴纸指向：课表（schedule）」+ [前往] [忽略]
+        Note over IDX: 不静默跳转（Q4）：只有点「前往」才走 content 分支
+    else 是我的卡 且 已登录
+        TAP->>LOGIC: decideTap({savedUid, tagUid, loggedIn:true, chosenTarget})
+        LOGIC-->>TAP: {kind:'content', contentId:'seat'}
+        TAP->>AS: setOrCreate('ui_nfc_tap','seat')
+        AS->>IDX: @Watch onNfcTap
+        IDX->>AS: setOrCreate('ui_nfc_tap','')  (先清，防递归)
+        IDX->>IDX: shellStateOf('seat') → moduleKey='seat'
+        IDX->>IDX: router.getState().index>1 ? router.back({url:'pages/Index'})
+        IDX->>U: 落到座位页
+    else 是我的卡 但 未登录
+        TAP->>LOGIC: decideTap({..., loggedIn:false})
+        LOGIC-->>TAP: {kind:'login', contentId:'@login'}
+        TAP->>AS: setOrCreate('ui_nfc_tap','@login')
+        AS->>IDX: @Watch onNfcTap
+        IDX->>IDX: router.pushUrl(pages/LoginPage)
+        Note over IDX: 登录后只 router.back()，不自动续跳（宁少一跳不跳错页）
+    else 不是我的卡 / 从没存过卡
+        TAP->>LOGIC: decideTap(...)
+        LOGIC-->>TAP: {kind:'ignore'}
+        Note over TAP: 只写一行 info 日志；零 toast / 零震动 / 零页面变化（A3）
+    end
+
+%% ── 链路 2：与诊断页互斥（strip stop / start，A5）──────────────────────
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant IDX as Index
+    participant TAP as NfcTapService
+    participant SVC as NfcService
+    participant PAGE as NfcPage
+
+    U->>IDX: 设置索引卡 / 页面与查找 → 点「NFC 校园卡」
+    IDX->>U: pushUrl(pages/NfcPage)（两条入口同一个页面）
+    PAGE->>PAGE: aboutToAppear(): refreshCap + loadSaved + loadTapSettings
+    PAGE->>TAP: setPageActive(true)
+    TAP->>TAP: sync(): pageActive=true ⇒ tapAction='stop'
+    TAP->>SVC: stop('tap')
+    Note over SVC: owner 'tap' → 'none'；日志 'NfcService reader stopped'（A5 第一段）
+
+    U->>PAGE: 点「开始读卡」
+    PAGE->>SVC: startPage(onResult, onCard)
+    SVC-->>PAGE: true，owner='page'（页内读卡照常，未被顶掉）
+    U->>PAGE: 贴卡，跑所选模式（快速读/6982/深度/Classic/基础轮）
+    PAGE->>SVC: probeApdu / probeAuthGate / probeDeep / probeClassic / probeFirstRound
+    SVC-->>PAGE: 流水（只读，逐条过 isReadOnly 闸门）
+
+    U->>PAGE: 返回
+    PAGE->>SVC: stop('page')
+    PAGE->>TAP: setPageActive(false)
+    TAP->>TAP: sync() 重读设置（不缓存旧值）⇒ fg∧enabled∧hasCard ⇒ 'start'
+    TAP->>SVC: startTap(handleTag)
+    Note over SVC: owner 'page' → 'tap'；日志 'NfcService reader started'（A5 第二段，全局只一套监听）
+
+%% ── 链路 3：退后台 / 回前台（A6，不改 EntryAbility）────────────────────
+sequenceDiagram
+    autonumber
+    participant AB as EntryAbility
+    participant FG as AppForegroundState
+    participant TAP as NfcTapService
+    participant SVC as NfcService
+
+    AB->>FG: onBackground() → setForeground(false)
+    FG->>TAP: onChange 通知
+    TAP->>TAP: sync() ⇒ foreground=false ⇒ 'stop'
+    TAP->>SVC: stop('tap')
+    Note over SVC: 后台零监听（R-11），不申请长时任务、不申请息屏唤醒
+    AB->>FG: onForeground() → setForeground(true)
+    FG->>TAP: onChange 通知
+    TAP->>TAP: sync() ⇒ foreground=true ∧ enabled ∧ hasCard ⇒ 'start'
+    TAP->>SVC: startTap(handleTag)
+
+%% ── 链路 4：设置页开关 / 目标页读写（A1 / A7 / B6）────────────────────
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant PAGE as NfcPage（② 我的卡 / ③ 贴卡即用）
+    participant SEC as NfcTapSection（哑组件）
+    participant TAP as NfcTapService
+    participant STORE as NfcTapStore
+    participant SVC as NfcService
+
+    PAGE->>TAP: loadSettings()
+    TAP->>STORE: loadTapSettings()
+    STORE-->>TAP: {enabled:false, target:''}
+    TAP-->>PAGE: 回填 ③（默认关；未存卡 ⇒ Toggle 置灰 + 「先贴一次卡」）
+
+    U->>SEC: 打开开关
+    SEC->>PAGE: onToggleEnabled(true)
+    PAGE->>TAP: setEnabled(true)
+    TAP->>STORE: saveTapEnabled(true)（落盘，不是只改内存）
+    TAP->>TAP: sync() ⇒ 前台 ∧ ¬pageActive=false?
+    Note over TAP: 此刻 pageActive=true（就站在诊断页上）⇒ action='stop'，等离页再开（A5/A7）
+
+    U->>SEC: 选「座位」为目标页
+    SEC->>PAGE: onPickTarget('seat')
+    PAGE->>TAP: setTarget('seat')
+    TAP->>STORE: saveTapTarget('seat')
+
+    Note over PAGE,STORE: 「忘掉这张卡」只删 card_* 六键；nfc_tap_* 一律不动（A1/E3 边界）

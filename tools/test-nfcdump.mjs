@@ -9,7 +9,9 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dumpText, hasDumpData } from '../entry/src/main/ets/corelogic/NfcDump.ts';
+import {
+  dumpText, hasDumpData, hasProbeData, classicSummaryText
+} from '../entry/src/main/ets/corelogic/NfcDump.ts';
 
 let pass = 0;
 function ok(cond, name) { assert.ok(cond, name); pass++; }
@@ -52,7 +54,12 @@ const input = {
   authReport: {
     kind: 'challenge', conclusion: '支持质询-应答，但本次未提交密钥',
     known: ['GET CHALLENGE 回随机字节'], unknown: ['门后内容未知'], observations: []
-  }
+  },
+  // N31-R-4：四字段补齐（卡大类 / 双界面 / 贴纸载荷目标 / NDEF 原文 URI）
+  cardKindLabel: 'CPU 卡（能发 APDU）',
+  shortcut: 'schedule',
+  uris: ['bit101://nfc/shortcut?to=schedule'],
+  dualInterface: true
 };
 
 console.log('=== dumpText 内容与红线 ===');
@@ -93,6 +100,43 @@ eq(hasDumpData(input.deepLines[0]), true, '有非零数据 → 展示');
 eq(hasDumpData(input.deepLines[1]), false, '全零 → 默认折叠');
 eq(hasDumpData({ ...input.deepLines[0], data: '' }), false, '空数据 → 折叠');
 eq(hasDumpData({ ...input.deepLines[0], data: 'ZZ' }), false, '非法 hex → 折叠（不猜）');
+
+console.log('=== N31-R-4 导出四字段 ===');
+ok(text.indexOf('卡大类: CPU 卡（能发 APDU）') >= 0, '导出卡大类');
+ok(text.indexOf('双界面卡: 是') >= 0, '导出双界面说明');
+ok(text.indexOf('[NDEF 原始 URI]') >= 0 && text.indexOf('bit101://nfc/shortcut?to=schedule') >= 0,
+  '导出 NDEF 原始 URI（不是「URI：xxx」展示串）');
+ok(text.indexOf('贴纸载荷目标: schedule') >= 0, '导出贴纸载荷目标');
+const noSticker = dumpText({ ...input, shortcut: '', uris: [], dualInterface: false });
+ok(noSticker.indexOf('贴纸载荷目标') < 0, '不是我们的贴纸 ⇒ 不写载荷目标行');
+ok(noSticker.indexOf('双界面卡') < 0, '单界面卡 ⇒ 不写双界面行');
+ok(noSticker.indexOf('[NDEF 原始 URI]') < 0, '没有 URI 记录 ⇒ 不写 URI 段');
+
+console.log('=== hasProbeData：快速读折叠口径（N31-R-2）===');
+eq(hasProbeData(input.probeLines[0]), true, '有 data → 展示');
+eq(hasProbeData({ ...baseLine, data: '' }), false, '无 data、无文本、无学号 → 折叠（6A82 这类）');
+eq(hasProbeData({ ...baseLine, data: '', text: '高天翔' }), true, '解出文本 → 展示（信息在 text 里）');
+eq(hasProbeData({ ...baseLine, data: '', studentIdHit: '0016 命中' }), true, '命中核对学号 → 展示');
+eq(hasProbeData({ ...baseLine, data: '', guessedStudentId: '1120241355' }), true, '疑似学号 → 展示');
+eq(hasProbeData({ ...baseLine, data: '', dates: ['2026.10.01'] }), true, '卡上日期 → 展示');
+eq(hasProbeData({ ...baseLine, data: '00 00 00 00' }), false, '全零 data → 折叠');
+
+console.log('=== classicSummaryText：一行汇总（N31-R-3）===');
+eq(classicSummaryText([]), '', '无流水 ⇒ 空串（不渲染假汇总）');
+const sum = classicSummaryText(input.classicLines.concat([
+  { sector: 0, block: -1, op: 'AUTH KeyA', status: 'ok', data: '', allZero: false, note: '出厂默认密钥通过' },
+  { sector: 1, block: -1, op: 'AUTH KeyA', status: 'ok', data: '', allZero: false, note: '出厂默认密钥通过' },
+  { sector: 1, block: 4, op: 'READ BLOCK', status: 'ok', data: '00 00', allZero: true, note: '全零' },
+  { sector: 1, block: 5, op: 'READ BLOCK', status: 'ok', data: '00 00', allZero: true, note: '全零' }
+]));
+ok(sum.indexOf('2 扇区认证通过') >= 0, '汇总统计认证通过扇区数');
+ok(sum.indexOf('空块 2 个') >= 0, '汇总统计空块数');
+ok(sum.indexOf('4,5') >= 0, '汇总列出空块号');
+const allFail = classicSummaryText([
+  { sector: 0, block: -1, op: 'AUTH KeyA', status: 'auth-fail', data: '', allZero: false, note: '通不过' }
+]);
+ok(allFail.indexOf('都通不过') >= 0, '一个都认证不过时如实说，不粉饰成 0 个空块');
+ok(allFail.indexOf('空块') < 0, '认证不过时不出「空块」字样');
 
 console.log('=== NfcPage 接线静态守卫 ===');
 const page = readFileSync('entry/src/main/ets/pages/NfcPage.ets', 'utf8');

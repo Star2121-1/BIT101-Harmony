@@ -1,0 +1,279 @@
+%% NFC 域剩余 5 项增量（N36/N37/N09/N31-R/N35-R）—— 类图
+%% 与 docs/nfc5-increment-arch.md §3.1 同源；改一处必须同步另一处。
+%% 命名约定：新增 = NfcTapLogic / NdefShortcutLogic / NfcTapStore / NfcTapService / Debounce；
+%%          修改 = NfcService（+owner 互斥）、NfcPage（5 区块）、Index（落点执行者）。
+
+classDiagram
+    direction TB
+
+    class NfcTapLogic {
+        <<pure, no @kit>>
+        +TAP_DEFAULT_CONTENT: string = "schedule"
+        +TAP_LOGIN_MARK: string = "@login"
+        +STORAGE_NFC_TAP: string = "ui_nfc_tap"
+        +STORAGE_NFC_STICKER: string = "ui_nfc_sticker"
+        +normalizeUid(raw: string|null) string
+        +isMyCard(savedUid: string|null, tagUid: string|null) boolean
+        +target(chosenContentId: string, loggedIn: boolean) string
+        +isLoggedIn(s: LoginSnapshot) boolean
+        +tapAction(c: TapConditions, running: boolean) TapAction
+        +decideTap(input: TapDecisionInput) TapOutcome
+        +storageKeyOf(kind: TapOutcomeKind) string
+    }
+
+    class NdefShortcutLogic {
+        <<pure, no @kit, 只读方向>>
+        +SHORTCUT_SCHEME: string = "bit101"
+        +SHORTCUT_PREFIX: string = "bit101://nfc/shortcut?"
+        +SHORTCUT_PARAM: string = "to"
+        +targets() ShortcutTarget[]
+        +whitelist() string[]
+        +isSupported(contentId: string) boolean
+        +decode(payload: string) string
+        +labelOf(contentId: string) string
+    }
+
+    class Debounce {
+        <<pure>>
+        +createDebouncer(delayMs: number, run: (v: string)=>void) Debouncer
+    }
+
+    class Debouncer {
+        <<interface>>
+        +push(v: string) void
+        +flush() void
+        +cancel() void
+    }
+
+    class NfcTapStore {
+        <<data, 只读写 Prefs>>
+        -KEY_TAP_ENABLED: string = "nfc_tap_enabled"
+        -KEY_TAP_TARGET: string = "nfc_tap_target"
+        +loadTapSettings() NfcTapSettings
+        +saveTapEnabled(v: boolean) void
+        +saveTapTarget(v: string) void
+    }
+
+    class NfcTapService {
+        <<service, 只编排>>
+        -inited: boolean
+        -foreground: boolean
+        -pageActive: boolean
+        -enabled: boolean
+        -target: string
+        +init() void
+        +refresh() Promise~void~
+        +setPageActive(active: boolean) void
+        +setEnabled(v: boolean) Promise~void~
+        +setTarget(id: string) Promise~void~
+        +loadSettings() Promise~NfcTapSettings~
+        +debugState() TapRuntimeState
+        -sync() Promise~void~
+        -handleTag(tagInfo: TagInfo, r: NfcScanResult) void
+        -publish(outcome: TapOutcome) void
+    }
+
+    class NfcService {
+        <<service, 唯一碰 @kit.ConnectivityKit>>
+        -running: boolean
+        -owner: NfcReaderOwner
+        +capability() NfcCapability
+        +startPage(onResult, onCard?) boolean
+        +startTap(onTap) boolean
+        +stop(by: NfcStopScope) void
+        +currentOwner() NfcReaderOwner
+        +probeApdu(tagInfo, studentId, onProgress?) NfcProbeResult
+        +probeDeep(tagInfo, onProgress?) DeepScanResult
+        +probeClassic(tagInfo, onProgress?) ClassicScanResult
+        +readTag(tagInfo) NfcScanResult
+    }
+
+    class NfcScanResult {
+        +uid: string
+        +techs: string
+        +apdu: boolean
+        +classic: boolean
+        +ndef: string[]
+        +ndefError: string
+        +uris: string[]
+        +shortcut: string
+    }
+
+    class TapConditions {
+        +foreground: boolean
+        +pageActive: boolean
+        +enabled: boolean
+        +hasSavedCard: boolean
+        +capability: NfcCapability
+    }
+
+    class LoginSnapshot {
+        +hasToken: boolean
+        +hasSchoolCookies: boolean
+        +studentId: string
+    }
+
+    class SessionStore {
+        <<既有 data>>
+        +hasToken() boolean
+        +getStudentId() string
+        +snapshot() SessionSnapshot
+    }
+
+    class TapDecisionInput {
+        +shortcut: string
+        +savedUid: string|null
+        +tagUid: string
+        +loggedIn: boolean
+        +chosenTarget: string
+    }
+
+    class TapOutcome {
+        +kind: TapOutcomeKind
+        +contentId: string
+        +label: string
+    }
+
+    class NfcTapSettings {
+        +enabled: boolean
+        +target: string
+    }
+
+    class TapRuntimeState {
+        +inited: boolean
+        +foreground: boolean
+        +pageActive: boolean
+        +enabled: boolean
+        +target: string
+        +owner: NfcReaderOwner
+    }
+
+    class SavedCard {
+        +name: string|null
+        +studentId: string|null
+        +sidConfirmed: boolean
+        +cardNo: string|null
+        +uid: string|null
+        +savedAt: number
+    }
+
+    class NfcPage {
+        <<@Entry 页面, 5 区块>>
+        -cap: NfcCapability
+        -savedCard: SavedCard
+        -tapEnabled: boolean
+        -tapTarget: string
+        -showAllProbe: boolean
+        -studentIdInput: string
+        -lastProbedUid: string
+        +aboutToAppear() void
+        +aboutToDisappear() void
+        +refreshCap() void
+        +loadSaved() Promise~void~
+        +shownProbeLines() ProbeLine[]
+        +shownDeepLines() DumpLine[]
+        +canCopy() boolean
+        +copyDump() Promise~void~
+    }
+
+    class NfcSectionTitle {
+        <<哑组件>>
+        +index: string
+        +title: string
+        +note: string
+    }
+
+    class NfcTapSection {
+        <<哑组件, 纯入参+回调>>
+        +capability: string
+        +hasCard: boolean
+        +enabled: boolean
+        +targetId: string
+        +targetIds: string[]
+        +targetLabels: string[]
+        +onToggleEnabled: (v: boolean)=>void
+        +onPickTarget: (id: string)=>void
+    }
+
+    class NfcStickerSection {
+        <<哑组件, 纯入参+回调>>
+        +lastTargetLabel: string
+        +lastTargetId: string
+        +onGo: (id: string)=>void
+        +onIgnore: ()=>void
+    }
+
+    class Index {
+        <<@Entry 外壳, 唯一导航执行者>>
+        -moduleKey: string
+        -tabKey: string
+        -nfcTapTarget: string
+        -nfcStickerTarget: string
+        +aboutToAppear() void
+        +onNfcTap() void
+        +onNfcSticker() void
+        +nfcTapLabel() string
+    }
+
+    class AppForegroundState {
+        +isForeground() boolean
+        +onChange(cb: ()=>void) ()=>void
+    }
+
+    class SavedCardStore {
+        +loadCard() SavedCard
+        +saveCard(card: SavedCard) void
+        +forgetCard() void
+        +loadStudentInput() string
+        +saveStudentInput(v: string) void
+    }
+
+    class shellNav {
+        <<既有纯逻辑>>
+        +NAV_MODULES: ShellModule[]
+        +SCHEDULE_TABS: ShellTab[]
+        +DEFAULT_MODULE: string
+        +isKnownModule(key) boolean
+        +isKnownTab(key) boolean
+        +moduleFullName(key) string
+        +shellStateOf(contentId) ShellSelection
+    }
+
+    class WidgetDeepLink {
+        <<既有纯逻辑>>
+        +sanitizeContentId(raw) string
+        +STORAGE_OPEN_CONTENT: string = "ui_open_content"
+    }
+
+    NfcTapService ..> NfcTapLogic : 判据
+    NfcTapService ..> NfcTapStore : 读写设置
+    NfcTapService ..> NfcService : startTap / stop('tap')
+    NfcTapService ..> SavedCardStore : loadCard()
+    NfcTapService ..> SessionStore : snapshot()
+    NfcTapService ..> AppForegroundState : onChange
+    NfcTapService ..> NfcTapSettings : 产出
+    NfcTapService ..> TapRuntimeState : debugState
+    NfcTapLogic ..> LoginSnapshot : 判登录
+    NfcTapLogic ..> TapConditions : 入参
+    NfcTapLogic ..> TapDecisionInput : 入参
+    NfcTapLogic ..> TapOutcome : 产出
+    NfcTapLogic ..> shellNav : isKnownTab / isKnownModule
+    NfcTapLogic ..> WidgetDeepLink : sanitizeContentId
+    NdefShortcutLogic ..> shellNav : NAV_MODULES / SCHEDULE_TABS / moduleFullName
+    NfcService ..> NfcScanResult : 产出
+    NfcService ..> NdefShortcutLogic : decode(uri)
+    NfcService ..> NfcTapService : onTap 回调
+    NfcTapService ..> Index : AppStorage 键
+    NfcPage ..> NfcTapService : setPageActive / setEnabled / setTarget
+    NfcPage ..> NfcService : startPage / stop('page')
+    NfcPage ..> NfcTapStore : 回填设置
+    NfcPage ..> SavedCardStore : 名片读写
+    NfcPage ..> NdefShortcutLogic : labelOf
+    NfcPage *-- NfcSectionTitle : 5 区块标题
+    NfcPage *-- NfcTapSection : ③ 区块
+    NfcPage *-- NfcStickerSection : ⑤ 区块
+    Index ..> NfcTapService : init()
+    Index ..> NfcTapLogic : STORAGE_NFC_TAP / STORAGE_NFC_STICKER
+    Index ..> shellNav : shellStateOf
+    Debounce ..> Debouncer : 创建
+    NfcPage ..> Debounce : 学号防抖

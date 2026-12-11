@@ -109,7 +109,7 @@
 | N06 | 卡大类枚举（CPU/Classic/贴纸/NFC_V/UNKNOWN，IsoDep 优先） | `CardKind` 5 类 + `recognize()` | 仅 `supportsApdu`/`isMifareClassic` 两个布尔 | ⚠️ | A:`NfcCardLogic.kt:46-65`、`425-437`；H:`NfcLogic.ts:93-100`；`docs/nfc-card-probe.md:24-27` |
 | N07 | 「双界面卡」识别与禁写说明 | `NfcScan.classicCompat` + 页面专门文案 | 仅两个能力 chip，无双界面/禁写说明 | ⚠️ | A:`NfcController.kt:240`、`NfcSettingPage.kt:588-594`；H:`NfcPage.ets:389-402` |
 | N08 | NDEF 读取（`ndef=0` 视为正常空） | `readShortcut()`（URI 记录优先、UTF-8 兜底） | `readTag()`→`getNdef().readNdef()`→`ndefRecordText` | ✅ | A:`NfcController.kt:283-294`；H:`NfcService.ts:497-525`、`NfcLogic.ts:113-149`；R:562（`ndef=0` 未验贴纸文本）、REG:32 |
-| N09 | NDEF 贴纸快捷 URI 白名单解析（**读方向**） | `NdefShortcutLogic.decode/encode` + `NfcShortcut` 双路（Intent/readerMode） | **未找到证据** | ❌ | A:`NdefShortcutLogic.kt:35-113`、`NfcShortcut.kt:35-81`；H:未找到证据（Grep `bit101://nfc｜nfc/shortcut｜routeOfTag｜shortcut` 无命中） |
+| N09 | NDEF 贴纸快捷 URI 白名单解析（**读方向**） | `NdefShortcutLogic.decode/encode` + `NfcShortcut` 双路（Intent/readerMode） | ✅ alpha.72：`corelogic/NdefShortcutLogic.ts` 用 `decodeUriPayload` 原始 URI（非展示串）、白名单外忽略、忽略 `v=2`；仅 readerMode 一路（冷启动 NDEF_DISCOVERED 不做，页面明写「仅前台可用」）；C1-C3 单测 75 条 + C6 栅栏；**C4/C5 真机因无 NDEF 贴纸 PENDING** | ✅（C4/C5 ⚠️ 缺物料） | A:`NdefShortcutLogic.kt:35-113`、`NfcShortcut.kt:35-81`；H:未找到证据（Grep `bit101://nfc｜nfc/shortcut｜routeOfTag｜shortcut` 无命中） |
 | N10 | 写 / 格式化自有 NDEF 贴纸 | `writeShortcut()`（带 MifareClassic 的卡**直接拒绝写**） | **无写路径**（服务声明「写路径永远不会加进来」） | 🚫 | A:`NfcController.kt:783-847`、`NfcSettingPage.kt:718-764`；H:`NfcService.ts:4-6`、`NfcPage.ets:571`；FP:68-73；详见 R03 |
 
 ### B. CPU 卡 APDU 只读探测（N11–N20）
@@ -144,9 +144,9 @@
 | N26 | 学号连续 / 分段匹配，「疑似」与「已核对」互斥 | `StudentIdScan.find/guess`（分隔符仅 0x01~0x1F） | `StudentIdScan.ts` 同判据 | ✅ | A:`NfcCardLogic.kt:116-407`；H:`StudentIdScan.ts:26-259`、`130-133`；R:563、R:150（真机两路径） |
 | N27 | GBK 解码（不可打印 / U+FFFD 返回 null，宁可显示 hex） | `String(bytes, charset("GBK"))` | 注入 `util.TextDecoder('gbk')` | ✅ | A:`CardProbeLogic.kt:610-618`；H:`NfcService.ts:94-97`、`CardProbeLogic.ts:326-355`；R:563、R:150；REG:259-263 |
 | N28 | 疑似 BCD 日期扫描（年份窗口 2020~2035、重叠去重、时间仅作后缀） | `BcdScan.scan` | `BcdScan.scan` | ✅ | A:`BcdScan.kt:30-146`；H:`BcdScan.ts:20-135`；REG:264、REG:148-156 |
-| N29 | 身份名片（姓名/学号/日期/卡号，日期带「疑似」，卡片照常渲染） | `CardIdentityLogic.summarize/hasPerson` | `CardIdentityLogic.summarize/hasPerson` | ✅ | A:`CardIdentityLogic.kt:71-135`；H:`CardIdentityLogic.ts:46-112`；R:563（姓名「高天翔」） |
-| N30 | UID→卡面号候选（6~8 种并列，不挑一个当结论） | `NfcCardLogic.candidates`（8 种） | `cardNoCandidates`（8 种） | ✅ | A:`NfcCardLogic.kt:468-490`；H:`CardIdentityLogic.ts:115-131`；REG:268-281、R:563（`2004217979`） |
-| N31 | 结果页「复制诊断文本」+「只看有数据 / 展开全部」 | `dumpOf()` + `hasData` + `showAllProbe` | **未找到证据**（`ForEach` 全量平铺 365/80 条） | ❌ | A:`NfcSettingPage.kt:907-949`、`652-661`、`954-958`；H:`NfcPage.ets:516-529`、`549-564` |
+| N29 | 身份名片（姓名/学号/日期/卡号，日期带「疑似」，卡片照常渲染） | `CardIdentityLogic.summarize/hasPerson` | `CardIdentityLogic.summarize/hasPerson` | ✅ | A:`CardIdentityLogic.kt:71-135`；H:`CardIdentityLogic.ts:46-112`；R:563（姓名「高**」） |
+| N30 | UID→卡面号候选（6~8 种并列，不挑一个当结论） | `NfcCardLogic.candidates`（8 种） | `cardNoCandidates`（8 种） | ✅ | A:`NfcCardLogic.kt:468-490`；H:`CardIdentityLogic.ts:115-131`；REG:268-281、R:563（`2004****79`） |
+| N31 | 结果页「复制诊断文本」+「只看有数据 / 展开全部」 | `dumpOf()` + `hasData` + `showAllProbe` | ✅ alpha.62 已有（`NfcDump` + 默认过滤全零）；alpha.72 收尾把「复制诊断文本」从 `if(deepMode)` 提到区块级，只跑快速读也可复制；真机 D1/D4/D6 PASS | ✅ | A:`NfcSettingPage.kt:907-949`、`652-661`、`954-958`；H:`NfcPage.ets:516-529`、`549-564` |
 | N32 | 一次贴卡多轮汇总（基础轮 + Classic + 快速/深度一次出结果） | `scan()` 一次自动跑三轮并汇总 `NfcScan` | 4 个**互斥**模式，需切换并重复贴卡 | ⚠️ | A:`NfcController.kt:182-249`；H:`NfcPage.ets:135-149`、`310-336` |
 | N33 | 「去系统设置打开 NFC」跳转按钮 | `Settings.ACTION_NFC_SETTINGS` | 仅文案「应用无权替你打开」 | ⛔ 平台不做 | A:`NfcSettingPage.kt:271-277`；H:`NfcPage.ets:73-81`；详见 R01 |
 
@@ -154,10 +154,10 @@
 
 | 编号 | 能力 | Android | 鸿蒙 | 状态 | 证据（file:line + 真机证据路径） |
 |---|---|---|---|---|---|
-| N34 | 「我的校园卡」本机持久化名片（姓名/学号/是否核对/卡号/UID/时间；换卡整张替换；忘掉卡） | `SavedCardStore` + `SavedCardLogic.merge/decode` | **未找到证据**（Grep `SavedCard` 无命中） | ❌ | A:`SavedCardStore.kt:23-84`、`SavedCardLogic.kt:29-178`、`NfcSettingPage.kt:100-101`、`160-184`、`298-350`；H:未找到证据 |
-| N35 | 学号输入框持久化（填一次自动回填） | `readStudentId/saveStudentId` | `@State studentIdInput` 临时变量 | ❌ | A:`SavedCardStore.kt:76-83`、`NfcSettingPage.kt:97`、`230-232`；H:`NfcPage.ets:39` |
-| N36 | 「贴卡即用」（前台常驻只读监听、UID 比对、目标页、未登录分流、默认关、与诊断页互斥） | `NfcTap`/`NfcTapWatcher`/`NfcTapLogic`/`NfcTapStore` | **未找到证据**（Grep `贴卡即用｜NfcTap` 无命中） | ❌ | A:`NfcTap.kt:53-177`、`NfcTapWatcher.kt:31-80`、`NfcTapLogic.kt:27-83`、`NfcTapStore.kt:12-40`、`NfcSettingPage.kt:368-439`；H:未找到证据 |
-| N37 | NFC **设置页**（能力/我的卡/贴卡即用/读卡诊断/贴纸快捷 5 区块） | `NfcSettingPage`（由 `features:setting` 挂 `"nfc"` 路由） | 仅诊断页 `NfcPage`（4 模式 + 结果） | ❌ | A:`NfcSettingPage.kt:80-251`；H:`NfcPage.ets:268-583`；R:156（alpha.17「设置页新增 NFC 校园卡」入口） |
+| N34 | 「我的校园卡」本机持久化名片（姓名/学号/是否核对/卡号/UID/时间；换卡整张替换；忘掉卡） | `SavedCardStore` + `SavedCardLogic.merge/decode` | ✅ 已落地（订正 v1.0 审计：`SavedCardLogic/SavedCardStore` + `NfcPage` 接线）；alpha.72 真机 B5/B6：忘卡后开关/学号不被连带清、杀进程重启名片保持 | ✅ | A:`SavedCardStore.kt:23-84`、`SavedCardLogic.kt:29-178`、`NfcSettingPage.kt:100-101`、`160-184`、`298-350`；H:未找到证据 |
+| N35 | 学号输入框持久化（填一次自动回填） | `readStudentId/saveStudentId` | ✅ 已落地（`SavedCardStore` 的 `loadStudentInput/saveStudentInput` + `NfcPage` aboutToAppear 回填/onChange 落盘）；alpha.72 真机 E1 杀进程回填 PASS，`Debounce` 三重兜底 | ✅ | A:`SavedCardStore.kt:76-83`、`NfcSettingPage.kt:97`、`230-232`；H:`NfcPage.ets:39` |
+| N36 | 「贴卡即用」（前台常驻只读监听、UID 比对、目标页、未登录分流、默认关、与诊断页互斥） | `NfcTap`/`NfcTapWatcher`/`NfcTapLogic`/`NfcTapStore` | ✅ alpha.72：`NfcTapLogic`（`decideTap` 贴纸→卡→忽略单出口）+ `NfcTapStore`（`nfc_tap_*` 独立）+ `NfcTapService`（零 router）+ `NfcService` owner 三态；仅前台、默认关、未存卡置灰、贴卡不参与认证。真机 A1/A2/A3/A5/A6/A7/B6 PASS；A4（登出）PENDING 因代价大不做 | ✅（A4 ⚠️） | A:`NfcTap.kt:53-177`、`NfcTapWatcher.kt:31-80`、`NfcTapLogic.kt:27-83`、`NfcTapStore.kt:12-40`、`NfcSettingPage.kt:368-439`；H:未找到证据 |
+| N37 | NFC **设置页**（能力/我的卡/贴卡即用/读卡诊断/贴纸快捷 5 区块） | `NfcSettingPage`（由 `features:setting` 挂 `"nfc"` 路由） | ✅ alpha.72：`NfcPage` 重组 5 区块（只重排不重写，5 模式全保留）；入口=设置索引第 11 卡 +「页面与查找」同一页。真机 B1/B2/B4/B5/B6 PASS | ✅ | A:`NfcSettingPage.kt:80-251`；H:`NfcPage.ets:268-583`；R:156（alpha.17「设置页新增 NFC 校园卡」入口） |
 | N38 | 卡上余额 / 钱包 / 消费流水 | 不在卡内（一卡通中心后台） | 不在卡内；`CardPage` 明确「网页端跳充值页、不伪造明细」 | 🚫（不猜） | REG:309-317；H:`CardPage.ets:169-176`；详见 R10 |
 
 ### F. 红线 / 明确不做（对照表内状态标注，详见第 5 节）
@@ -215,7 +215,7 @@
 | Classic 层 | 16 扇区默认密钥全通、**除扇区0块0（UID/BCC/SAK/ATQA）外全零**＝出厂空壳、无业务数据 | REG:38-72、`docs/nfc-card-probe.md:30-43` |
 | MF `3F00` | FCI 借用 `1PAY.SYS.DDF01`，但无真实 EMV 支付目录（PPSE=6A82） | REG:80-90 |
 | `0010` | 目录 DF；目录内 `000n` ≡ `SFI n` 指同一文件 | REG:92-104、REG:169-183 |
-| `0015` / `0016` / `0018` | 有效期 BCD `2028-08-30`（`DT8` 含义未知）／姓名 GBK「高天翔」+分段学号 `1120241355`／定长记录 1 条含 `2026-03-22 11:08:43` | REG:106-157、REG:212-226 |
+| `0015` / `0016` / `0018` | 有效期 BCD `2028-08-30`（`DT8` 含义未知）／姓名 GBK「高**」+分段学号 `1120****55`／定长记录 1 条含 `2026-03-22 11:08:43` | REG:106-157、REG:212-226 |
 | 目录内 `0004`/SFI4 | **6982 认证门**，质询-应答型，门后未知 | REG:185-200 |
 | 目录内 SFI5/6/7 | 字节已 dump，**业务语义未证**（不猜配额/权限/版本） | REG:238-247、REG:301 |
 | MF 与 DF 副本 | 身份数据 `0015/0016/0018` ≡ `SFI21/22/24` 逐字节一致，身份存两份 | REG:212-220、REG:298-300 |
@@ -259,7 +259,7 @@
 | F05-07 | 卡大类枚举与「双界面卡」说明：`NfcLogic` 增加 `CardKind`（IsoDep 优先于 MifareClassic），页面展示卡类型与「同时有 Classic 层 → 不能写入」 | `corelogic/NfcLogic.ts`、`pages/NfcPage.ets` | ①tech=[IsoDep,NfcA,MifareClassic] 判为 CPU 卡而非 MifareClassic（顺序可单测、判反须红）；②页面出现「双界面卡」文案；③UNKNOWN 有明确文案而非空白；④不因此改变 `supportsApdu` 现有取值 | 纯逻辑 / 纯 UI；顺序必须与真卡实测一致，判反会掐掉 APDU 通道 | P2 |
 | F05-08 | NDEF 贴纸快捷入口**只读**部分：解析 `bit101://nfc/shortcut?to=` 白名单 URI 并显示目标名（**不写标签、不加任何写路径**） | 新增 `corelogic/NdefShortcutLogic.ts`；`service/NfcService.ts`、`pages/NfcPage.ets` | ①`decode` 对非 `bit101` scheme / 缺 `to` / 非白名单 route 一律返回空；②读到自有贴纸 NDEF URI 时页面显示目标名，**不触发任何写**；③源码检索无 `writeNdef`/`format`/`NdefFormatable` 写入调用；④route 白名单与鸿蒙路由表单点维护 | 纯读 + 白名单；**写贴纸 / 格式化不在本项范围**（R03）；route 白名单漂移会导致「贴了没反应」 | P2 |
 | F05-09 | Classic 只读流水口径对齐：跳过扇区尾块（对齐 Android `plan`），或**仅补文档说明**「鸿蒙读尾块但只读无害」 | `corelogic/ClassicScanLogic.ts`（或仅 `docs/NFC-CARD-REGIONS.md`） | ①若选择对齐：1K 卡流水由 80 条变为 16×(1 认证 + 3 块)=64 条，且尾块不出现在 readout；②源码仍无 `write`/第二密钥；③若选择文档说明：`NFC-CARD-REGIONS.md` §2 明确写出两端口径差异 | **低价值且会改动已真机验的 80 条证据口径**（R:571、REG:47-49）；默认建议**只补文档、不改代码**；若改须同步 ROADMAP M16-7 计数 | P3 |
-| F05-10 | UID 展示口径对齐（Android 紧凑无分隔符 / 鸿蒙空格分隔），统一一种并同步卡号候选解析 | `corelogic/NfcLogic.ts`、`pages/NfcPage.ets`、`corelogic/CardIdentityLogic.ts` | ①同一 UID 两端展示字符串一致；②改后 `NfcPage.runProbe` 的 `uid.split(' ')` 仍解析出正确字节、卡号候选 `2004217979` 不变（R:563）；③`docs/NFC-CARD-REGIONS.md` 中 `77 75 F0 7B` 写法同步 | 纯展示；鸿蒙既有文档/真机证据用空格分隔，改动需同步多处文案 | P3 |
+| F05-10 | UID 展示口径对齐（Android 紧凑无分隔符 / 鸿蒙空格分隔），统一一种并同步卡号候选解析 | `corelogic/NfcLogic.ts`、`pages/NfcPage.ets`、`corelogic/CardIdentityLogic.ts` | ①同一 UID 两端展示字符串一致；②改后 `NfcPage.runProbe` 的 `uid.split(' ')` 仍解析出正确字节、卡号候选 `2004****79` 不变（R:563）；③`docs/NFC-CARD-REGIONS.md` 中 `77 75 F0 7B` 写法同步 | 纯展示；鸿蒙既有文档/真机证据用空格分隔，改动需同步多处文案 | P3 |
 | F05-11 | technology 列表去重（对齐 Android `.distinct()`） | `corelogic/NfcLogic.ts`（`techListText`） | ①输入 `[3,1,1,8,7]`（IsoDep/NfcA/NfcA/MifareClassic/NdefFormatable）输出不含重复 `NfcA`；②`techs` 字符串与 `docs/nfc-card-probe.md:21` 去重后一致；③不改变 `hasTech`/`supportsApdu` 判定 | 纯逻辑；去重只影响展示数组，不得改变能力判定 | P3 |
 
 **P0 编号：F05-01、F05-02**（均为 Android 有、鸿蒙完全缺失、且落在只读边界内的最大 parity 缺口；F05-02 依赖 F05-01）。
@@ -337,3 +337,16 @@ v1.0 / 2026-11-24
 > ⚠️ **红线不变**：本批全程只读——无 `0x82`、无写 NDEF、不试第二密钥、不猜 6982 门后，不做 HCE/支付/破密钥。真机需贴卡验：PSE=9000 / PPSE=6A82 拿不到时如实显示、AID 追加只读 SELECT 不超 3 条、复制文本含 UID/tech/流水且推断均标「疑似」。
 
 *v1.3 F05-03/04/06 进度 / 2026-11-30*
+
+### 7.5 N36/N37/N09 增量迁移（alpha.72 / 2026-12-11，v1.0 审计内容不改动）
+
+| 编号 | 状态 | 证据 |
+|---|---|---|
+| N36 贴卡即用 | ✅ 真机已验（A4 ⚠️） | `NfcTapLogic`（`decideTap` 贴纸→卡→忽略单出口）+ `NfcTapStore`（`nfc_tap_*` 独立，忘卡不波及）+ `NfcTapService`（零 router，只写 AppStorage）+ `NfcService` owner 三态（`startPage` 抢占 tap / `startTap` 不抢占 page）。仅前台、默认关、未存卡置灰、目标白名单不含成绩页、贴卡不参与认证。真机：A1 默认关置灰、A2 同卡两落点 seat/timetable、A3 第二张卡 UID `E7 1B 9E 5D` 两次 `tap ignored` 零跳转零 toast、A5 stop/start 互斥、A6 前后台、A7 关开关零跳转、B6 重启保持。**A4（未登录贴卡）PENDING：需登出清会话，代价大不做。** |
+| N37 NFC 设置页 | ✅ 真机已验 | 5 区块只重排不重写（5 读卡模式全保留）；入口设置第 11 卡 + 页面与查找同一页，「关于」保持最后。真机 B1 两入口同页、B2 区块顺序、B4 五模式零回退、B5 忘卡边界、B6 重启保持。 |
+| N09 NDEF 贴纸 | ✅ 代码+单测；C4/C5 ⚠️ 缺物料 | `NdefShortcutLogic` 用原始 payload URI、白名单外忽略、忽略 `v=2`；仅 readerMode（冷启动不做）。C1-C3 单测 75 条 + C6 栅栏 0 命中；**C4/C5 真机 PENDING：无 NDEF 贴纸**。 |
+| N31 诊断导出 | ✅ 真机已验 | 复制入口提到区块级（只跑快速读也可复制）；D1/D2/D3/D4/D6 PASS，D5 ⚠️ 缺「读得到但认不出身份」物料。 |
+
+> 总账 **25 PASS / 0 FAIL / 7 PENDING**（PENDING 一律不算通过）；9 组拆红（A1/B2/C7/E1/A2/B4/D4/B6/A3）每组只让点名那条变红；114/114 套件 6339 断言；红线栅栏代码级 0 命中。⚠️ 待修 UX：③/⑤ 目标清单「课表」重名（不阻断）。完整报告 `evidence/nfc5-20261211/device/DEVICE-REPORT.md`。
+
+*v1.4 N36/N37/N09 增量迁移 / 2026-12-11*

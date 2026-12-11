@@ -123,9 +123,9 @@ const SPLIT_PAGES = ['SettingsPage', 'AccountSettingsPage', 'AppearanceSettingsP
   'FreeClassroomSettingsPage', 'PageEntriesPage', 'CampusServicesPage',
   'StorageDiagnosticsPage', 'AboutPage'];
 
-// ── G-1：卡目录 11 张，唯一且路由已注册 ──
+// ── G-1：卡目录 12 张（NFC 域批次追加第 12 张），唯一且路由已注册 ──
 {
-  ok(SETTING_CARDS.length === 11, 'G-1 SETTING_CARDS 恰好 11 张卡');
+  ok(SETTING_CARDS.length === 12, 'G-1 SETTING_CARDS 恰好 12 张卡');
   ok(unique(SETTING_CARDS.map((c) => c.title)), 'G-1 卡标题唯一');
   ok(unique(SETTING_CARDS.map((c) => c.subtitle)), 'G-1 卡副标题唯一');
   ok(unique(SETTING_CARDS.map((c) => c.route)), 'G-1 卡路由唯一');

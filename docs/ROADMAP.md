@@ -1,5 +1,16 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-11 alpha.72（versionCode 71→72）NFC 域增量迁移：贴卡即用 + NFC 设置页 + NDEF 贴纸（3 真缺口 + 2 收尾）**：
+> - 背景：2026-11-26 审计的 NFC 缺口清单已过期——**N34「我的校园卡」、N35 学号持久化、N31 诊断结果增强主体其实早已落地**（`SavedCardLogic/SavedCardStore` + `NfcPage` 接线；`NfcDump` + 「仅看有数据/展开全部/复制诊断文本」）。本轮先逐行核实代码，把真实范围收敛为 3 真缺口 + 2 收尾，没有重复实现。
+> - ✅ **N36 贴卡即用**：`corelogic/NfcTapLogic.ts`（`tapAction` 三输入状态机 + `decideTap` 单出口，顺序**贴纸→我的卡→忽略**）、`data/NfcTapStore.ts`（`nfc_tap_*` 独立命名空间，`forgetCard()` 只删 `card_*` 永不波及开关）、`service/NfcTapService.ts`（不 import router，只写 `AppStorage('ui_nfc_tap'/'ui_nfc_sticker')`）、`NfcService` 由布尔 `running` 改 **owner 三态**（`none|page|tap`，`startPage` 可抢占 tap、`startTap` 不抢占 page）。仅前台监听、默认关、未存卡置灰、目标白名单 = `NAV_MODULES`(6)+`SCHEDULE_TABS`(5) 不含成绩页、**贴卡不参与任何认证判定**。
+> - ✅ **N37 NFC 设置页**：`NfcPage` 重组为 5 区块（能力/我的卡/贴卡即用/读卡诊断/贴纸快捷），**只重排不重写**——5 个读卡模式（快速读/6982/深度 365/Classic 80/基础轮）与去重、折叠逻辑全保留；入口挂设置索引第 11 卡 +「页面与查找」，两处同一页（「关于」保持第 12/最后）。
+> - ✅ **N09 NDEF 贴纸解析（只读方向）**：`corelogic/NdefShortcutLogic.ts`，用 `decodeUriPayload` 的**原始 URI**（不是展示串 `URI：xxx`），白名单外静默忽略，忽略 `v=2` 等附加参数；命中后「显示目标名 + 一次显式点击」，不静默跳转。
+> - ✅ **N31-R**：「复制诊断文本」从 `if (deepMode)` 里提到区块级，只跑快速读时也能复制；**N35-R**：学号回填回归通过（`Debounce` 三重兜底）。
+> - ✅ **真机 25 PASS / 0 FAIL / 7 PENDING**（`evidence/nfc5-20261211/device/`，设备 `4CY9K25614019980`，装后 `bm dump` **72 / 1.0.0-alpha.72**）：B4 五模式零回退（快速读姓名/学号已核对、6982 三段、深度 365、Classic 80、PSE 9000/PPSE 6A82）；A2 同一张卡两个落点（seat/timetable）；A6 前后台 stop/start；A3 第二张卡（UID `E7 1B 9E 5D`）两次投递均 `tap ignored`、零跳转零 toast 零震动；B5 忘卡不清开关/学号；B6 杀进程重启名片/开关/目标全保持；D1/D4/D6 复制导出分项取证。
+> - ⚠️ **7 条 PENDING（如实，不写成通过）**：A4 未登录贴卡（要登出清会话，代价大，不做）｜A8 UID 归一化（`hdc shell` 无 root 写不进沙箱，`test-nfctap` 78 条含 `77:75:F0:7B→7775F07B` 已覆盖）｜B3 无 NFC 机型（只有一台带 NFC 真机）｜C4/C5 贴纸解析（**无 NDEF 贴纸**，靠 C1-C3 单测 + C6 栅栏）｜E2 写盘次数（不可观测，E1 间接证明）｜D5「读得到但认不出身份」场景（缺物料）。
+> - 门：114/114 套件 **6339 断言**（111→114，新增 test-nfctap 78 / test-ndefshortcut 75 / test-nfctapwire 112）；BUILD SUCCESSFUL 0 ERROR；**9 组拆红**（A1/B2/C7/E1/A2/B4/D4/B6/A3）每组只让点名那条变红；红线栅栏代码级命中 0（`0x82` 仅 1 处注释、基线既有）。
+> - ⚠️ **待修 UX（不阻断）**：③/⑤ 目标清单「课表」重复两次（模块默认页签与课表页签同名），提交后单独修。设备已还原干净态（开关关、忘卡、学号保留）。详见 `evidence/nfc5-20261211/device/DEVICE-REPORT.md`。
+
 > **2026-12-08/09 alpha.71（versionCode 70→71）G07 域剩余项真机集中验 + G07-05 缩放滑杆布局修复**：
 > - ✅ **G07 真机集中验（6 项）**：设备 `4CY9K25614019980`，一手证据 `evidence/g07-device-20261208/`。G07-04「已定位到」只弹一次 ✅（切走切回不再弹，补上此前遗留动态项）；G07-14 ODbL 署名点击拉起系统浏览器 ✅；G07-06 外链策略 ✅（内部域不踢浏览器、外部交系统）；G07-01 空教室「隐藏不空闲」开关 UI 默认值+落盘 ✅；G07-02 阈值 UI 初值 5 分钟 ✅；G07-09 关于页自动检查开关 UI/落盘/自动检查行为 ✅。`check-g07-device.py` 18/18 + 6 组拆红真红；静态守卫 43 断言 + 5 组源码拆红。
 > - 🔧 **真机发现 G07-05 缺陷并修复**：`MapPage.ets` 底部设置栏 `.position({x:0,y:'100%'}) + .markAnchor({x:0,y:0})` 把面板锚在内容区底边（y≈2587），落进 `BottomNavBar`（设备 y∈[2604,2760]）被覆盖，Slider 在 dumpLayout 全树 0 命中、倍率无法调到 3.0。改 `.markAnchor({x:0,y:'100%'})` 让面板底边贴内容区底边、整体上移，Slider 命中 `[67,2385][1157,2520]`（下界 2520 < 底栏 2604）。

@@ -1,0 +1,48 @@
+{
+ "layouts": {
+  "settings_fresh": [
+   "layout-03-nfcpage-top.json",
+   "layout-04-nfcpage-mid.json"
+  ],
+  "settings_from_entries": [
+   "layout-06-nfcpage-from-entries-top.json",
+   "layout-09-nfcpage-from-entries-bottom.json"
+  ],
+  "settings_read": [
+   "layout-seg1-quickread.json",
+   "layout-seg1-probe.json"
+  ],
+  "seat_after_tap": "layout-a2-land-seat.json",
+  "settings_after_forget": "layout-seg5-after-forget.json",
+  "settings_relaunch": "layout-b6-relaunch.json",
+  "settings_deep_expanded": "layout-seg2-deep-expanded.json"
+ },
+ "logs": [
+  "hilog-nfc5.log"
+ ],
+ "prefs": {},
+ "dump_text": "dump-text.txt",
+ "dump_text_authgate": "dump-text-authgate.txt",
+ "dump_text_nocard": "",
+ "observations": {
+  "b1_same_page": true,
+  "e1_filled": "1120****55",
+  "a2_tap_schedule_first": true,
+  "a2_tap_seat": true,
+  "a5_inpage_read_ok": true,
+  "a6_background_no_nav": true,
+  "a7_switch_off_no_reaction": true,
+  "b4_quick_name": true,
+  "b4_quick_student_id": true,
+  "b4_gate_three_parts": true,
+  "b4_deep_lines": 365,
+  "b4_classic_lines": 80,
+  "b4_first_round_two_sw": true,
+  "b6_target": "timetable",
+  "d2_expanded_all": true,
+  "d1_toast": true,
+  "a3_no_toast": true,
+  "a3_no_nav": true,
+  "a3_no_vibrate": true
+ }
+}

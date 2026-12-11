@@ -8,7 +8,21 @@
  * ## 生命周期
  * 页面 `aboutToAppear` 后调 `start`，`aboutToDisappear` 必须 `stop`。
  * `tag.on('readerMode')` 同一 elementName 重复注册会报 3100202（真机待验），
- * 所以服务内部用 `running` 做幂等，页面不需要自己防重。
+ * 所以服务内部做幂等，页面不需要自己防重。
+ *
+ * ## ⚠️ readerMode 只有**一个注册位**，所以必须记「谁占着」（owner 三态）
+ * 后注册会顶掉先注册，任一方 `off` 会一起关掉。只用一个布尔 `running` 表达不了
+ * 「谁占着」，症状是：贴卡监听已注册时，页面调 `start()` 拿到 `true` 却**一个回调都收不到**
+ * （静默假成功，极难排查）。所以这里用 `owner: 'none' | 'page' | 'tap'`：
+ * - `startPage` 可**抢占** tap（用户点「开始读卡」是显式意图，必须生效）；
+ * - `startTap` **不抢占**页面（常驻监听是背景行为，不能把用户正在用的诊断页顶掉）；
+ * - `stop(by)` 只有 owner 与 `by` 匹配才真停（`by='all'` 除外）。
+ *
+ * | 当前 owner | `startPage()` | `startTap()` | `stop('page')` | `stop('tap')` | `stop('all')` |
+ * |---|---|---|---|---|---|
+ * | `none` | 注册 → `page`，true | 注册 → `tap`，true | 无操作 | 无操作 | 无操作 |
+ * | `page` | 已注册 → true（幂等） | **false，不动** | 真停 → `none` | 无操作 + warn | 真停 → `none` |
+ * | `tap` | 先强停再注册 → `page`，true | 已注册 → true | 无操作 + warn | 真停 → `none` | 真停 → `none` |
  *
  * ## 线程
  * 回调里只做纯解析 + NDEF 读取；APDU 等阻塞操作后续放异步链，不在这里做。
@@ -32,14 +46,23 @@ import {
 import type { GateObservation, GateReport } from '../corelogic/AuthGateLogic.ts';
 import {
   capabilityFrom,
+  cardKindOf,
+  decodeUriPayload,
   hasTech,
   ndefRecordText,
   summarizeTag,
   techListText
 } from '../corelogic/NfcLogic.ts';
-import type { NfcCapability } from '../corelogic/NfcLogic.ts';
+import type { CardKind, NfcCapability } from '../corelogic/NfcLogic.ts';
+import { decode as decodeShortcut } from '../corelogic/NdefShortcutLogic.ts';
 import type { NfcTagInfoLike } from '../corelogic/NfcModels.ts';
 import { info, warn } from '../core/log/BitLog.ts';
+
+/** 谁占着唯一的 readerMode 注册位。 */
+export type NfcReaderOwner = 'none' | 'page' | 'tap';
+
+/** `stop` 的作用域：`'page'`/`'tap'` 只停自己，`'all'` 强制停（仅能力失效时用）。 */
+export type NfcStopScope = 'page' | 'tap' | 'all';
 
 /** 一次读卡结果（页面直接用）。 */
 export interface NfcScanResult {
@@ -50,6 +73,12 @@ export interface NfcScanResult {
   ndef: string[];
   /** 取 NDEF 失败时的可读原因；正常为空串。 */
   ndefError: string;
+  /** NDEF URI 记录解出的**原始 URI**（诊断/导出用；不含 `URI：` 前缀）。 */
+  uris: string[];
+  /** 首个命中白名单的贴纸目标 contentId；`''` = 不是我们的贴纸。 */
+  shortcut: string;
+  /** 卡大类（与 `NfcLogic.cardKindOf` 同一判据，避免页面另写一份）。 */
+  cardKind: CardKind;
 }
 
 /** APDU 快速读的一次完整结果（#152）。 */
@@ -84,7 +113,10 @@ export interface AuthGateResult {
 }
 
 function emptyResult(): NfcScanResult {
-  return { uid: '', techs: '', apdu: false, classic: false, ndef: [], ndefError: '' };
+  return {
+    uid: '', techs: '', apdu: false, classic: false, ndef: [], ndefError: '',
+    uris: [], shortcut: '', cardKind: 'unknown'
+  };
 }
 
 /**
@@ -97,13 +129,19 @@ function gbkDecoder(bytes: number[]): string {
 }
 
 export class NfcService {
-  private static running: boolean = false;
+  /** 当前占着 readerMode 注册位的是谁（三态，不可退化成布尔）。 */
+  private static owner: NfcReaderOwner = 'none';
   private static element: bundleManager.ElementName = {
     bundleName: BUNDLE_NAME,
     abilityName: ENTRY_ABILITY,
     moduleName: 'entry'
   };
   private static callback: ((err: BusinessError, info: tag.TagInfo) => void) | null = null;
+
+  /** 当前 owner（`NfcTapService` 据此判断 tap 是否已在跑）。 */
+  static currentOwner(): NfcReaderOwner {
+    return NfcService.owner;
+  }
 
   /** 三态能力检测；不抛。 */
   static capability(): NfcCapability {
@@ -125,16 +163,22 @@ export class NfcService {
   }
 
   /**
-   * 开始前台读卡。
+   * 开始**页面**读卡（原 `start` 的更名；`start` 保留为同义别名，既有调用点不必改）。
+   *
+   * owner 三态行为：`page` → 幂等 true；`tap` → 先强停再注册（显式意图优先）；
+   * `none` → 直接注册。
+   *
    * @returns false = 注册失败/无 NFC 能力；调用方要显示明确文案。
    */
-  static start(onResult: (r: NfcScanResult) => void,
+  static startPage(onResult: (r: NfcScanResult) => void,
     onCard?: (tagInfo: tag.TagInfo, r: NfcScanResult) => void): boolean {
-    if (NfcService.running) {
+    if (NfcService.owner === 'page') {
       return true;
     }
-    if (NfcService.capability() !== 'enabled') {
-      return false;
+    if (NfcService.owner === 'tap') {
+      // 用户点「开始读卡」是显式意图，必须生效；正常情况下 NfcTapService 早已让位，
+      // 这里只是兜底（防「拿到 true 却收不到回调」的静默假成功）。
+      NfcService.forceStop('page 抢占 tap');
     }
     const cb = (err: BusinessError, info: tag.TagInfo): void => {
       if (err) {
@@ -155,16 +199,62 @@ export class NfcService {
         onResult(r);
       });
     };
+    return NfcService.attach('page', cb);
+  }
+
+  /** `startPage` 的同义别名（保留旧名，既有调用点零改动）。 */
+  static start(onResult: (r: NfcScanResult) => void,
+    onCard?: (tagInfo: tag.TagInfo, r: NfcScanResult) => void): boolean {
+    return NfcService.startPage(onResult, onCard);
+  }
+
+  /**
+   * 开始**贴卡监听**（N36-c）。**不抢占页面**：`owner==='page'` 时返回 false
+   * 且不注册，由调用方下次 `sync()` 重试（用户返回诊断页后自然会重算）。
+   *
+   * ⚠️ 这条路径只读 UID / tech / NDEF，**绝不跑 APDU**（贴一下就走，不能卡几百毫秒）。
+   */
+  static startTap(onTap: (tagInfo: tag.TagInfo, r: NfcScanResult) => void): boolean {
+    if (NfcService.owner === 'tap') {
+      return true;
+    }
+    if (NfcService.owner === 'page') {
+      warn('NfcService startTap refused: owner=page（诊断页正在读卡，等它让位）');
+      return false;
+    }
+    const cb = (err: BusinessError, tagInfo: tag.TagInfo): void => {
+      if (err) {
+        warn('NfcService tap callback err: ' + JSON.stringify(err));
+        return;
+      }
+      if (!tagInfo) {
+        return;
+      }
+      NfcService.readTag(tagInfo).then((r: NfcScanResult) => {
+        onTap(tagInfo, r);
+      }).catch((e: Error) => {
+        warn('NfcService tap readTag fail: ' + e.message);
+      });
+    };
+    return NfcService.attach('tap', cb);
+  }
+
+  /** 真正注册 readerMode；调用前必须已确认 owner 允许（三态判断在调用方）。 */
+  private static attach(owner: NfcReaderOwner,
+    cb: (err: BusinessError, info: tag.TagInfo) => void): boolean {
+    if (NfcService.capability() !== 'enabled') {
+      return false;
+    }
     try {
       tag.on('readerMode', NfcService.element, [
         tag.NFC_A, tag.NFC_B, tag.NFC_F, tag.NFC_V
       ], cb);
       NfcService.callback = cb;
-      NfcService.running = true;
-      info('NfcService reader started');
+      NfcService.owner = owner;
+      info('NfcService reader started owner=' + owner);
       return true;
     } catch (e) {
-      warn('NfcService start fail: ' + JSON.stringify(e));
+      warn('NfcService start fail owner=' + owner + ': ' + JSON.stringify(e));
       return false;
     }
   }
@@ -522,29 +612,54 @@ export class NfcService {
     return out.join(' ');
   }
 
-  /** 停止前台读卡；未启动时静默返回（不抛 3100203）。 */
-  static stop(): void {
-    if (!NfcService.running) {
+  /**
+   * 停止读卡。**只有 owner 与 `by` 匹配才真停**（`by='all'` 强制停，仅能力失效时用）。
+   *
+   * 默认参数 `'page'` 保住既有调用点（`NfcPage` 进/离页与能力失效）的语义不变。
+   */
+  static stop(by: NfcStopScope = 'page'): void {
+    if (by === 'all') {
+      NfcService.forceStop('stop(all)');
       return;
     }
+    if (NfcService.owner === 'none') {
+      return;  // 未启动时静默返回（不抛 3100203）
+    }
+    if (NfcService.owner !== by) {
+      warn('NfcService stop(' + by + ') ignored: owner=' + NfcService.owner);
+      return;
+    }
+    NfcService.forceStop('stop(' + by + ')');
+  }
+
+  /** 无条件注销 readerMode（内部用；不做 owner 判断）。 */
+  private static forceStop(reason: string): void {
+    if (NfcService.owner === 'none') {
+      return;
+    }
+    const prev: NfcReaderOwner = NfcService.owner;
     try {
       if (NfcService.callback !== null) {
         tag.off('readerMode', NfcService.element, NfcService.callback);
       } else {
         tag.off('readerMode', NfcService.element);
       }
-      info('NfcService reader stopped');
+      info('NfcService reader stopped owner=' + prev + ' reason=' + reason);
     } catch (e) {
       warn('NfcService stop fail: ' + JSON.stringify(e));
     }
-    NfcService.running = false;
     NfcService.callback = null;
+    NfcService.owner = 'none';
   }
 
-  /** 读一张卡：UID/tech + 可选 NDEF。只读，不 connect IsoDep。 */
+  /** 读一张卡：UID/tech + 可选 NDEF（含原始 URI 与贴纸目标）。只读，不 connect IsoDep。 */
   private static async readTag(tagInfo: tag.TagInfo): Promise<NfcScanResult> {
     const like: NfcTagInfoLike = { uid: tagInfo.uid, technology: tagInfo.technology };
     const ndef: string[] = [];
+    /** NDEF URI 记录的**原始** URI（不是 `URI：xxx` 展示串）。 */
+    const uris: string[] = [];
+    /** 首个命中白名单的贴纸目标。 */
+    let shortcut: string = '';
     let ndefError: string = '';
     if (hasTech(tagInfo.technology, tag.NDEF)) {
       try {
@@ -553,7 +668,19 @@ export class NfcService {
         const records = msg.getNdefRecords();
         for (let i = 0; i < records.length; i++) {
           const r = records[i];
+          // 既有展示串（`URI：xxx` / `文本：xxx`），N37-d 不许删
           ndef.push(ndefRecordText(r.tnf, r.rtdType, r.payload));
+          // ⚠️ 贴纸匹配必须用**原始 payload**：展示串带 `URI：` 前缀，永远匹配不上。
+          if (r.tnf === 1 && r.rtdType.length > 0 && r.rtdType[0] === 0x55) {
+            const uri: string = decodeUriPayload(r.payload);
+            uris.push(uri);
+            if (shortcut.length === 0) {
+              const id: string = decodeShortcut(uri);
+              if (id.length > 0) {
+                shortcut = id;
+              }
+            }
+          }
         }
       } catch (e) {
         ndefError = (e as Error).message;
@@ -561,14 +688,18 @@ export class NfcService {
       }
     }
     const s = summarizeTag(like, ndef);
-    info('NfcService scan uid=' + s.uid + ' tech=' + s.techs + ' ndef=' + ndef.length);
+    info('NfcService scan uid=' + s.uid + ' tech=' + s.techs + ' ndef=' + ndef.length +
+      ' uris=' + uris.length + ' shortcut=' + (shortcut.length > 0 ? shortcut : '-'));
     return {
       uid: s.uid,
       techs: techListText(tagInfo.technology),
       apdu: s.apdu,
       classic: s.classic,
       ndef: s.ndef,
-      ndefError: ndefError
+      ndefError: ndefError,
+      uris: uris,
+      shortcut: shortcut,
+      cardKind: cardKindOf(tagInfo.technology)
     };
   }
 }

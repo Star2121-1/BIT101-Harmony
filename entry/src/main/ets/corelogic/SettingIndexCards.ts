@@ -1,12 +1,15 @@
 /**
- * G07-11 · 设置一级索引的 11 张入口卡目录（唯一真相）。
+ * G07-11 · 设置一级索引的 **12** 张入口卡目录（唯一真相）。
  *
  * 为什么单列成纯数据：
  * - 索引页 ForEach 它，零丢失守卫 G-1 也 import 它，两者不可能分叉；
  * - 纯数据零 @kit 依赖，裸 Node 可直接 import 断言（分层铁律：corelogic 不做 I/O）。
  *
- * 每张卡对应 PRD §3 的 C1..C11；目标页路由一律取 SearchNav 常量，
- * 复用页（C6/C11）也在表内，索引页不需要为它们写特例。
+ * 每张卡对应 PRD §3 的 C1..C11；第 12 张是 NFC 域批次追加（N37-c），
+ * 目标页路由一律取 SearchNav 常量，复用页（C6/C11）也在表内，索引页不需要为它们写特例。
+ *
+ * ⚠️ 改这张表**必须**同步 `tools/check-settings-split.mjs` 的 G-1 计数，
+ * 否则全仓 CI 立刻红（这是设计好的守卫，不是障碍）。
  */
 
 import {
@@ -20,6 +23,7 @@ import {
   PAGE_PAGE_ENTRIES,
   PAGE_CAMPUS_SERVICES,
   PAGE_STORAGE_DIAGNOSTICS,
+  PAGE_NFC,
   PAGE_ABOUT
 } from './SearchNav.ts';
 
@@ -30,7 +34,7 @@ export interface SettingCard {
   route: string;
 }
 
-/** 11 张入口卡，顺序与 PRD §3 定稿一致（Android 8 卡骨架 + 我方 4 特有卡 - 话廊空卡）。 */
+/** 12 张入口卡，顺序与 PRD §3 定稿一致（Android 8 卡骨架 + 我方 4 特有卡 - 话廊空卡 + NFC 卡）。 */
 export const SETTING_CARDS: SettingCard[] = [
   {
     title: '账号设置',
@@ -81,6 +85,11 @@ export const SETTING_CARDS: SettingCard[] = [
     title: '存储与诊断',
     subtitle: '缓存清理与反馈信息',
     route: PAGE_STORAGE_DIAGNOSTICS
+  },
+  {
+    title: 'NFC 校园卡',
+    subtitle: '只读诊断与贴卡即用',
+    route: PAGE_NFC
   },
   {
     title: '关于',

@@ -1,0 +1,41 @@
+NFC5 红线栅栏静态检索 —— 命中数必须 = 0
+时间 = 2026-12-11T01:10:45+08:00
+范围 = entry/src/main/ets（除特别标注）
+
+── R-2 写 NDEF / 格式化贴纸 / 待写队列
+   命令: grep -rInE 'writeNdef|writeNdefMessage|NdefFormatable\.format|pendingWrite' entry/src/main/ets
+   命中: 0
+
+── R-7 EXTERNAL AUTHENTICATE(82)
+   命令: grep -rInE '0x82' entry/src/main/ets
+   命中: 1
+entry/src/main/ets/corelogic/CardProbeLogic.ts:208: * 无论哪种都**不继续发 EXTERNAL AUTHENTICATE（0x82 不在只读白名单）**——
+
+── R-3 HCE / 卡模拟
+   命令: grep -rInE 'cardEmulation|startHce' entry/src/main/ets
+   命中: 0
+
+── R-11 后台任务 API
+   命令: grep -rInE 'requestSuspendDelay|backgroundTaskManager|startBackgroundRunning|wantAgent.*Background' entry/src/main/ets
+   命中: 0
+
+── N09 写方向（编码函数）
+   命令: grep -rInE 'encode\(' entry/src/main/ets/corelogic/NdefShortcutLogic.ts entry/src/main/ets/service/NfcService.ts entry/src/main/ets/service/NfcTapService.ts
+   命中: 0
+
+── N35-R-2 凭据三词（NfcTapStore）
+   命令: grep -rInE 'password|token|cookie' entry/src/main/ets/data/NfcTapStore.ts
+   命中: 0
+
+── N35-R-2 凭据三词（SavedCardStore）
+   命令: grep -rInE 'password|token|cookie' entry/src/main/ets/data/SavedCardStore.ts
+   命中: 0
+
+── R-7 复核：0x82 的 1 处命中是**注释**，不是代码（见上：CardProbeLogic.ts:208 的 \* 文档行）
+   该行在基线 alpha.71 就存在，本批未改该文件（git status 可证）。
+   命令（去注释行后重扫）:
+     grep -rInE '0x82' entry/src/main/ets | grep -vE ':[0-9]+: *\*|:[0-9]+: *//' | wc -l
+   命中: 0
+
+── 结论：所有栅栏「代码层」命中数 = 0；唯一 1 处为基线既有的红线声明注释。
+── 补充：git status 未列 CardProbeLogic.ts ⇒ 本批零改动，属于既有基线。

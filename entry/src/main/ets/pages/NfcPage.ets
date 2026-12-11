@@ -1,8 +1,20 @@
 /**
- * NFC 校园卡诊断页（M16-2 + M16-3 快速读）。
+ * NFC 校园卡设置页（N37：5 区块重组）。
  *
- * 只读：UID / technology / NDEF / APDU 快速读（姓名·学号·疑似日期）。
- * 明确不做写卡、HCE、支付、闸机。
+ * ## 页面结构（顺序即判据 B2，别调）
+ * ① 能力自检 → ② 我的校园卡 → ③ 贴卡即用 → ④ 读卡诊断 → ⑤ 贴纸快捷
+ *
+ * ⚠️ **只重排、不重写**：`runProbe / runFirstRound / runAuthGate / runDeep / runClassic`
+ * 五个读卡模式、`lastProbedUid` 去重、`shownDeepLines()` 过滤逻辑全部原样搬运 ——
+ * 这些行为已在 alpha.17–62 真机验过，动它们要按 B4 全量重验。
+ *
+ * ## 只读
+ * UID / technology / NDEF / APDU 快速读 / 深度 dump / Classic dump / 6982 门只读研究。
+ * 明确不做写卡、写 NDEF、HCE、模拟刷卡、支付、闸机，也不试第二密钥、不猜门后内容。
+ *
+ * ## 与「贴卡即用」的互斥（A5）
+ * 进页 `NfcTapService.setPageActive(true)` 让出唯一 readerMode 注册位，
+ * 离页 `setPageActive(false)` 按**当前**设置重新评估（不缓存旧状态）。
  */
 
 import { router, promptAction } from '@kit.ArkUI';
@@ -11,7 +23,9 @@ import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
 import { NfcService, NfcScanResult } from '../service/NfcService.ts';
-import type { NfcCapability } from '../corelogic/NfcLogic.ts';
+import { NfcTapService } from '../service/NfcTapService.ts';
+import type { NfcCapability, CardKind } from '../corelogic/NfcLogic.ts';
+import { cardKindLabel } from '../corelogic/NfcLogic.ts';
 import type { ProbeLine } from '../corelogic/CardProbeRunner.ts';
 import type { GateReport } from '../corelogic/AuthGateLogic.ts';
 import type { DumpLine } from '../corelogic/DeepScanLogic.ts';
@@ -26,7 +40,16 @@ import {
 import {
   loadCard, saveCard, forgetCard, loadStudentInput, saveStudentInput
 } from '../data/SavedCardStore.ts';
-import { dumpText, hasDumpData, type DumpInput } from '../corelogic/NfcDump.ts';
+import type { NfcTapSettings } from '../data/NfcTapStore.ts';
+import { STORAGE_NFC_STICKER } from '../corelogic/NfcTapLogic.ts';
+import { labelOf as shortcutLabelOf } from '../corelogic/NdefShortcutLogic.ts';
+import { createDebouncer } from '../corelogic/Debounce.ts';
+import type { Debouncer } from '../corelogic/Debounce.ts';
+import { dumpText, hasDumpData, hasProbeData, classicSummaryText } from '../corelogic/NfcDump.ts';
+import type { DumpInput } from '../corelogic/NfcDump.ts';
+import { NfcSectionTitle } from '../components/nfc/NfcSectionTitle.ets';
+import { NfcTapSection } from '../components/nfc/NfcTapSection.ets';
+import { NfcStickerSection } from '../components/nfc/NfcStickerSection.ets';
 import { info, warn } from '../core/log/BitLog.ts';
 
 @Entry
@@ -34,6 +57,9 @@ import { info, warn } from '../core/log/BitLog.ts';
 struct NfcPage {
   @StorageLink(STORAGE_DARK) isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
+  /** ⑤ 区块：最近一次命中白名单的贴纸目标（`NfcTapService` 写，这里只读）。 */
+  @StorageLink(STORAGE_NFC_STICKER) stickerId: string = '';
+
   @State cap: NfcCapability = 'unsupported';
   @State scanning: boolean = false;
   @State gotCard: boolean = false;
@@ -41,7 +67,12 @@ struct NfcPage {
   @State techs: string = '';
   @State apdu: boolean = false;
   @State classic: boolean = false;
+  @State cardKind: CardKind = 'unknown';
   @State ndef: string[] = [];
+  /** NDEF URI 记录的原始 URI（诊断/导出用，N09 只读方向）。 */
+  @State uris: string[] = [];
+  /** 本次贴的是不是我们的贴纸（白名单内的 contentId）。 */
+  @State shortcut: string = '';
   @State error: string = '';
   // APDU 快速读（M16-3）
   @State studentIdInput: string = '';
@@ -69,13 +100,26 @@ struct NfcPage {
   @State deepBusy: boolean = false;
   @State deepLines: DumpLine[] = [];
   @State deepError: string = '';
-  /** F05-06：默认只列有数据的流水；展开后条数 == deepLines.length。 */
+  /** F05-06 / N31-R-2：默认只列有数据的流水（**probe 与 deep 共用**）；展开后条数 == 总数。 */
   @State showAllProbe: boolean = false;
   // Mifare Classic 全扇区只读 dump（#153）
   @State classicMode: boolean = false;
   @State classicBusy: boolean = false;
   @State classicLines: ClassicLine[] = [];
   @State classicError: string = '';
+  // ③ 贴卡即用（N36）
+  @State tapEnabled: boolean = false;
+  @State tapTarget: string = '';
+
+  /**
+   * N35-R-1：学号写盘防抖（尾触发 300ms）。
+   * 三重兜底保证「最后一次输入不丢」：`onBlur` flush + `aboutToDisappear` flush + 尾触发。
+   */
+  private sidDebouncer: Debouncer = createDebouncer(300, (v: string): void => {
+    saveStudentInput(v).catch((e: Error) => {
+      warn('NFC save student input fail: ' + JSON.stringify(e));
+    });
+  });
 
   private tk(): GridTokens {
     return gridTokens(this.isDark, getPalette(this.paletteName));
@@ -97,6 +141,11 @@ struct NfcPage {
     return '系统没有报告 NFC 能力。模拟器不支持 NFC；换一台带 NFC 的鸿蒙手机才能读卡。';
   }
 
+  /** 卡大类一行（复用 `NfcLogic.cardKindLabel`，不另写一份判据）。 */
+  private cardKindText(): string {
+    return cardKindLabel(this.cardKind);
+  }
+
   private ndefText(): string {
     if (this.ndef.length === 0) {
       return '';
@@ -107,14 +156,22 @@ struct NfcPage {
   private refreshCap(): void {
     this.cap = NfcService.capability();
     if (this.cap !== 'enabled') {
-      NfcService.stop();
+      // 能力失效时用 'all' 强制停（'page' 只停页面自己，停不掉 tap）
+      NfcService.stop('all');
       this.scanning = false;
     }
   }
 
+  /** 读完卡 / 忘卡 / 改开关后让贴卡服务重算一次（它自己现读名片与设置）。 */
+  private refreshTap(): void {
+    NfcTapService.refresh().catch((e: Error) => {
+      warn('NFC tap refresh fail: ' + JSON.stringify(e));
+    });
+  }
+
   private toggleScan(): void {
     if (this.scanning) {
-      NfcService.stop();
+      NfcService.stop('page');
       this.scanning = false;
       return;
     }
@@ -125,7 +182,10 @@ struct NfcPage {
     this.techs = '';
     this.apdu = false;
     this.classic = false;
+    this.cardKind = 'unknown';
     this.ndef = [];
+    this.uris = [];
+    this.shortcut = '';
     this.probeLines = [];
     this.identity = null;
     this.probeError = '';
@@ -139,15 +199,19 @@ struct NfcPage {
     this.classicLines = [];
     this.classicError = '';
     this.lastProbedUid = '';
-    const ok: boolean = NfcService.start((r: NfcScanResult) => {
+    const ok: boolean = NfcService.startPage((r: NfcScanResult) => {
       this.gotCard = true;
       this.uid = r.uid;
       this.techs = r.techs;
       this.apdu = r.apdu;
       this.classic = r.classic;
+      this.cardKind = r.cardKind;
       this.ndef = r.ndef;
+      this.uris = r.uris;
+      this.shortcut = r.shortcut;
       this.error = r.ndefError.length > 0 ? ('NDEF 读取失败：' + r.ndefError) : '';
-      info('NFC page scan uid=' + r.uid + ' tech=' + r.techs);
+      info('NFC page scan uid=' + r.uid + ' tech=' + r.techs +
+        ' shortcut=' + (r.shortcut.length > 0 ? r.shortcut : '-'));
     }, (tagInfo, r) => {
       // 快速读/深度/认证门要 CPU 卡(APDU)；Classic dump 只要有 Classic 层。
       // 同一 UID 贴着反复触发时只跑一次。
@@ -310,8 +374,13 @@ struct NfcPage {
   }
 
   aboutToAppear(): void {
+    // ① 先让位：把唯一 readerMode 注册位从 tap 手里收回（A5 第一段）
+    NfcTapService.setPageActive(true);
+    // ② 幂等初始化（Index 已调过；这里兜底保证 enabled/target 已从盘里读出来）
+    NfcTapService.init();
     this.refreshCap();
     this.loadSaved();
+    this.loadTap();
   }
 
   /** F05-01：读回名片 + 学号输入框（读失败留空态，不阻塞诊断页）。 */
@@ -324,10 +393,22 @@ struct NfcPage {
     }
   }
 
+  /** ③ 回填：开关与目标页（N37-f：进页即从盘里读回，不是内存默认值）。 */
+  private async loadTap(): Promise<void> {
+    try {
+      const s: NfcTapSettings = await NfcTapService.loadSettings();
+      this.tapEnabled = s.enabled;
+      this.tapTarget = s.target;
+    } catch (e) {
+      warn('NFC load tap settings fail: ' + JSON.stringify(e));
+    }
+  }
+
   /** F05-01：合并新读到的名片并落盘；内容没变就不写盘（sameContent 不含 savedAt）。 */
   private async persistCard(fresh: SavedCard): Promise<void> {
     const merged: SavedCard = mergeCard(this.savedCard, fresh, fresh.savedAt);
     if (sameContent(this.savedCard, merged)) {
+      this.refreshTap();
       return;
     }
     try {
@@ -337,9 +418,10 @@ struct NfcPage {
     } catch (e) {
       warn('NFC save card fail: ' + JSON.stringify(e));
     }
+    this.refreshTap();
   }
 
-  /** F05-01：忘掉这张卡——名片清空，**学号输入框保留**。 */
+  /** F05-01：忘掉这张卡——名片清空，**学号输入框保留**；贴卡开关也不受影响。 */
   private async forgetSaved(): Promise<void> {
     try {
       await forgetCard();
@@ -348,6 +430,35 @@ struct NfcPage {
     } catch (e) {
       warn('NFC forget card fail: ' + JSON.stringify(e));
     }
+    this.refreshTap();
+  }
+
+  /** ③ 开关：先落盘再让服务重算（失败则回滚 UI，不留下「看起来开了」的假象）。 */
+  private toggleTap(value: boolean): void {
+    this.tapEnabled = value;
+    NfcTapService.setEnabled(value).catch((e: Error) => {
+      warn('NFC tap setEnabled fail: ' + JSON.stringify(e));
+      this.tapEnabled = !value;
+    });
+  }
+
+  /** ③ 目标页 chip。 */
+  private pickTapTarget(contentId: string): void {
+    this.tapTarget = contentId;
+    NfcTapService.setTarget(contentId).catch((e: Error) => {
+      warn('NFC tap setTarget fail: ' + JSON.stringify(e));
+    });
+  }
+
+  /** 学号输入：先更新 UI，再进 300ms 尾触发防抖队列（不每字符写盘）。 */
+  private onStudentIdChange(v: string): void {
+    this.studentIdInput = v;
+    this.sidDebouncer.push(v);
+  }
+
+  /** 失焦立刻落盘（防抖三重兜底之一）。 */
+  private flushStudentId(): void {
+    this.sidDebouncer.flush();
   }
 
   /** F05-06：导出文本只拼已读到的状态；不在此处触发任何读卡/写卡动作。 */
@@ -364,9 +475,44 @@ struct NfcPage {
       firstRoundLines: this.firstRoundLines,
       deepLines: this.deepLines,
       classicLines: this.classicLines,
-      authReport: this.authReport
+      authReport: this.authReport,
+      cardKindLabel: cardKindLabel(this.cardKind),
+      shortcut: this.shortcut,
+      uris: this.uris,
+      dualInterface: this.apdu && this.classic
     };
     return input;
+  }
+
+  /** N31-R-1：只要读到过任何东西，就允许复制（不再藏在深度 dump 分支里）。 */
+  private canCopy(): boolean {
+    return this.uid.length > 0 || this.probeLines.length > 0 || this.firstRoundLines.length > 0 ||
+      this.deepLines.length > 0 || this.classicLines.length > 0 || this.authLines.length > 0;
+  }
+
+  /** 快速读流水里有数据的条数（N31-R-2 的 M）。 */
+  private probeDataCount(): number {
+    let n: number = 0;
+    for (let i = 0; i < this.probeLines.length; i++) {
+      if (hasProbeData(this.probeLines[i])) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  /** 当前展示的快速读流水：默认只列有数据的，展开后全部。 */
+  private shownProbeLines(): ProbeLine[] {
+    if (this.showAllProbe) {
+      return this.probeLines;
+    }
+    const out: ProbeLine[] = [];
+    for (let i = 0; i < this.probeLines.length; i++) {
+      if (hasProbeData(this.probeLines[i])) {
+        out.push(this.probeLines[i]);
+      }
+    }
+    return out;
   }
 
   /** 当前展示的深度流水：默认过滤全零/空数据，展开后全部。 */
@@ -383,6 +529,20 @@ struct NfcPage {
     return out;
   }
 
+  /** N31-R-3：Classic 列表上方的一行汇总。 */
+  private classicSummary(): string {
+    return classicSummaryText(this.classicLines);
+  }
+
+  /** ⑤ 当前该显示的贴纸目标：本次贴的优先，否则用最近一次命中的。 */
+  private stickerIdOf(): string {
+    return this.shortcut.length > 0 ? this.shortcut : this.stickerId;
+  }
+
+  private stickerLabelOf(): string {
+    return shortcutLabelOf(this.stickerIdOf());
+  }
+
   /** 用户点「复制诊断文本」才写剪贴板（参考 DiagnosticsPage.copyAll）。 */
   private async copyDump(): Promise<void> {
     try {
@@ -396,8 +556,90 @@ struct NfcPage {
   }
 
   aboutToDisappear(): void {
-    NfcService.stop();
+    // N35-R-1 三重兜底之二：离页无条件 flush，不丢最后一位学号
+    this.sidDebouncer.flush();
+    NfcService.stop('page');
+    // A5 第二段：按当前设置重新评估是否恢复贴卡监听
+    NfcTapService.setPageActive(false);
     info('NFC page disappear, reader stopped');
+  }
+
+  /** ④ 区块的 5 个读卡模式按钮（顺序与文案真机验过，别动）。 */
+  @Builder
+  modeButtons() {
+    Column() {
+      Row() {
+        Button('快速读名片')
+          .fontSize(11).layoutWeight(1).height(36)
+          .backgroundColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
+            ? this.tk().primary : this.tk().surface2)
+          .fontColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
+            ? this.tk().onPrimary : this.tk().onSurface)
+          .onClick(() => {
+            this.authMode = false; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
+          })
+        Button('研究 6982')
+          .fontSize(11).layoutWeight(1).height(36).margin({ left: 4 })
+          .backgroundColor(this.authMode ? this.tk().primary : this.tk().surface2)
+          .fontColor(this.authMode ? this.tk().onPrimary : this.tk().onSurface)
+          .onClick(() => {
+            this.authMode = true; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
+          })
+      }.width('100%')
+      Row() {
+        Button('深度 dump')
+          .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
+          .backgroundColor(this.deepMode ? this.tk().primary : this.tk().surface2)
+          .fontColor(this.deepMode ? this.tk().onPrimary : this.tk().onSurface)
+          .onClick(() => {
+            this.deepMode = true; this.authMode = false; this.classicMode = false; this.firstRoundMode = false;
+          })
+        Button('Classic dump')
+          .fontSize(11).layoutWeight(1).height(36).margin({ top: 6, left: 4 })
+          .backgroundColor(this.classicMode ? this.tk().primary : this.tk().surface2)
+          .fontColor(this.classicMode ? this.tk().onPrimary : this.tk().onSurface)
+          .onClick(() => {
+            this.classicMode = true; this.authMode = false; this.deepMode = false; this.firstRoundMode = false;
+          })
+      }.width('100%')
+      Row() {
+        // F05-04：独立基础轮按钮，绝不并入 quickScan 自动路径
+        Button('基础轮（PSE/SFI）')
+          .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
+          .backgroundColor(this.firstRoundMode ? this.tk().primary : this.tk().surface2)
+          .fontColor(this.firstRoundMode ? this.tk().onPrimary : this.tk().onSurface)
+          .onClick(() => {
+            this.firstRoundMode = true; this.authMode = false; this.deepMode = false; this.classicMode = false;
+          })
+      }.width('100%')
+    }.width('100%').margin({ top: 12 })
+  }
+
+  /** ④ 区块的模式说明（文案真机验过，别动）。 */
+  @Builder
+  modeHints() {
+    Column() {
+      if (this.authMode) {
+        Text('只读探测：看 0004 的 6982 是质询-应答门还是权限位门。不认证、不破密钥、不猜门后内容。')
+          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .width('100%').padding({ top: 8 })
+      }
+      if (this.firstRoundMode) {
+        Text('基础轮只读探测：MF → PSE 1PAY.SYS.DDF01（预期 9000）→ SFI 1 记录 1~3 → PPSE（预期 6A82）。拿不到如实显示状态字，不递归下钻。')
+          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .width('100%').padding({ top: 8 })
+      }
+      if (this.deepMode) {
+        Text('全空间只读 dump：FID 0000~00FF + 目录下钻，逐段读到文件末尾。认证门(6982)记录后跳过，不认证、不破密钥。贴卡时间较长，请贴稳。')
+          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .width('100%').padding({ top: 8 })
+      }
+      if (this.classicMode) {
+        Text('Mifare Classic 全扇区只读 dump：只用出厂默认密钥 FFFFFFFFFFFF 作 KeyA 认证，认证失败即跳过、不试其他密钥；只读块，绝不写块或写 NDEF（会损坏卡片）。')
+          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .width('100%').padding({ top: 8 })
+      }
+    }.width('100%')
   }
 
   build() {
@@ -412,16 +654,42 @@ struct NfcPage {
         Button('刷新').fontSize(13)
           .onClick(() => {
             this.refreshCap();
+            this.refreshTap();
           })
       }.width('100%').padding(12)
 
       Scroll() {
         Column() {
-          // F05-01：本机名片（读卡后一直在；「忘掉」只清名片，不清学号输入框）
+          // ══════════ ① 能力自检 ══════════
+          NfcSectionTitle({
+            marker: '1',
+            title: '能力自检',
+            desc: '本机能不能读卡，一眼看清'
+          })
+          Row() {
+            Text(this.capTitle())
+              .fontSize(15).fontWeight(FontWeight.Medium)
+              .fontColor(this.cap === 'enabled' ? this.tk().primary : this.tk().error)
+              .layoutWeight(1)
+            Text(this.cap === 'enabled' ? '只读' : '不可用')
+              .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          }
+          .width('100%').padding(14)
+          .backgroundColor(this.tk().surface).borderRadius(10)
+          Text(this.capHint())
+            .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+            .width('100%').padding({ top: 8 })
+
+          // ══════════ ② 我的校园卡 ══════════
+          NfcSectionTitle({
+            marker: '2',
+            title: '我的校园卡',
+            desc: '读一次就记住；换卡会整张替换，不拼成不存在的人'
+          })
           if (!isBlank(this.savedCard)) {
             Column() {
               Row() {
-                Text('我的校园卡').fontSize(13).fontWeight(FontWeight.Medium)
+                Text('已认下的卡').fontSize(13).fontWeight(FontWeight.Medium)
                   .fontColor(this.tk().onSurface).layoutWeight(1)
                 Text('忘掉这张卡').fontSize(12).fontColor(this.tk().primary)
                   .onClick(() => { this.forgetSaved(); })
@@ -434,105 +702,68 @@ struct NfcPage {
                   .fontSize(10).fontColor(this.tk().textPlaceholder)
                   .width('100%').margin({ top: 4 })
               }
+              Text('「忘掉这张卡」只清名片，不清学号输入框，也不动贴卡即用的开关。')
+                .fontSize(10).fontColor(this.tk().textPlaceholder)
+                .width('100%').margin({ top: 6 })
             }
-            .width('100%').padding(12).margin({ bottom: 8 })
+            .width('100%').padding(12)
             .backgroundColor(this.tk().secondaryContainer).borderRadius(10)
+          } else {
+            Column() {
+              Text('还没认下你的卡').fontSize(13).fontWeight(FontWeight.Medium)
+                .fontColor(this.tk().onSurface).width('100%')
+              Text('到下面「读卡诊断」点「开始读卡」，贴一次你自己的校园卡，就会记在这里。')
+                .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                .width('100%').margin({ top: 6 })
+            }
+            .width('100%').padding(12)
+            .backgroundColor(this.tk().surface).borderRadius(10)
+            .alignItems(HorizontalAlign.Start)
           }
 
-          Row() {
-            Text(this.capTitle())
-              .fontSize(15).fontWeight(FontWeight.Medium)
-              .fontColor(this.cap === 'enabled' ? this.tk().primary : this.tk().error)
-              .layoutWeight(1)
-            Text(this.cap === 'enabled' ? '只读' : '不可用')
-              .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          // ══════════ ③ 贴卡即用 ══════════
+          NfcSectionTitle({
+            marker: '3',
+            title: '贴卡即用',
+            desc: 'App 在前台时贴这张卡，直接落到你选的页面'
+          })
+          NfcTapSection({
+            hasCard: !isBlank(this.savedCard),
+            capability: this.cap,
+            tapOn: this.tapEnabled,
+            targetId: this.tapTarget,
+            cardLineText: cardLine(this.savedCard),
+            onToggle: (value: boolean) => { this.toggleTap(value); },
+            onPickTarget: (contentId: string) => { this.pickTapTarget(contentId); }
+          })
+
+          // ══════════ ④ 读卡诊断 ══════════
+          NfcSectionTitle({
+            marker: '4',
+            title: '读卡诊断',
+            desc: '只读 UID / technology / NDEF / APDU，不写卡、不模拟刷卡'
+          })
+          if (this.cap !== 'enabled') {
+            Text('读卡与诊断功能在这里，但本机现在读不到卡：换一台带 NFC 的鸿蒙手机，' +
+              '或到「设置 → 更多连接 → NFC」打开后再回来。')
+              .fontSize(11).fontColor(this.tk().stateAttention)
+              .width('100%').padding({ bottom: 8 })
           }
-          .width('100%').padding(14)
-          .backgroundColor(this.tk().surface).borderRadius(10)
-
-          Text(this.capHint())
-            .fontSize(12).fontColor(this.tk().onSurfaceVariant)
-            .width('100%').padding({ top: 10 })
-
           if (this.cap === 'enabled') {
             Text('学号（选填，填了才做核对；留空则自动识别并标「疑似」）')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant)
-              .width('100%').padding({ top: 14 })
+              .width('100%').padding({ top: 6 })
             TextInput({ text: this.studentIdInput, placeholder: '如 1120241355' })
               .fontSize(14).width('100%').height(40)
               .onChange((v: string) => {
-                this.studentIdInput = v;
-                saveStudentInput(v).catch((e: Error) => {
-                  warn('NFC save student input fail: ' + JSON.stringify(e));
-                });
+                this.onStudentIdChange(v);
+              })
+              .onBlur(() => {
+                this.flushStudentId();
               })
 
-            Column() {
-              Row() {
-                Button('快速读名片')
-                  .fontSize(11).layoutWeight(1).height(36)
-                  .backgroundColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
-                    ? this.tk().primary : this.tk().surface2)
-                  .fontColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
-                    ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => {
-                    this.authMode = false; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
-                  })
-                Button('研究 6982')
-                  .fontSize(11).layoutWeight(1).height(36).margin({ left: 4 })
-                  .backgroundColor(this.authMode ? this.tk().primary : this.tk().surface2)
-                  .fontColor(this.authMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => {
-                    this.authMode = true; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
-                  })
-              }.width('100%')
-              Row() {
-                Button('深度 dump')
-                  .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
-                  .backgroundColor(this.deepMode ? this.tk().primary : this.tk().surface2)
-                  .fontColor(this.deepMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => {
-                    this.deepMode = true; this.authMode = false; this.classicMode = false; this.firstRoundMode = false;
-                  })
-                Button('Classic dump')
-                  .fontSize(11).layoutWeight(1).height(36).margin({ top: 6, left: 4 })
-                  .backgroundColor(this.classicMode ? this.tk().primary : this.tk().surface2)
-                  .fontColor(this.classicMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => {
-                    this.classicMode = true; this.authMode = false; this.deepMode = false; this.firstRoundMode = false;
-                  })
-              }.width('100%')
-              Row() {
-                // F05-04：独立基础轮按钮，绝不并入 quickScan 自动路径
-                Button('基础轮（PSE/SFI）')
-                  .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
-                  .backgroundColor(this.firstRoundMode ? this.tk().primary : this.tk().surface2)
-                  .fontColor(this.firstRoundMode ? this.tk().onPrimary : this.tk().onSurface)
-                  .onClick(() => {
-                    this.firstRoundMode = true; this.authMode = false; this.deepMode = false; this.classicMode = false;
-                  })
-              }.width('100%')
-            }.width('100%').margin({ top: 12 })
-            if (this.authMode) {
-              Text('只读探测：看 0004 的 6982 是质询-应答门还是权限位门。不认证、不破密钥、不猜门后内容。')
-                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-                .width('100%').padding({ top: 8 })
-            }
-            if (this.firstRoundMode) {
-              Text('基础轮只读探测：MF → PSE 1PAY.SYS.DDF01（预期 9000）→ SFI 1 记录 1~3 → PPSE（预期 6A82）。拿不到如实显示状态字，不递归下钻。')
-                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-                .width('100%').padding({ top: 8 })
-            }
-            if (this.deepMode) {
-              Text('全空间只读 dump：FID 0000~00FF + 目录下钻，逐段读到文件末尾。认证门(6982)记录后跳过，不认证、不破密钥。贴卡时间较长，请贴稳。')
-                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-                .width('100%').padding({ top: 8 })
-            }
-            if (this.classicMode) {
-              Text('Mifare Classic 全扇区只读 dump：只用出厂默认密钥 FFFFFFFFFFFF 作 KeyA 认证，认证失败即跳过、不试其他密钥；只读块，绝不写块或写 NDEF（会损坏卡片）。')
-                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-                .width('100%').padding({ top: 8 })
-            }
+            this.modeButtons()
+            this.modeHints()
 
             Button(this.scanning ? '停止读卡' : '开始读卡')
               .fontSize(14).width('100%').height(42).margin({ top: 14 })
@@ -554,10 +785,28 @@ struct NfcPage {
               .width('100%').padding({ top: 12 })
           }
 
+          // N31-R-1：复制入口提到区块级 —— 只跑快速读时也一定看得到
+          if (this.canCopy()) {
+            Row() {
+              Text('复制诊断文本').fontSize(12).fontColor(this.tk().primary)
+                .onClick(() => {
+                  this.copyDump();
+                })
+              Blank()
+              if (this.probeLines.length > 0 || this.deepLines.length > 0) {
+                Text(this.showAllProbe ? '只看有数据的' : '展开全部')
+                  .fontSize(11).fontColor(this.tk().primary)
+                  .onClick(() => {
+                    this.showAllProbe = !this.showAllProbe;
+                  })
+              }
+            }.width('100%').padding({ top: 12 })
+          }
+
           if (this.uid.length > 0) {
             Text('UID')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant)
-              .width('100%').padding({ top: 18 })
+              .width('100%').padding({ top: 14 })
             Text(this.uid)
               .fontSize(20).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
               .width('100%').padding({ top: 2 })
@@ -583,6 +832,15 @@ struct NfcPage {
                   .margin({ left: 8 })
               }
             }.width('100%').padding({ top: 12 })
+
+            Text('卡大类  ' + this.cardKindText())
+              .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+              .width('100%').padding({ top: 8 })
+            if (this.apdu && this.classic) {
+              Text('双界面卡：CPU 卡层与 Mifare Classic 层同时在。本工具只读，不改任何一层。')
+                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                .width('100%').padding({ top: 4 })
+            }
 
             if (this.ndefText().length > 0) {
               Text('NDEF')
@@ -642,9 +900,23 @@ struct NfcPage {
                   .fontSize(11).fontColor(this.tk().onSurfaceVariant)
                   .width('100%').padding({ top: 6 })
               }
-              Text('命中 ' + this.probeLines.length + ' 条 APDU 流水（只读，不写卡）')
+              Text('共 ' + this.probeLines.length + ' 条命令，其中 ' + this.probeDataCount() +
+                ' 条拿到了数据（只读，不写卡）')
                 .fontSize(11).fontColor(this.tk().onSurfaceVariant)
                 .width('100%').padding({ top: 8 })
+              ForEach(this.shownProbeLines(), (l: ProbeLine, idx: number) => {
+                Column() {
+                  Text(l.label + ' → ' + l.sw + (l.swText !== null ? '（' + l.swText + '）' : ''))
+                    .fontSize(10).fontColor(this.tk().onSurface)
+                  Text('APDU ' + l.apdu + (l.data.length > 0 ? '  DATA ' + l.data : ''))
+                    .fontSize(9).fontColor(this.tk().onSurfaceVariant).padding({ top: 2 })
+                  if (l.note.length > 0) {
+                    Text(l.note).fontSize(9).fontColor(this.tk().onSurfaceVariant).padding({ top: 2 })
+                  }
+                }
+                .width('100%').padding(6)
+                .backgroundColor(this.tk().surface).borderRadius(6).margin({ top: 4 })
+              }, (l: ProbeLine, idx: number) => 'probe-' + idx + '-' + l.sw)
             }
 
             if (this.firstRoundMode &&
@@ -713,18 +985,6 @@ struct NfcPage {
               Text('深度只读 dump（显示 ' + this.shownDeepLines().length + '/' + this.deepLines.length + ' 条）')
                 .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
                 .width('100%').padding({ top: 20 })
-              Row() {
-                Text(this.showAllProbe ? '展开全部' : '仅看有数据')
-                  .fontSize(11).fontColor(this.tk().primary)
-                  .onClick(() => {
-                    this.showAllProbe = !this.showAllProbe;
-                  })
-                Blank()
-                Text('复制诊断文本').fontSize(11).fontColor(this.tk().primary)
-                  .onClick(() => {
-                    this.copyDump();
-                  })
-              }.width('100%').padding({ top: 6 })
               if (this.deepBusy) {
                 Text('正在逐段读卡内文件，请保持贴卡…（已收 ' + this.deepLines.length + ' 条）')
                   .fontSize(12).fontColor(this.tk().onSurfaceVariant)
@@ -758,6 +1018,11 @@ struct NfcPage {
               Text('Mifare Classic 全扇区只读 dump（' + this.classicLines.length + ' 条）')
                 .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
                 .width('100%').padding({ top: 20 })
+              if (this.classicSummary().length > 0) {
+                Text(this.classicSummary())
+                  .fontSize(12).fontColor(this.tk().onSurface)
+                  .width('100%').padding({ top: 6 })
+              }
               if (this.classicBusy) {
                 Text('正在逐扇区认证并读块，请保持贴卡…（已收 ' + this.classicLines.length + ' 条）')
                   .fontSize(12).fontColor(this.tk().onSurfaceVariant)
@@ -789,6 +1054,18 @@ struct NfcPage {
                 .width('100%').padding({ top: 10 })
             }
           }
+
+          // ══════════ ⑤ 贴纸快捷 ══════════
+          NfcSectionTitle({
+            marker: '5',
+            title: '贴纸快捷',
+            desc: '认得出写有本应用载荷的 NFC 贴纸'
+          })
+          NfcStickerSection({
+            stickerId: this.stickerIdOf(),
+            stickerLabel: this.stickerLabelOf(),
+            capability: this.cap
+          })
 
           Text('说明：这里只读 UID / technology / NDEF / Classic 块。写校园卡、模拟刷卡、过闸机、支付都不在本功能范围内。')
             .fontSize(11).fontColor(this.tk().onSurfaceVariant)

@@ -1,0 +1,70 @@
+NFC5 真机判据检查 —— 证据目录：../nfc5-20261211/device
+（PASS 必须有证据；PENDING = 没验，不等于通过；退出码 0/1/2）
+
+A1  PASS    全新安装：开关默认关 + 未存卡置灰 + 下一步指引
+        默认关 + 置灰 + 指引文案齐全（prefs 不可读，按 PRD 的 UI 判据判定）
+A2  PASS    同一张卡、不同目标两次贴卡落不同页
+        同一张卡两次贴卡落到不同内容：['seat', 'timetable']（日志 10 次命中）
+A3  PASS    非本卡零反应（无 toast/无跳转/无震动）
+        非本卡走 ignore 分支，零 toast / 零跳转 / 零震动
+A4  PENDING 未登录先落登录页；贴卡不产生登录态
+        缺 hilog / login_page layout / a4 旁证
+A5  PASS    与诊断页互斥：stop(tap) → start(tap) 各一次
+        stop(tap) → start(tap) 各一次，页内读卡未被顶掉（单注册位未并存）
+A6  PASS    退后台 stop、回前台 start
+        后台即 stop、前台即 start，后台贴卡无跳转
+A7  PASS    关开关不监听、贴卡无反应
+        关开关后 sync 判定 enabled=0 且不启动监听，贴卡无反应
+A8  PENDING UID 归一化（带分隔写法仍命中）
+        缺 configured prefs 快照或 hilog
+A9  PASS    风险文案真机可见
+        风险文案（公开值 / 不提升安全 / 不跳过验证）真机可见
+B1  PASS    两入口同一页（标题/区块一致）
+        两入口同一页：五区块齐全 + 开关态一致；页面标题未被 dumpLayout 暴露（实测限制），改用五区块 + 开关态判同一页
+B2  PASS    五区块 ①②③④⑤ 顺序
+        五区块按 ①②③④⑤ 顺序出现（整节点相等，遍历序 [12, 22, 31, 59, 210]）
+B3  PENDING 无 NFC 时 5 区块仍渲染 + 灰态说明
+        缺 settings_nonfc layout（无 NFC 机型的采集）
+B4  PASS    读卡能力零回退（五模式条数量级）
+        快速读/6982 三段/深度 365 条/Classic 80 条/基础轮两状态字 全部保留
+B5  PASS    忘卡：② 空态但 ④ 学号仍在
+        忘卡只清名片：学号输入框仍在（prefs 不可读，按 PRD 的 UI 判据判定）
+B6  PASS    重启后名片/学号/开关/目标页保持
+        杀进程重启后：名片 / 学号输入框 / 目标页 全部保持（prefs 不可读，按 PRD 的 UI 判据判定）
+C1  PASS    单测：decode 正例
+        decode(to=schedule|seat) → schedule|seat
+C2  PASS    单测：反例一律空串
+        6 条反例全部返回空串（外部 URL / 缺 to / 空 to / 非白名单）
+C3  PASS    单测：白名单漂移守卫
+        白名单与 NAV_MODULES+SCHEDULE_TABS 逐项相等：['schedule', 'map', 'web', 'gallery', 'mine', 'seat', 'timetable', 'ddl', 'feed', 'classroom', 'transport']
+C4  PENDING 真机：贴纸目标名正确（原始 payload）
+        缺 settings_fresh layout 或 c4 旁证
+C5  PENDING 外部 URL 贴纸无跳转无提示
+        缺 c5_external_no_jump / c5_no_banner 旁证
+C6  PASS    源码写方向栅栏命中 0 + 无写按钮
+        源码写方向命中 0；页面无写按钮（layout 已验证）
+C7  PASS    页面明写「贴纸快捷仅前台可用」
+        页面明写「贴纸快捷仅在 App 前台可用」
+D1  PASS    仅快速读时复制入口可见
+        仅快速读时复制入口可见，粘出文本含 UID + 快速读流水
+D2  PASS    深度 dump 展开后 M == N
+        展开全部后 M == N，逐条相等
+D3  PASS    快速读折叠带具体条数
+        快速读折叠口径带具体条数（共 50 条 / 6 条有数据）
+D4  PASS    导出文本：日期疑似 / 说明与学号分行
+        日期标疑似、核对说明与学号分行、学号位置无说明文字
+D5  PENDING 读不到卡时显式「未识别 / —」
+        缺 dump-text-nocard.txt（读不到卡时复制的文本）
+D6  PASS    认证门未知项照抄、无猜测
+        认证门未知项照抄 unknown，无门后内容猜测
+E1  PASS    学号杀进程后回填
+        学号 1120****55 杀进程后自动回填（prefs 不可读，按 PRD 的 UI 判据判定）
+E2  PENDING 写盘防抖 ≤2 次且不丢最后一位
+        缺 e2_write_count / e2_last_char_ok 旁证
+E3  PASS    忘卡后学号输入框仍在
+        忘卡后学号输入框内容仍在（' 1120****55'）
+E4  PASS    两个 store 无凭据字段 + 边界写明
+        两个 store 无凭据字段；存储边界已明文化
+
+合计：PASS 25 / FAIL 0 / PENDING 7
+结果：无 FAIL，但存在 PENDING —— 证据没采齐，**不算通过**。
