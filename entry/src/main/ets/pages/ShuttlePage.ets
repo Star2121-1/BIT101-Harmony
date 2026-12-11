@@ -20,7 +20,7 @@ import { router } from '@kit.ArkUI';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { withAlpha } from '../core/theme/colorUtil.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { joinA11y } from '../corelogic/A11yText.ts';
 import type { HourGroup } from '../corelogic/ShuttleLogic.ts';
 import {
@@ -212,6 +212,19 @@ export struct ShuttlePage {
     .margin({ top: topMargin })
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    // 内嵌在 Index 里时外壳已避让，这里必须为 0，否则被压两次。
+    if (this.isEmbedded) {
+      return { top: 0, bottom: 0 };
+    }
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       // ── 顶栏（push 子页必需；原版是 tab 无页头，见文件头说明） ──
@@ -374,5 +387,7 @@ export struct ShuttlePage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.p().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

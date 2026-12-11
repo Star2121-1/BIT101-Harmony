@@ -24,7 +24,7 @@ import { router } from '@kit.ArkUI';
 import { FabColumn, FabAction } from '../components/shell/FabColumn.ets';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { DdlStore, STORAGE_DDL_EPOCH } from '../data/DdlStore.ts';
 import { STORAGE_OPEN_FOCUS } from '../corelogic/WidgetDeepLink.ts';
 import { DdlSourceStore } from '../data/DdlSourceStore.ts';
@@ -308,6 +308,19 @@ export struct DdlPage {
     return list;
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    // 内嵌在 Index 里时外壳已避让，这里必须为 0，否则被压两次。
+    if (this.isEmbedded) {
+      return { top: 0, bottom: 0 };
+    }
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
     // ⚠️ 不在 build() 根部声明任何局部变量：本编译器的 UI 描述只认「根节点起手」
@@ -445,6 +458,8 @@ export struct DdlPage {
       }
     }
     .width('100%').height('100%')
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   /** 分区标题（1:1 DdlSectionTitle：labelLarge + onSurfaceVariant）。 */

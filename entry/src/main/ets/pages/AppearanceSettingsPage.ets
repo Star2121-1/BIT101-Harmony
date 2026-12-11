@@ -17,6 +17,7 @@ import {
   PALETTE_BRAND, PALETTE_CLASSIC, PALETTE_WARM
 } from '../data/ThemeStore.ts';
 import { info, warn } from '../core/log/BitLog.ts';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 @Entry
 @Component
@@ -90,6 +91,15 @@ struct AppearanceSettingsPage {
     .onClick(() => { this.changePalette(value); })
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       Row() {
@@ -144,5 +154,7 @@ struct AppearanceSettingsPage {
         }.width('100%').padding({ left: 12, right: 12 }).alignItems(HorizontalAlign.Start)
       }.width('100%').layoutWeight(1).scrollBar(BarState.Off).align(Alignment.Top)
     }.width('100%').height('100%').backgroundColor(this.p().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

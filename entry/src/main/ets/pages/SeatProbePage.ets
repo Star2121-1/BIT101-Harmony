@@ -7,6 +7,7 @@
 import { Context } from '@kit.AbilityKit';
 import { SeatProbe, SeatProbeItem } from '../probe/SeatProbe.ts';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 const DOMAIN: number = 0x00CE;
 const TAG: string = 'BIT101SeatProbe';
@@ -35,6 +36,15 @@ struct SeatProbePage {
       hilog.error(DOMAIN, TAG, 'probe fatal: %{public}s', JSON.stringify(e));
     }
   }
+
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
 
   build() {
     Column() {
@@ -76,5 +86,7 @@ struct SeatProbePage {
         .padding({ left: 12, right: 12, bottom: 12 })
     }
     .width('100%').height('100%')
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

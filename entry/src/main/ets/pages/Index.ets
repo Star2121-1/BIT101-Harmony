@@ -382,7 +382,7 @@ struct Index {
           WorldWebPage()
         }
         if (this.currentId() === 'gallery') {
-          CommunityPage()
+          CommunityPage({ isEmbedded: true })
         }
       }
       .width('100%')

@@ -10,6 +10,7 @@ import {
   CasProbe, ProbeCreds, mask, getProbeCreds, clearProbeCreds, getSfPending, clearSfPending
 } from '../probe/CasProbe.ts';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 const DOMAIN: number = 0x00CC;
 const TAG: string = 'BIT101Probe';
@@ -110,6 +111,15 @@ struct CasProbePage {
     }
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       Row() {
@@ -158,6 +168,8 @@ struct CasProbePage {
         .padding({ left: 12, right: 12 }).layoutWeight(1)
     }
     .width('100%').height('100%')
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }
 

@@ -15,7 +15,7 @@ import { Context } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { CampusNetService, NET_AUTH_URL } from '../service/CampusNetService.ts';
 import { CampusNetTrafficStore } from '../data/CampusNetTrafficStore.ts';
 import { ServiceAlertRunner } from '../service/ServiceAlertRunner.ts';
@@ -147,6 +147,15 @@ struct NetPage {
     this.refresh();
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
     Column() {
@@ -256,5 +265,7 @@ struct NetPage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

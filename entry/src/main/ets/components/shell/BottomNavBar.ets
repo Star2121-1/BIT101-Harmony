@@ -15,7 +15,7 @@
  */
 
 import { gridTokens } from '../../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, STORAGE_BOTTOM_INSET, getPalette } from '../../data/ThemeStore.ts';
 import { moduleFullName } from '../../corelogic/shellNav.ts';
 import type { ShellModule } from '../../corelogic/shellNav.ts';
 
@@ -23,6 +23,8 @@ import type { ShellModule } from '../../corelogic/shellNav.ts';
 export struct BottomNavBar {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) private paletteName: string = 'brand';
+  /** 底部安全区（系统导航栏）。底栏背景铺到导航栏下，图标文字上抬让位。 */
+  @StorageLink(STORAGE_BOTTOM_INSET) private bottomInset: number = 0;
 
   /** 模块列表（顺序即布局，来自 `shellNav.NAV_MODULES`；常量，不需要 @Prop）。 */
   items: ShellModule[] = [];
@@ -44,6 +46,9 @@ export struct BottomNavBar {
   }
 
   build() {
+    // 外层 Column 负责底部避让 + 把 surfaceElevated 铺到系统导航栏下（对齐原版
+    // Material3 NavigationBar：背景铺满含 inset 的整块，图标文字在导航栏之上）。
+    Column() {
     Row() {
       ForEach(this.items, (m: ShellModule) => {
         Column() {
@@ -76,7 +81,10 @@ export struct BottomNavBar {
     }
     .width('100%')
     .height(56)
-    .backgroundColor(this.tk().surfaceElevated)
     .border({ width: { top: 0.5 }, color: this.tk().outlineVariant })
+    }
+    .width('100%')
+    .padding({ bottom: this.bottomInset })
+    .backgroundColor(this.tk().surfaceElevated)
   }
 }

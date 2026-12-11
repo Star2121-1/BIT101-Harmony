@@ -16,6 +16,7 @@ import { router } from '@kit.ArkUI';
 import { Context } from '@kit.AbilityKit';
 import { LOGIN_URL, PAGE_URL, LibBorrowService, LibBorrowResult } from '../service/LibBorrowService.ts';
 import { info, warn } from '../core/log/BitLog.ts';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 @Entry
 @Component
@@ -80,6 +81,15 @@ struct LibLoginPage {
     info('lib login page open');
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手，2026-10-21 踩过）
     Column() {
@@ -127,5 +137,7 @@ struct LibLoginPage {
         .layoutWeight(1)
     }
     .width('100%').height('100%')
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

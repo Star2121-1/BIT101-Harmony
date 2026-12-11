@@ -1,0 +1,20 @@
+%% 安全区 inset 数据流（与 docs/safe-area-fix-arch.md §7 同源）
+%% 唯一 I/O 点 = EntryAbility；页面只 @StorageLink 消费；WidgetPage（卡片）不参与
+
+flowchart TD
+    A["EntryAbility.onWindowStageCreate"] --> B["win.setWindowLayoutFullScreen(true)<br/>（保持全屏沉浸，对齐原版 edge-to-edge）"]
+    B --> C["win.setWindowSystemBarProperties<br/>透明状态栏 + 图标深浅（本批不动）"]
+    C --> D["publishInsets(win)"]
+    D --> E["getWindowAvoidArea(TYPE_SYSTEM)<br/>getWindowAvoidArea(TYPE_CUTOUT)"]
+    E --> F["top = max(sys.topRect, cutout.topRect)<br/>bottom = max(sys.bottomRect, cutout.bottomRect)<br/>单位 px2vp → vp"]
+    F --> G["AppStorage.setOrCreate<br/>ui_top_inset / ui_bottom_inset"]
+    G --> H["@StorageLink 订阅<br/>47 个 @Entry 页 + Index + BottomNavBar"]
+    H --> I["页面根节点（Column / Stack）<br/>.padding(this.safePadding())<br/>.expandSafeArea(SYSTEM+CUTOUT, TOP+BOTTOM)"]
+    H --> J["BottomNavBar 外层 Column<br/>.padding({ bottom: bottomInset })<br/>内层 Row 仍 .height(56)"]
+    I --> K["背景：根 backgroundColor 覆盖 padding 区<br/>⇒ 铺到状态栏/导航栏下<br/>内容：让位，不被遮挡"]
+    J --> L["底栏背景铺到导航栏下<br/>图标/文字在导航栏上"]
+    D -.P1 可选.-> M["win.on('avoidAreaChange')<br/>旋转/折叠时重发（不订阅键盘）"]
+    M --> G
+    N["Index（已实现顶部避让，本批不改）"] --> O["Index 根 .padding({ top: topInset })<br/>+ expandSafeArea(TOP)"]
+    O --> P["内嵌 8 个双模式页：safePadding() 走 isEmbedded 门控<br/>⇒ 返回 {top:0,bottom:0}，不双重避让"]
+    Q["WidgetPage（桌面卡片 src）"] --> R["不参与：名单由 main_pages.json 生成<br/>+ 栅栏 G6 反向断言"]

@@ -87,7 +87,8 @@ const sample = JSON.stringify([
   ok(has(svc, 'fake-cookie') || has(svc, 'getWithAuth'), '列表经鉴权封装（带 fake-cookie）');
   ok(has(svc, "'page=' + Math.max(0"), 'page 从 0 开始且有下限守卫');
   const idx = code('../entry/src/main/ets/pages/Index.ets');
-  ok(has(idx, 'CommunityPage()'), '话廊 Tab 挂真实页面（不再是占位）');
+  // 允许带参数（如 `CommunityPage({ isEmbedded: true })`）；仍能检出「没挂真实页面/挂占位」。
+  ok(/CommunityPage\s*\(/.test(idx) && !has(idx, 'CommunityPlaceholder'), '话廊 Tab 挂真实页面（不再是占位）');
 }
 
 console.log('\n=== 举报类型解析 ===');

@@ -21,6 +21,7 @@ import { EclassSyncService, SyncStats } from '../service/EclassSyncService.ts';
 import { EclassCookieStore } from '../data/EclassCookieStore.ts';
 import { DdlStore } from '../data/DdlStore.ts';
 import { info, warn } from '../core/log/BitLog.ts';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 /** hop 轨迹最多保留条数（防无限增长）。 */
 const MAX_HOPS: number = 40;
@@ -120,6 +121,15 @@ struct EclassLoginPage {
     info('eclass login page open');
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       // ── 顶栏 ──
@@ -198,5 +208,7 @@ struct EclassLoginPage {
         .layoutWeight(2)
     }
     .width('100%').height('100%')
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

@@ -42,6 +42,7 @@ import { SeatTreeService } from '../service/SeatTreeService.ts';
 import { CasLoginService } from '../service/CasLoginService.ts';
 import { info, warn } from '../core/log/BitLog.ts';
 import { joinA11y } from '../corelogic/A11yText.ts';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 /** 路由参数（router.getParams 只有字符串，枚举用字符串传）。 */
 interface SeatMapParams {
@@ -405,6 +406,15 @@ struct SeatMapPage {
     this.busy = false;
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       // 顶栏（对齐 Android 40dp 蓝条：primary 底 + onPrimary 字 + 返回）
@@ -497,6 +507,8 @@ struct SeatMapPage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   /** 底图叠图：底图铺底 + 每座位按百分比定位裁片；选中用主色描边 + ✓ 角标。 */

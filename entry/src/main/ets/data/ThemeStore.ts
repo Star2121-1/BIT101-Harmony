@@ -42,6 +42,13 @@ export const STORAGE_PALETTE: string = 'ui_palette';
 export const STORAGE_TOP_INSET: string = 'ui_top_inset';
 
 /**
+ * AppStorage 键：底部安全区高度（vp）= 系统导航栏/底部挖孔的较大值。
+ * 与 STORAGE_TOP_INSET 成对：全屏沉浸下顶/底背景都延伸到系统栏下，
+ * 只有可交互内容用这两个值让位（对齐 BIT101-S 的 edge-to-edge）。
+ */
+export const STORAGE_BOTTOM_INSET: string = 'ui_bottom_inset';
+
+/**
  * AppStorage 键：座位授权成功的重试计数器（从 LoginPage 回跳座位页时 +1）。
  *
  * 为什么用 AppStorage 而不是 SeatPage 的 @Prop/@State：

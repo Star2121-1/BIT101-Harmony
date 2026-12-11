@@ -27,7 +27,7 @@ import { router } from '@kit.ArkUI';
 import { withAlpha } from '../core/theme/colorUtil.ts';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { SessionSnapshot, SessionStore } from '../data/SessionStore.ts';
 import { CampusCardService } from '../service/CampusCardService.ts';
 import { CampusCardStore } from '../data/CampusCardStore.ts';
@@ -281,6 +281,19 @@ export struct MePage {
     // 独立路由页（isEmbedded=false）走这里；壳里不会触发
     this.refresh();
   }
+
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    // 内嵌在 Index 里时外壳已避让，这里必须为 0，否则被压两次。
+    if (this.isEmbedded) {
+      return { top: 0, bottom: 0 };
+    }
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
 
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
@@ -614,5 +627,7 @@ export struct MePage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.p().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

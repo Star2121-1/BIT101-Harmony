@@ -11,7 +11,7 @@
 import { router } from '@kit.ArkUI';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { TimeTableStore, SECTION_COUNT, validate } from '../data/TimeTableStore.ts';
 import type { TimeTable, TimeTableItem } from '../corelogic/timeutil.ts';
 import { info } from '../core/log/BitLog.ts';
@@ -161,6 +161,15 @@ struct TimeTablePage {
     .border({ width: { bottom: 0.5 }, color: this.tk().outlineVariant })
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       Row() {
@@ -236,5 +245,7 @@ struct TimeTablePage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

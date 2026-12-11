@@ -28,7 +28,7 @@ import type { CampusCenter } from '../corelogic/CampusCenters.ts';
 import { sanitizeBuildingName, STORAGE_FOCUS_BUILDING } from '../corelogic/SearchNav.ts';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { CourseCache } from '../data/CourseCache.ts';
 import { info, warn } from '../core/log/BitLog.ts';
 
@@ -249,6 +249,15 @@ export struct CampusMapPage {
     })
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       // 顶栏
@@ -387,6 +396,8 @@ export struct CampusMapPage {
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
     .onAppear(() => this.applyInitialFocus())
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   /** 楼栋坐标文本（找不到给空串，不显示「坐标 undefined」）。 */

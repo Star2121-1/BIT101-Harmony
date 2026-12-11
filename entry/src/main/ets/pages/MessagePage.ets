@@ -19,7 +19,7 @@ import { router } from '@kit.ArkUI';
 import { Context } from '@kit.AbilityKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { MessageService, MessageListResult, UnreadResult } from '../service/MessageService.ts';
 import {
   MESSAGE_TYPES, MSG_EMPTY, MSG_FAILED, MSG_NEED_LOGIN,
@@ -302,6 +302,15 @@ export struct MessagePage {
     });
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       // 顶栏：标题 + 未读总数徽标 + 返回 + 刷新（纯本地取数，无写）
@@ -421,5 +430,7 @@ export struct MessagePage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

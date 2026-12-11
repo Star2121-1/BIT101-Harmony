@@ -14,6 +14,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { shouldHandOff, isHttpUrl } from '../corelogic/WebNavPolicy.ts';
 import { warn } from '../core/log/BitLog.ts';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 
 /** 默认页（拿不到入参时）：延河课堂首页。 */
 const FALLBACK_URL: string = 'https://zy-eclass.bit.edu.cn/';
@@ -56,6 +57,15 @@ struct WebShellPage {
     return true;
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       Row() {
@@ -83,5 +93,7 @@ struct WebShellPage {
         .layoutWeight(1)
     }
     .width('100%').height('100%')
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

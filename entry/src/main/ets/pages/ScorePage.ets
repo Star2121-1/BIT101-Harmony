@@ -23,7 +23,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { ScoreStore } from '../data/ScoreStore.ts';
 import { ScoreCredentialStore } from '../data/ScoreCredentialStore.ts';
 import { ScoreCheckRunner } from '../service/ScoreCheckRunner.ts';
@@ -374,6 +374,15 @@ export struct ScorePage {
     }
   }
 
+  @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+
+  /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
+  private safePadding(): Padding {
+    return { top: this.topInset, bottom: this.bottomInset };
+  }
+
+
   build() {
     Column() {
       // ── 顶栏 ──
@@ -562,6 +571,8 @@ export struct ScorePage {
     }
     .width('100%').height('100%')
     .backgroundColor(this.tk().background)
+    .padding(this.safePadding())
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   /** G-04：学期 / 性质两维 chip + 清空筛选（对齐 Android ScoreFilterBar）。 */

@@ -19,7 +19,7 @@ import { window } from '@kit.ArkUI';
 import { runProbe } from '../corelogic/compile-probe.ts';
 import { setProbeCreds } from '../probe/CasProbe.ts';
 import { Prefs } from '../data/Prefs.ts';
-import { ThemeStore, STORAGE_TOP_INSET } from '../data/ThemeStore.ts';
+import { ThemeStore, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
 import { TermStore } from '../data/TermStore.ts';
 import { ReminderScheduler } from '../service/ReminderScheduler.ts';
 import { ScoreCheckRunner } from '../service/ScoreCheckRunner.ts';
@@ -203,20 +203,55 @@ export default class EntryAbility extends UIAbility {
   /**
    * 读取状态栏 + 前摄挖孔高度，写入 AppStorage 供各页 padding。
    * 取 SYSTEM 与 CUTOUT 的较大值：有挖孔时用挖孔高度，无挖孔时退到状态栏高度。
+   * 底部同理（系统导航栏 / 底部挖孔），写入 STORAGE_BOTTOM_INSET。
    */
   private publishTopInset(win: window.Window): void {
     try {
       const sys = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
       const cutout = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
+      const sysIgn = win.getWindowAvoidAreaIgnoringVisibility(window.AvoidAreaType.TYPE_SYSTEM);
+      const navInd = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      const navIgn = win.getWindowAvoidAreaIgnoringVisibility(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
       const sysH: number = px2vp(sys.topRect.height);
       const cutH: number = cutout.visible ? px2vp(cutout.topRect.height) : 0;
       const top: number = Math.max(sysH, cutH);
       AppStorage.setOrCreate<number>(STORAGE_TOP_INSET, top);
+      // ⚠️ 实测 getWindowAvoidArea(TYPE_SYSTEM).bottomRect 恒为 0（这台设备有三键导航栏，
+      //    但沉浸式下被判为不可见）。底部改用「忽略可见性」的读法取最大值。
+      const sysB: number = px2vp(sys.bottomRect.height);
+      const sysIgnB: number = px2vp(sysIgn.bottomRect.height);
+      const navB: number = px2vp(navInd.bottomRect.height);
+      const navIgnB: number = px2vp(navIgn.bottomRect.height);
+      const cutB: number = cutout.visible ? px2vp(cutout.bottomRect.height) : 0;
+      const bottom: number = Math.max(sysB, sysIgnB, navB, navIgnB, cutB);
+      AppStorage.setOrCreate<number>(STORAGE_BOTTOM_INSET, bottom);
       hilog.info(DOMAIN, 'testTag', 'top inset sys=%{public}d cut=%{public}d use=%{public}d',
         Math.round(sysH), Math.round(cutH), Math.round(top));
+      // B0 取证：全量避让区（vp）。
+      hilog.info(DOMAIN, 'testTag',
+        'avoid SYSTEM vis=%{public}d top=%{public}d bottom=%{public}d',
+        sys.visible ? 1 : 0, Math.round(px2vp(sys.topRect.height)), Math.round(sysB));
+      hilog.info(DOMAIN, 'testTag',
+        'avoid SYSTEM_IGN top=%{public}d bottom=%{public}d',
+        Math.round(px2vp(sysIgn.topRect.height)), Math.round(sysIgnB));
+      hilog.info(DOMAIN, 'testTag',
+        'avoid NAVIND vis=%{public}d top=%{public}d bottom=%{public}d',
+        navInd.visible ? 1 : 0, Math.round(px2vp(navInd.topRect.height)), Math.round(navB));
+      hilog.info(DOMAIN, 'testTag',
+        'avoid NAVIND_IGN top=%{public}d bottom=%{public}d',
+        Math.round(px2vp(navIgn.topRect.height)), Math.round(navIgnB));
+      hilog.info(DOMAIN, 'testTag',
+        'avoid CUTOUT visible=%{public}d top=%{public}d bottom=%{public}d',
+        cutout.visible ? 1 : 0, Math.round(px2vp(cutout.topRect.height)),
+        Math.round(px2vp(cutout.bottomRect.height)));
+      hilog.info(DOMAIN, 'testTag',
+        'bottom inset sys=%{public}d sysIgn=%{public}d nav=%{public}d navIgn=%{public}d cut=%{public}d use=%{public}d',
+        Math.round(sysB), Math.round(sysIgnB), Math.round(navB), Math.round(navIgnB),
+        Math.round(cutB), Math.round(bottom));
     } catch (e) {
       // 拿不到避让区就退回 0：各页 padding 为 0，至少不崩（不会比改之前更差）
       AppStorage.setOrCreate<number>(STORAGE_TOP_INSET, 0);
+      AppStorage.setOrCreate<number>(STORAGE_BOTTOM_INSET, 0);
       hilog.warn(DOMAIN, 'testTag', 'get avoid area fail: %{public}s', JSON.stringify(e));
     }
   }
