@@ -19,7 +19,8 @@ import { window } from '@kit.ArkUI';
 import { runProbe } from '../corelogic/compile-probe.ts';
 import { setProbeCreds } from '../probe/CasProbe.ts';
 import { Prefs } from '../data/Prefs.ts';
-import { ThemeStore, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
+import { ThemeStore, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET,
+  STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { TermStore } from '../data/TermStore.ts';
 import { ReminderScheduler } from '../service/ReminderScheduler.ts';
 import { ScoreCheckRunner } from '../service/ScoreCheckRunner.ts';
@@ -36,6 +37,20 @@ const DOMAIN = 0x0000;
 export default class EntryAbility extends UIAbility {
   /** 测试期常亮用的主窗口句柄（onWindowStageCreate 时取得）。 */
   private mainWindow: window.Window | undefined = undefined;
+  /** 避让区变化（旋转/折叠/展开）→ 重新发布四边 inset。保存引用以便 off 取消。 */
+  private readonly onAvoidAreaChange = (_opts: window.AvoidAreaOptions): void => {
+    const win = this.mainWindow;
+    if (win !== undefined) {
+      this.publishInsets(win);
+    }
+  };
+  /** 窗口尺寸变化（折叠屏展开/收起、旋转）→ 同样重新发布。 */
+  private readonly onWindowSizeChange = (_size: window.Size): void => {
+    const win = this.mainWindow;
+    if (win !== undefined) {
+      this.publishInsets(win);
+    }
+  };
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
@@ -190,7 +205,11 @@ export default class EntryAbility extends UIAbility {
             statusBarColor: '#00000000',
             statusBarContentColor: '#FFFFFFFF',
           });
-          this.publishTopInset(win);
+          this.publishInsets(win);
+          // 旋转 / 折叠屏展开收起都会改避让区与窗口尺寸：必须动态跟随，
+          // 否则横屏时挖孔与导航栏落到左右两侧，页面只避让上下会被侧边压住。
+          win.on('avoidAreaChange', this.onAvoidAreaChange);
+          win.on('windowSizeChange', this.onWindowSizeChange);
         } catch (e) {
           hilog.error(DOMAIN, 'testTag', 'immersive setup fail: %{public}s', JSON.stringify(e));
         }
@@ -205,53 +224,45 @@ export default class EntryAbility extends UIAbility {
    * 取 SYSTEM 与 CUTOUT 的较大值：有挖孔时用挖孔高度，无挖孔时退到状态栏高度。
    * 底部同理（系统导航栏 / 底部挖孔），写入 STORAGE_BOTTOM_INSET。
    */
-  private publishTopInset(win: window.Window): void {
+  /**
+   * 读取四边避让区（vp），写入 AppStorage 供各页 padding。
+   * - 顶部：状态栏 / 前摄挖孔取较大值；
+   * - 底部：**必须读 TYPE_NAVIGATION_INDICATOR** —— 实测 TYPE_SYSTEM.bottomRect 恒为 0；
+   * - 左右：横屏或折叠屏展开时挖孔/导航栏会落到侧边，只处理上下会漏掉侧边遮挡。
+   * 旋转与折叠由 avoidAreaChange / windowSizeChange 触发本方法重算。
+   */
+  private publishInsets(win: window.Window): void {
     try {
       const sys = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
       const cutout = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
       const sysIgn = win.getWindowAvoidAreaIgnoringVisibility(window.AvoidAreaType.TYPE_SYSTEM);
       const navInd = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
       const navIgn = win.getWindowAvoidAreaIgnoringVisibility(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
-      const sysH: number = px2vp(sys.topRect.height);
-      const cutH: number = cutout.visible ? px2vp(cutout.topRect.height) : 0;
-      const top: number = Math.max(sysH, cutH);
+
+      const top: number = Math.max(px2vp(sys.topRect.height),
+        cutout.visible ? px2vp(cutout.topRect.height) : 0);
+      const bottom: number = Math.max(px2vp(sys.bottomRect.height), px2vp(sysIgn.bottomRect.height),
+        px2vp(navInd.bottomRect.height), px2vp(navIgn.bottomRect.height),
+        cutout.visible ? px2vp(cutout.bottomRect.height) : 0);
+      const left: number = Math.max(px2vp(sys.leftRect.width), px2vp(sysIgn.leftRect.width),
+        px2vp(navInd.leftRect.width), px2vp(navIgn.leftRect.width),
+        cutout.visible ? px2vp(cutout.leftRect.width) : 0);
+      const right: number = Math.max(px2vp(sys.rightRect.width), px2vp(sysIgn.rightRect.width),
+        px2vp(navInd.rightRect.width), px2vp(navIgn.rightRect.width),
+        cutout.visible ? px2vp(cutout.rightRect.width) : 0);
+
       AppStorage.setOrCreate<number>(STORAGE_TOP_INSET, top);
-      // ⚠️ 实测 getWindowAvoidArea(TYPE_SYSTEM).bottomRect 恒为 0（这台设备有三键导航栏，
-      //    但沉浸式下被判为不可见）。底部改用「忽略可见性」的读法取最大值。
-      const sysB: number = px2vp(sys.bottomRect.height);
-      const sysIgnB: number = px2vp(sysIgn.bottomRect.height);
-      const navB: number = px2vp(navInd.bottomRect.height);
-      const navIgnB: number = px2vp(navIgn.bottomRect.height);
-      const cutB: number = cutout.visible ? px2vp(cutout.bottomRect.height) : 0;
-      const bottom: number = Math.max(sysB, sysIgnB, navB, navIgnB, cutB);
       AppStorage.setOrCreate<number>(STORAGE_BOTTOM_INSET, bottom);
-      hilog.info(DOMAIN, 'testTag', 'top inset sys=%{public}d cut=%{public}d use=%{public}d',
-        Math.round(sysH), Math.round(cutH), Math.round(top));
-      // B0 取证：全量避让区（vp）。
-      hilog.info(DOMAIN, 'testTag',
-        'avoid SYSTEM vis=%{public}d top=%{public}d bottom=%{public}d',
-        sys.visible ? 1 : 0, Math.round(px2vp(sys.topRect.height)), Math.round(sysB));
-      hilog.info(DOMAIN, 'testTag',
-        'avoid SYSTEM_IGN top=%{public}d bottom=%{public}d',
-        Math.round(px2vp(sysIgn.topRect.height)), Math.round(sysIgnB));
-      hilog.info(DOMAIN, 'testTag',
-        'avoid NAVIND vis=%{public}d top=%{public}d bottom=%{public}d',
-        navInd.visible ? 1 : 0, Math.round(px2vp(navInd.topRect.height)), Math.round(navB));
-      hilog.info(DOMAIN, 'testTag',
-        'avoid NAVIND_IGN top=%{public}d bottom=%{public}d',
-        Math.round(px2vp(navIgn.topRect.height)), Math.round(navIgnB));
-      hilog.info(DOMAIN, 'testTag',
-        'avoid CUTOUT visible=%{public}d top=%{public}d bottom=%{public}d',
-        cutout.visible ? 1 : 0, Math.round(px2vp(cutout.topRect.height)),
-        Math.round(px2vp(cutout.bottomRect.height)));
-      hilog.info(DOMAIN, 'testTag',
-        'bottom inset sys=%{public}d sysIgn=%{public}d nav=%{public}d navIgn=%{public}d cut=%{public}d use=%{public}d',
-        Math.round(sysB), Math.round(sysIgnB), Math.round(navB), Math.round(navIgnB),
-        Math.round(cutB), Math.round(bottom));
+      AppStorage.setOrCreate<number>(STORAGE_LEFT_INSET, left);
+      AppStorage.setOrCreate<number>(STORAGE_RIGHT_INSET, right);
+      hilog.info(DOMAIN, 'testTag', 'insets top=%{public}d bottom=%{public}d left=%{public}d right=%{public}d',
+        Math.round(top), Math.round(bottom), Math.round(left), Math.round(right));
     } catch (e) {
       // 拿不到避让区就退回 0：各页 padding 为 0，至少不崩（不会比改之前更差）
       AppStorage.setOrCreate<number>(STORAGE_TOP_INSET, 0);
       AppStorage.setOrCreate<number>(STORAGE_BOTTOM_INSET, 0);
+      AppStorage.setOrCreate<number>(STORAGE_LEFT_INSET, 0);
+      AppStorage.setOrCreate<number>(STORAGE_RIGHT_INSET, 0);
       hilog.warn(DOMAIN, 'testTag', 'get avoid area fail: %{public}s', JSON.stringify(e));
     }
   }
@@ -259,6 +270,15 @@ export default class EntryAbility extends UIAbility {
   onWindowStageDestroy(): void {
     // Main window is destroyed, release UI related resources
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageDestroy');
+    const win = this.mainWindow;
+    if (win !== undefined) {
+      try {
+        win.off('avoidAreaChange', this.onAvoidAreaChange);
+        win.off('windowSizeChange', this.onWindowSizeChange);
+      } catch (e) {
+        hilog.warn(DOMAIN, 'testTag', 'off avoid/size listener fail: %{public}s', JSON.stringify(e));
+      }
+    }
   }
 
   onForeground(): void {

@@ -17,7 +17,7 @@ import { HOME_URL, CampusCardService } from '../service/CampusCardService.ts';
 import { CardCookieStore } from '../data/CardCookieStore.ts';
 import { CampusCardStore } from '../data/CampusCardStore.ts';
 import { info, warn } from '../core/log/BitLog.ts';
-import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
+import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 
 @Entry
 @Component
@@ -87,10 +87,12 @@ struct CardLoginPage {
 
   @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
   @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+  @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
+  @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
 
   /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
   private safePadding(): Padding {
-    return { top: this.topInset, bottom: this.bottomInset };
+    return { top: this.topInset, bottom: this.bottomInset, left: this.leftInset, right: this.rightInset };
   }
 
 

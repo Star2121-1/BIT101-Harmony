@@ -49,6 +49,14 @@ export const STORAGE_TOP_INSET: string = 'ui_top_inset';
 export const STORAGE_BOTTOM_INSET: string = 'ui_bottom_inset';
 
 /**
+ * AppStorage 键：左/右侧安全区宽度（vp）。
+ * 横屏或折叠屏展开时，挖孔与导航栏可能落到左右两侧（`leftRect` / `rightRect` 非 0），
+ * 只处理上下会漏掉侧边遮挡。由 EntryAbility 在避让区变化时（旋转/折叠/展开）动态更新。
+ */
+export const STORAGE_LEFT_INSET: string = 'ui_left_inset';
+export const STORAGE_RIGHT_INSET: string = 'ui_right_inset';
+
+/**
  * AppStorage 键：座位授权成功的重试计数器（从 LoginPage 回跳座位页时 +1）。
  *
  * 为什么用 AppStorage 而不是 SeatPage 的 @Prop/@State：

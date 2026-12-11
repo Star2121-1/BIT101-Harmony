@@ -23,7 +23,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { ScoreStore } from '../data/ScoreStore.ts';
 import { ScoreCredentialStore } from '../data/ScoreCredentialStore.ts';
 import { ScoreCheckRunner } from '../service/ScoreCheckRunner.ts';
@@ -376,10 +376,12 @@ export struct ScorePage {
 
   @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
   @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+  @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
+  @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
 
   /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
   private safePadding(): Padding {
-    return { top: this.topInset, bottom: this.bottomInset };
+    return { top: this.topInset, bottom: this.bottomInset, left: this.leftInset, right: this.rightInset };
   }
 
 

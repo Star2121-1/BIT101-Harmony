@@ -16,7 +16,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { SessionStore } from '../data/SessionStore.ts';
 import type { SessionSnapshot } from '../data/SessionStore.ts';
 import { CourseCache } from '../data/CourseCache.ts';
@@ -158,10 +158,12 @@ export struct DiagnosticsPage {
 
   @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
   @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
+  @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
+  @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
 
   /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
   private safePadding(): Padding {
-    return { top: this.topInset, bottom: this.bottomInset };
+    return { top: this.topInset, bottom: this.bottomInset, left: this.leftInset, right: this.rightInset };
   }
 
 

@@ -15,7 +15,8 @@
  */
 
 import { gridTokens } from '../../core/theme/GridTokens.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, STORAGE_BOTTOM_INSET, getPalette } from '../../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, STORAGE_BOTTOM_INSET, STORAGE_RIGHT_INSET,
+  getPalette } from '../../data/ThemeStore.ts';
 import { moduleFullName } from '../../corelogic/shellNav.ts';
 import type { ShellModule } from '../../corelogic/shellNav.ts';
 
@@ -25,6 +26,8 @@ export struct BottomNavBar {
   @StorageLink(STORAGE_PALETTE) private paletteName: string = 'brand';
   /** 底部安全区（系统导航栏）。底栏背景铺到导航栏下，图标文字上抬让位。 */
   @StorageLink(STORAGE_BOTTOM_INSET) private bottomInset: number = 0;
+  /** 右侧安全区：横屏/折叠展开时导航栏可能落到右侧，底栏右端要让位。 */
+  @StorageLink(STORAGE_RIGHT_INSET) private rightInset: number = 0;
 
   /** 模块列表（顺序即布局，来自 `shellNav.NAV_MODULES`；常量，不需要 @Prop）。 */
   items: ShellModule[] = [];
@@ -84,7 +87,7 @@ export struct BottomNavBar {
     .border({ width: { top: 0.5 }, color: this.tk().outlineVariant })
     }
     .width('100%')
-    .padding({ bottom: this.bottomInset })
+    .padding({ bottom: this.bottomInset, right: this.rightInset })
     .backgroundColor(this.tk().surfaceElevated)
   }
 }
