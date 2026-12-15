@@ -1,6 +1,19 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
-> **2026-12-11 alpha.73（versionCode 72→73）S05 课表显示开关：7 键全部消费，真机待验**：
+> **2026-12-15 alpha.75（versionCode 74→75）旋转/折叠屏避让区动态跟随（真机待验）**：
+> - 四边 inset：新增 `STORAGE_LEFT_INSET` / `STORAGE_RIGHT_INSET`，47 子页 `safePadding()` 返回四边（横屏/折叠展开时挖孔与导航栏落到左右两侧，只处理上下会漏侧边遮挡）；`BottomNavBar` 右侧也让位。
+> - 动态跟随：`EntryAbility` 监听 `avoidAreaChange` + `windowSizeChange` 重算并重新发布四边 inset；`onWindowStageDestroy` 用保存的回调引用 `off` 取消监听。
+> - 门：全测 119/119 套件 6590 断言、BUILD SUCCESSFUL 0 编译错误。
+> - ⚠️ **真机未验**：装包时设备离线（`hdc list targets` 空），竖屏四边实测值 / 横屏旋转跟随 / 折叠形态（该机为直板机，折叠仅靠代码逻辑）均未采集。
+
+> **2026-12-11 alpha.74（versionCode 73→74）系统栏遮挡修复：47 子页顶/底避让 + 底栏铺到导航栏下（已验 2 页）**：
+> - 根因：全屏窗口下 49 个 `@Entry` 页仅 `Index` 做了顶部避让（`STORAGE_TOP_INSET`），48 子页无；且全仓无底部避让（`publishTopInset` 只读 `topRect`）。
+> - 方案（对齐 Android 原版 edge-to-edge）：加 `STORAGE_BOTTOM_INSET`，47 页根节点统一 `.padding(safePadding())` + `.expandSafeArea([SYSTEM,CUTOUT],[TOP,BOTTOM])`；`BottomNavBar` 外层 Column 铺 `surfaceElevated` 到导航栏下、图标文字上抬；`CommunityPage` 补 `isEmbedded` 并由 Index 传 `isEmbedded: true`。
+> - **关键实测**：`TYPE_SYSTEM.bottomRect` 恒为 0；`TYPE_NAVIGATION` 不存在于 SDK；正确的底部读法是 `TYPE_NAVIGATION_INDICATOR`（=28vp）。若按原方案直接铺开 47 页，底部遮挡完全不会好。
+> - ✅ 真机量化（课表页 / 设置索引页，`evidence/safe-area-20261211/REPORT.md`）：设置页标题 y=184..247（修复前与状态栏内容 y=50..131 同行）；底栏 6 Tab 文字 y=2621..2665（修复前 y=2715..2759 整段落在导航栏 2674..2776 内）；设置页末卡 y=2558..2667（修复前 2688..2732）。全测 119/119、6590 断言；`test-community` 断言改带参后拆红验证（占位→EXIT=127，恢复→EXIT=0）。
+> - ⚠️ 未验：其余 45 页只靠统一脚本 + 编译 + 全测保证，未逐页截图；22 页根节点无背景色（padding 区露窗口底色，深色主题未验）。既有坑：根节点 `.padding()` 与 `.expandSafeArea()` 组合会被抵消；`height(0)` 占位行首次渲染被优化掉不会复活。
+
+> **2026-12-11 alpha.73（versionCode 72→73）S05 课表显示开关：7 键全部消费，真机重点验证通过（36 条判据未全跑）**：
 > - 背景：7 个显示键里只有 `show_border` / `show_divider` 被消费，其余 5 项「键读了不用」——而旧 `test-scheduledisplay` 只断言「页面 import 了 store」，所以读而不用也全绿（**假绿**）。本轮先修栅栏再接功能。
 > - ✅ **消除 INV-1「静默错位一天」**：新增 `corelogic/VisibleDays.ts`，`visibleDaysOf(showSat, showSun, makeUpDows)` 内部 `for dow=1..7` 枚举，**dow 就是循环量本身**；表头与网格由两处独立 `ForEach(DAY_LABELS)` 收敛为**同一 `visibleDays()`**（INV-2）；`buildColumn/columnBg/headerCell/courseBlock/blockKey` 五处实参全部 `col.dow`，`blockKey` 首参由 `i` 改 `dow`（否则 key 错位复用）。单测钉死：只关周六 ⇒ dow 序列 `[1,2,3,4,5,7]`，**第 6 个元素必须是 7 不是 6**。
 > - ✅ **S05-a/b 周末列 + 今日高亮**：今日高亮闸门放在 `isToday()` **内部单点**（INV-3，避免三个调用点各加一个导致「底色没了字还粗」）。
@@ -10,7 +23,7 @@
 > - ✅ **设置页 7 开关 + X-2**：`ScheduleSettingsPage` 补至 7 个 Toggle，「显示周六｜显示周日」合一行；`saveScheduleDisplayFlag` 加 catch（原先写盘失败仍弹「已保存」）。
 > - ✅ **X-1 读屏念错一天**：`accessibilityText` 用 `DAY_LABEL[dayIndex - 1]`（原 `DAY_LABELS[dayIndex]` 少 `-1` ⇒ 周一读成周二、周日念 undefined）；星期单字表收敛为 `VisibleDays.ts` 的 `DAY_LABEL` 唯一一份。
 > - 门：**119/119 套件、6590 断言**（114→119，新增 test-visibledays / test-currenttimeline / test-examblocks / test-s05grid / test-s05exam）；`assembleHap` **BUILD SUCCESSFUL**；**4 组拆红**（dow 改按索引 / 今日闸门注释掉 / 覆盖层去 hitTest / 加 `ExamCache.save`）均「改坏 EXIT=1 → 恢复 EXIT=0」。
-> - ⚠️ **真机未验，不判 ✅**：36 条判据骨架已备（`evidence/s05-qa-20261211/check-s05-device.py`），设备离线未采集。**A2 逐列核对课名是抓错位的关键判据**；采集须挑**无周末补课**的周，且**切列一律用网格列容器 x 区间、不用表头**（表头有 6vp 内边距、网格没有，用表头切会把边缘列课名切到区间外 → 假 FAIL）。
+> - ⚠️ **36 条判据（`evidence/s05-qa-20261211/check-s05-device.py`）未全跑，不判全 ✅**：已做真机重点验证（`evidence/s05-device-20261211/REPORT.md`）：**A2 关周六后 6 列课名逐列与 7 列基线完全一致（无错位）**；时间线仅本周（切上一周消失 / 切回恢复）；开关独立（关时间线不影响今日高亮）；状态条「本周 5 节」口径不变；X-3 实测确认 20px（≈6vp）表头/网格差异。**未验**：考试色块（本周无考试数据）、补课强制显示、今日被隐藏提示、跨零点重算、今日高亮关闭态、R 系列回归截图 diff。采集须挑**无周末补课**的周，且**切列一律用网格列容器 x 区间、不用表头**（表头有 6vp 内边距、网格没有，用表头切会把边缘列课名切到区间外 → 假 FAIL）。
 > - ⚠️ **X-3 表头/网格 6vp 内边距差（本批不修）**：`SchedulePage.ets:1310` 表头 `.padding({left:6,right:6})` vs `:1381` 网格无 padding ⇒ 表头时间列右移 6vp、天列窄 `12/n`。既存差异非本批引入，改它会动 R1「边框/分隔线逐像素不变」的区域；观感待真机截图评估。
 > - 详见 `docs/s05-increment-arch.md`、`docs/s05-increment-prd.md`（v1.3，含 X-3 与取数口径约束）、`evidence/s05-increment-20261211/`、`evidence/s05-qa-20261211/`。
 
