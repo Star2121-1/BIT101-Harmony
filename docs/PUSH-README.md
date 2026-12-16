@@ -64,6 +64,7 @@ git ls-remote origin refs/heads/main   # 远端 SHA 必须等于本地 git rev-p
 | ② 看仓库地址 | `git remote -v` | `https://github.com/Star2121-1/BIT101-Harmony.git` |
 | ③ 打 Git 端点 | `curl -sS -o /dev/null -w "%{http_code}\n" -x "$P" "https://github.com/Star2121-1/BIT101-Harmony.git/info/refs?service=git-upload-pack"` | 返回 `200` ⇒ 代理此刻可用，直接走 2.2 的显式代理命令 |
 | ④ 才考虑其他 | — | 不要先改 remote、切 SSH、force push |
+| ⑤ 环境代理持续 502 | 本机可能还监听了别的本地代理端口（`netstat -ano \| grep LISTENING` 找 `127.0.0.1:<port>`），逐个 `curl -x http://127.0.0.1:<port> -o /dev/null -w "%{http_code}\n" https://github.com` 测 | 返回 `200` 的那个可用 `-c http.proxy=http://127.0.0.1:<port> -c https.proxy=http://127.0.0.1:<port>` 临时推送（同样别写死端口） |
 
 **不要做的事**：
 
