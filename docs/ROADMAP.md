@@ -904,6 +904,14 @@ M9-1 JWT ✅ ──▶ M9-2 树 ──▶ M9-3 底图 ──▶ M9-4 预约 ─�
     ③ 拿两套换行各跑一遍，或用 CI 复核。**顺带**：本仓库 job 日志要 admin 权限才读得到（403），
     唯一能匿名取证的通道是 **check-run annotations**；CI 失败时必须 `echo "::error::…"` 把失败套件
     与明细行打出来（`.github/workflows/test.yml` 已接），否则远端红了只能干瞪眼。
+29. **[12-15] 推送报 `CONNECT tunnel failed, response 502` 时，先分清「代理隧道」还是「权限/仓库」**：
+    `gh auth status` 已登录 + `curl -x <本地代理> https://github.com/<owner>/<repo>.git/info/refs?service=git-upload-pack`
+    返回 `200` ⇒ 就是代理到 `github.com:443` 的 CONNECT 隧道不稳，不是凭据问题；`env -u ...` 去代理直连也会
+    `Could not connect to github.com:443`（本机直连本就不通），SSH 22/443 虽能握手但 `id_ed25519` 未注册
+    （`Permission denied (publickey)`），别把它当兜底。**解法：显式给 git 指定本地代理重推** ——
+    `git -c http.proxy=http://127.0.0.1:64691 -c https.proxy=http://127.0.0.1:64691 push origin HEAD:refs/heads/main`；
+    成功后必须用 `git ls-remote origin refs/heads/main` 对 SHA、`git status -sb` 确认无 `[ahead N]` 才算真推到。
+    完整过程见 `docs/push-20261215.md`。
 
 ---
 
