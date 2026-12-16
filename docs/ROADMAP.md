@@ -908,9 +908,10 @@ M9-1 JWT ✅ ──▶ M9-2 树 ──▶ M9-3 底图 ──▶ M9-4 预约 ─�
     `gh auth status` 已登录 + `curl -x <本地代理> https://github.com/<owner>/<repo>.git/info/refs?service=git-upload-pack`
     返回 `200` ⇒ 就是代理到 `github.com:443` 的 CONNECT 隧道不稳，不是凭据问题；`env -u ...` 去代理直连也会
     `Could not connect to github.com:443`（本机直连本就不通），SSH 22/443 虽能握手但 `id_ed25519` 未注册
-    （`Permission denied (publickey)`），别把它当兜底。**解法：显式给 git 指定本地代理重推** ——
-    `git -c http.proxy=http://127.0.0.1:64691 -c https.proxy=http://127.0.0.1:64691 push origin HEAD:refs/heads/main`；
-    成功后必须用 `git ls-remote origin refs/heads/main` 对 SHA、`git status -sb` 确认无 `[ahead N]` 才算真推到。
+    （`Permission denied (publickey)`），别把它当兜底。**解法：显式给 git 指定当前本地代理重推** ——
+    `P="${HTTPS_PROXY:-$HTTP_PROXY}"; git -c http.proxy="$P" -c https.proxy="$P" push origin HEAD:refs/heads/main`；
+    ⚠️ **端口每次会话可能变（见过 64691→50142），禁止写死端口**，要从环境变量取。推完必须用
+    `git ls-remote origin refs/heads/main` 对 SHA、`git status -sb` 确认无 `[ahead N]` 才算真推到。
     完整过程见 `docs/push-20261215.md`。
 
 ---
