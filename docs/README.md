@@ -10,6 +10,8 @@
 | [`ROADMAP.md`](ROADMAP.md) | **唯一进度权威**：功能矩阵、M1~M12 + UI 迁移逐项验收判据与状态、风险、已付学费、版本约定 | 决定下一步做什么 / 查某项是否验过 |
 | [`FULL-PARITY-PLAN.md`](FULL-PARITY-PLAN.md) | 全功能对齐范围与边界：NFC/话廊/地图/一卡通/更新/座位/统一登录，标注可做/需服务端/平台不可行 | 决定大方向 / 判断某项能不能做 |
 | [`NFC-CARD-REGIONS.md`](NFC-CARD-REGIONS.md) | 校园卡逐区域语义地图：Classic 层/MF/各 FID/目录内 SFI/6982 门，每区内容与含义，标注证据强度 | 想知道卡里每个区域装的是什么 / 的值是什么 |
+| [`PUSH-README.md`](PUSH-README.md) | 推送流程（502 判定、显式代理、推后复核、禁写死端口）+ `ROADMAP.md` §7「已付学费」怎么读怎么加 | 推送前 / 要记一条踩坑时 |
+| [`push-20261215.md`](push-20261215.md) | 2026-12-15 推送的完整经过与证据（6 提交、7 步排查、根因、命令） | 想复盘那次 502 时 |
 | [`screenshots/`](screenshots/) | 真机截图（README 引用），命名 `NN-页面.jpeg` | 写文档、对齐视觉时引用 |
 | `../ui-ref/MIGRATION-BASELINE.md`（**仓库外**） | UI 基准：原版平板截图的逐像素采样 + 源码常量双证，逐页写清尺寸/色值/结构 | 改任何页面样式之前 |
 | `../evidence/`（**仓库外**） | 真机取证归档（截图、dumpLayout、日志），按里程碑命名 | 验证「这个结论凭什么这么说」 |
@@ -37,7 +39,8 @@
 | 页面样式 / 布局 | `../ui-ref/MIGRATION-BASELINE.md` 对应小节（色值、尺寸、结构）+ 真机截图进 `../evidence/` |
 | 完成一个里程碑 | `ROADMAP.md` 对应行的状态与证据路径（写清哪张图、哪个提交） |
 | 新增/改动构建、测试方式 | `../README.md` 的「构建」「测试」两节 |
-| 修掉一个反复出现的问题 | `ROADMAP.md` §7「已付学费」 |
+| 修掉一个反复出现的问题 | `ROADMAP.md` §7「已付学费」（写法与判定标准见 [`PUSH-README.md`](PUSH-README.md) §三） |
+| 推送仓库（含遇 502） | 流程与判定见 [`PUSH-README.md`](PUSH-README.md) §二；推后必须 `git ls-remote` 复核 |
 | 改了功能边界（做什么 / 不做什么） | `ROADMAP.md` §1.2 不做清单 + `../README.md` 功能表 |
 | 新增一个离线测试套件 | `tools/run-tests.sh` 的 `suites` 列表（**漏登记 = 永远不跑**）+ `../README.md` 测试节的套件/断言数 |
 | 改了测试/栅栏**读源码**的方式 | 按 `/\r?\n/` 切，并用 CRLF / LF 各跑一遍（本机工作副本可能是 CRLF、入库是 LF）；最后看 CI |
