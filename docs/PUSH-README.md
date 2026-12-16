@@ -50,6 +50,12 @@ git status -sb | head -1           # 应显示 "## main...origin/main"，不能�
 git ls-remote origin refs/heads/main   # 远端 SHA 必须等于本地 git rev-parse HEAD
 ```
 
+> `ls-remote` 本身也可能遇到瞬时 502（代理隧道抖动）——**重试**，或改用 API 只读复核：
+> ```bash
+> curl -sS -x "$P" "https://api.github.com/repos/Star2121-1/BIT101-Harmony/git/ref/heads/main" | grep -m1 '"sha"'
+> ```
+> 返回的 `object.sha` 等于本地 `git rev-parse HEAD` 即确认远端已到。
+
 ### 2.4 遇到 502 的判定顺序（一条一条来，别乱试）
 
 | 步骤 | 命令 | 说明 |
