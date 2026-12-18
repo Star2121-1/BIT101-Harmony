@@ -86,44 +86,21 @@ for (const name of ALL_PALETTES) {
   }
 }
 
-// ── surfaceElevated（底栏底）专项 ────────────────────────────────────────
-// 2026-10-27 与原版 App（同机、同尺寸）并排比对发现：我们底栏用 `surface`（纯白），
-// 原版底栏有一层「抬高的面」色阶，整条底栏和内容区糊成一片。
-// 配方 = M3 `surfaceColorAtElevation(3dp)` = surface 叠 primary 8.24%。
+// ── surfaceElevated（底栏底）专项 · 纸墨方案（2026-12-18）────────────────────
+// 旧版：底栏底 = surface 叠 primary 8.24% 的「抬高的面」，会随主色漂（暖色下粉米、蓝色下浅蓝）。
+// 纸墨方案**有意取消**这第三张脸：surfaceElevated = surface，底栏与内容靠顶部 1vp 细线分界。
+// 本专项断言「这条契约仍然成立」，防止有人把 surfaceElevated 又改回派生色。
 {
-  const t = gridTokens(false, 'warm');
-  // 锚点：平板基准 ref-01 底栏逐像素实测 #F5F0ED（97.1% 的像素都是这一个色）。
-  // 这条红了只有两种可能：配方算错，或者 warm 的 surface/primary 被改过。
-  if (t.surfaceElevated === '#F5F0ED') {
-    passed++;
-    console.log('PASS warm/light surfaceElevated = #F5F0ED（= ref-01 底栏实测）');
-  } else {
-    failed++;
-    console.log('FAIL warm/light surfaceElevated = ' + t.surfaceElevated + '，ref-01 底栏实测应为 #F5F0ED');
-  }
-
   for (const name of ALL_PALETTES) {
     for (const dark of [false, true]) {
       const x = gridTokens(dark, name);
       const tag = name + '/' + (dark ? 'dark' : 'light');
-      // 1) 必须与 surface 分出层级，否则等于没设
-      if (x.surfaceElevated !== x.surface) {
+      if (x.surfaceElevated === x.surface) {
         passed++;
-        console.log('PASS ' + tag + ' surfaceElevated 与 surface 有区分');
+        console.log('PASS ' + tag + ' surfaceElevated = surface（纸墨：底栏白面 + 1vp 细线，不再随主色漂）');
       } else {
         failed++;
-        console.log('FAIL ' + tag + ' surfaceElevated == surface（等于没抬高）');
-      }
-      // 2) M3 语义：浅色压暗、深色提亮。反了说明混色方向写反。
-      const ls = relativeLuminance(x.surface);
-      const le = relativeLuminance(x.surfaceElevated);
-      const okDir = dark ? le > ls : le < ls;
-      if (okDir) {
-        passed++;
-        console.log('PASS ' + tag + ' 抬高方向正确（' + (dark ? '深色提亮' : '浅色压暗') + '）');
-      } else {
-        failed++;
-        console.log('FAIL ' + tag + ' 抬高方向反了（surface ' + x.surface + ' → ' + x.surfaceElevated + '）');
+        console.log('FAIL ' + tag + ' surfaceElevated 应为 surface，实际 ' + x.surfaceElevated);
       }
     }
   }

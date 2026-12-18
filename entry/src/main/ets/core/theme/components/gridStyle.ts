@@ -19,12 +19,12 @@ export const CARD_STRIPE_WIDTH = 4;
 export const CARD_SELECTED_BORDER = 1.5;
 export const CARD_CHECK_SIZE = 20;
 export const BUTTON_HEIGHT = 48;
-export const BUTTON_RADIUS = 12;
+export const BUTTON_RADIUS = 10;
 export const BUTTON_PAD_FILLED = 24;
 export const BUTTON_PAD_TEXT = 12;
-export const CHIP_HEIGHT = 40;
+export const CHIP_HEIGHT = 36;
 export const CHIP_RADIUS = 8;
-export const CHIP_PAD = 12;
+export const CHIP_PAD = 14;
 export const CHIP_ICON = 16;
 export const TAB_INDICATOR_W = 24;
 export const TAB_INDICATOR_H = 2;
@@ -43,7 +43,7 @@ export const SHEET_DISMISS_THRESHOLD = 120;
 export const SHEET_EXIT_MS = 320;
 export const SHEET_META_HEIGHT = 44;
 export const SKELETON_SHIMMER_MS = 1400;
-export const SNACKBAR_RADIUS = 12;
+export const SNACKBAR_RADIUS = 8;
 export const SNACKBAR_PADDING_H = 16;
 export const TEXTFIELD_HEIGHT = 56;
 export const TOP_BANNER_COMPACT_HEIGHT = 32;
@@ -193,7 +193,7 @@ export function resolveTextFieldStyle(t: GridTokens, enabled: boolean,
     labelColor: !enabled ? t.textDisabled : (isError ? t.error : t.primary),
     placeholderColor: t.textPlaceholder,
     height: TEXTFIELD_HEIGHT,
-    radius: 12
+    radius: 8
   };
 }
 

@@ -43,14 +43,22 @@ function refMix(c1, c2, ratio) {
   return '#' + h(r(0)) + h(r(1)) + h(r(2));
 }
 
-console.log('=== 真机锚点（平板实测采样值）===');
-// warm 真机锚点：palette 默认已切 brand（BIT101-S 1.12.0），但这些配方值来自
-// 平板 ref-01/07（Warm 实拍），是「配方正确性」守卫，必须显式 warm，不随默认变。
-const light = gridTokens(false, 'warm');
-// 今日列：primaryContainer@0.5α 复合背景 —— 实测 #FAEBE0（1504×2400 采样中位色）
-eq(mixHex(light.primaryContainer, light.background, 0.5), '#FAEBE0', '今日列 mix(primaryContainer,bg,0.5)=#FAEBE0');
-// 空教室页背景/教学楼卡：mix(surface, primaryContainer, 0.25) —— 实测 #FBE6D9
-eq(mixHex(light.surface, light.primaryContainer, 0.25), '#FBE6D9', '教学楼卡 mix(surface,primaryContainer,0.25)=#FBE6D9');
+console.log('=== 纸墨新基线（2026-12-18 重设计，有意偏离 Android 原版）===');
+// 纸 / 墨 / 线三枚锚点：暖纸 #F5F2EC、墨 #1F1D1A、1vp 细线 #E0DBD1（三 palette 共用）
+const light = gridTokens(false, 'brand');
+eq(light.background, '#F5F2EC', '纸 = #F5F2EC');
+eq(light.onSurface, '#1F1D1A', '墨 = #1F1D1A');
+eq(light.outlineVariant, '#E0DBD1', '1vp 细线 = #E0DBD1');
+eq(light.surface, '#FFFFFF', '面 = #FFFFFF');
+eq(light.surfaceElevated, light.surface, '底栏底 = 面（不再有随主色漂的抬高面）');
+// 今日列底色（课表）：mixHex(primaryContainer, background, 0.42) —— 新配方：
+// 与纸底「看得出是一列」但仍是浅染（色差 8~80），不是原来的蜜桃/浅蓝大色块。
+const todayBg = mixHex(light.primaryContainer, light.background, 0.42);
+const diffOf = (x, y) => Math.abs(parseInt(x.slice(1, 3), 16) - parseInt(y.slice(1, 3), 16)) +
+  Math.abs(parseInt(x.slice(3, 5), 16) - parseInt(y.slice(3, 5), 16)) +
+  Math.abs(parseInt(x.slice(5, 7), 16) - parseInt(y.slice(5, 7), 16));
+ok(diffOf(todayBg, light.background) > 8 && diffOf(todayBg, light.background) < 80,
+  '今日列底色与纸底可区分但仍是浅染（色差 ' + diffOf(todayBg, light.background) + '）');
 
 console.log('\n=== mixHex 与独立参照实现交叉验证（明暗 × 多档 ratio）===');
 const tks = [gridTokens(false), gridTokens(true)];
@@ -79,30 +87,19 @@ eq(withAlpha('#112369', 1), '#FF112369', 'withAlpha alpha=1');
 eq(withAlpha('#112369', 2).slice(1, 3), 'FF', 'withAlpha 越界(>1)收拢到 FF（首字节）');
 eq(withAlpha('#112369', -1).slice(1, 3), '00', 'withAlpha 越界(<0)收拢到 00（首字节）');
 
-console.log('\n=== 空教室页卡片色（#85，源码 FreeClassroomSearch.kt）===');
-const dark = gridTokens(true, 'warm');
-// 校区卡 = surfaceVariant（原版 surfaceContainerHigh，warm 下同值）；实测 ref-07 采样 #F4EFE8
-eq(light.surfaceVariant, '#F4EFE8', '校区卡 = surfaceVariant #F4EFE8（真机实测）');
-// 教学楼卡 = mixColor(surface, primaryContainer, 0.25f)，源码 FreeClassroomSearch.kt:183
-// 实测 #FBE6D9（1504×2400 采样中位色；基准文档旧值 #FEF6F2 是采到了卡间隙，已纠正）
-eq(mixHex(light.surface, light.primaryContainer, 0.25), '#FBE6D9', '教学楼卡 = #FBE6D9（真机实测）');
-eq(mixHex(light.onSurface, light.onPrimaryContainer, 0.25), '#4D2C16', '教学楼卡内容色 = #4D2C16');
-// 教室项双色（ClassroomList.kt:79-95）：空闲 secondaryContainer；占用 mix(errorContainer, secondaryContainer, 0.5)
-eq(light.secondaryContainer, '#D5E9DF', '教室项空闲 = secondaryContainer #D5E9DF');
-eq(mixHex(light.errorContainer, light.secondaryContainer, 0.5), '#E8E5DE', '教室项占用底 = #E8E5DE');
-eq(mixHex(light.onErrorContainer, light.onSecondaryContainer, 0.5), '#4E3428', '教室项占用内容色 = #4E3428');
-// 暗色档同公式（值由 mixHex 现算，不硬编码）
-eq(mixHex(dark.surface, dark.primaryContainer, 0.25), '#3F2613', 'dark 教学楼卡');
-eq(mixHex(dark.onSurface, dark.onPrimaryContainer, 0.25), '#F0C2A7', 'dark 教学楼卡内容色');
-eq(mixHex(dark.errorContainer, dark.secondaryContainer, 0.5), '#3B2F27', 'dark 教室项占用底');
-// 双色必须**看得出来**：空闲/占用两张卡不能糊成一块（「看不出区别就等于没做」）
-const clsDiff = (a, b) => Math.abs(parseInt(a.slice(1, 3), 16) - parseInt(b.slice(1, 3), 16)) +
-  Math.abs(parseInt(a.slice(3, 5), 16) - parseInt(b.slice(3, 5), 16)) +
-  Math.abs(parseInt(a.slice(5, 7), 16) - parseInt(b.slice(5, 7), 16));
-ok(clsDiff(light.secondaryContainer, mixHex(light.errorContainer, light.secondaryContainer, 0.5)) > 20,
-  'light 教室项空闲/占用底色差 > 20');
-ok(clsDiff(dark.secondaryContainer, mixHex(dark.errorContainer, dark.secondaryContainer, 0.5)) > 20,
-  'dark 教室项空闲/占用底色差 > 20');
+console.log('\n=== 空教室页（纸墨重排：三层色卡 → 缩进行 + 1vp 细线）===');
+const dark = gridTokens(true, 'brand');
+// 旧的「校区卡 / 教学楼桃色卡 / 教室双色卡」全部取消，退成中性面：
+eq(light.surfaceVariant, light.surface2, '校区/楼栋行底 = surface2（中性浅面）');
+eq(light.secondaryContainer, light.surface2, '旧薄荷卡底 = surface2（折叠契约）');
+eq(light.secondaryContainer, '#EDEAE3', 'light surface2 = #EDEAE3');
+eq(dark.secondaryContainer, '#26231F', 'dark surface2 = #26231F');
+// 「空闲」用 3vp success 绿条 + 文案，不再用整块薄荷/桃色卡：
+// 绿条色与中性面必须看得出来（色差 > 20），否则等于没标。
+ok(diffOf(light.success, light.surface2) > 20, 'light 空闲绿条 vs 中性面 色差 > 20（' + diffOf(light.success, light.surface2) + '）');
+ok(diffOf(dark.success, dark.surface2) > 20, 'dark 空闲绿条 vs 中性面 色差 > 20（' + diffOf(dark.success, dark.surface2) + '）');
+// 占用不再用红/粉（忙 ≠ 错误）：占用行只留中性面 + 文字。
+ok(diffOf(light.error, light.surface2) > 20, 'light error 与中性面可区分（仅供真错误用）');
 
 console.log('\n=== tint 档位语义（S01 全量移植：默认族 legacy 逐格对齐 Android）===');
 eq(HOLIDAY_TINT, 0.85, 'HOLIDAY_TINT=0.85（照搬源码）');
@@ -145,20 +142,15 @@ for (const dark of [false, true]) {
     (dark ? 'dark' : 'light') + ' 放假/补课两档互不相同');
 }
 
-console.log('\n=== palette 轴（#89：tint 容器色随 palette 变）===');
-// 同一 holiday tint，三套 palette 的容器色不同 ⇒ 混色结果必须不同
-// （证明第三参真的接到 palette 表上，不是摆设）
+console.log('\n=== palette 轴（纸墨：纸/墨/线共用 ⇒ 调休 tint 与 palette 无关）===');
+// 旧版：tint 容器色随 palette 变（三张彩色皮肤）。纸墨方案：纸墨共用、只换强调色，
+// 所以 holiday/makeup 的混色结果**三套 palette 相同**——断言这一点，防止有人又接回旧表。
 for (const dark of [false, true]) {
   const tc = tintedScheduleColors(dark, 'holiday', 'classic');
   const tb = tintedScheduleColors(dark, 'holiday', 'brand');
   const tw = tintedScheduleColors(dark, 'holiday', 'warm');
-  const cDiff = (a, b) => Math.abs(parseInt(a.slice(1, 3), 16) - parseInt(b.slice(1, 3), 16)) +
-    Math.abs(parseInt(a.slice(3, 5), 16) - parseInt(b.slice(3, 5), 16)) +
-    Math.abs(parseInt(a.slice(5, 7), 16) - parseInt(b.slice(5, 7), 16));
-  ok(cDiff(tw.fill, tc.fill) > 5,
-    (dark ? 'dark' : 'light') + ' holiday warm!=classic（palette 轴生效）');
-  ok(cDiff(tw.fill, tb.fill) > 5,
-    (dark ? 'dark ' : 'light ') + ' holiday warm!=brand（palette 轴生效）');
+  eq(tc.fill, tb.fill, (dark ? 'dark' : 'light') + ' holiday classic = brand（纸墨共用）');
+  eq(tw.fill, tb.fill, (dark ? 'dark ' : 'light ') + ' holiday warm = brand（纸墨共用）');
   // 不传第三参 = brand（默认，对齐 BIT101-S 1.12.0），与显式 brand 一致
   eq(tintedScheduleColors(dark, 'holiday').fill, tb.fill,
     (dark ? 'dark' : 'light') + ' holiday 不传 palette = brand');

@@ -102,3 +102,22 @@ export function shadedScheduleColors(isDark: boolean, tint: ScheduleTint,
     mark: tinted.mark,
   };
 }
+
+/**
+ * 纸墨重设计（2026-12-18）：课块底「柔化 45%」——把课程 fill 朝 `surface` 混 45%
+ * （= 45% 课程色 + 55% 面白），降低饱和、保留色相；`ink` / `mark` 原样不动
+ * （左竖条与课名仍用课程墨色，颜色继续标记课程身份）。
+ *
+ * 入参 fill 可能是 8 位 `#AARRGGBB`（`shadedScheduleColors` 已叠深浅档）：
+ * 拆出 alpha 字节，只混 RGB，再把 alpha 拼回去（不丢深浅档）。
+ * ⚠️ `mixHex` 只吃 7 位 `#RRGGBB`，不能直接喂 8 位。
+ */
+export function softenFill(colors: CourseColors, surface: string): CourseColors {
+  const f: string = colors.fill;
+  if (f.length === 9) {
+    const a: string = f.substring(1, 3);
+    const rgb: string = '#' + f.substring(3);
+    return { fill: '#' + a + mixHex(rgb, surface, 0.45).substring(1), ink: colors.ink, mark: colors.mark };
+  }
+  return { fill: mixHex(f, surface, 0.45), ink: colors.ink, mark: colors.mark };
+}

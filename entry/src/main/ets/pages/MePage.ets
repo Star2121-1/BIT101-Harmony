@@ -24,7 +24,6 @@
 
 import { Context } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
-import { withAlpha } from '../core/theme/colorUtil.ts';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
@@ -126,20 +125,37 @@ export struct MePage {
 
   // ── 校园网卡 ──
 
+  /** 校园网主值：本月流量（大字）。状态文案逐字保留（获取中…/本机未认证/不在校园网）。 */
   private netLine(): string {
     const r: CampusNetResult | null = this.netResult;
-    // 文案逐字对齐 BIT101-S UserScreen.kt:679-686（显示余额，不是总量）
     if (r === null) return '获取中…';
     if (r.kind === 'online') {
-      return '本月 ' + formatTraffic(r.info.bytesTotal) + ' · 余额 ¥' + r.info.balanceYuan.toFixed(2);
+      return formatTraffic(r.info.bytesTotal);
     }
     if (r.kind === 'notOnline') return '本机未认证';
     return '不在校园网';
   }
 
+  /** 校园网副行：余额（原 netLine 的后半句）+ 今日用量趋势。 */
   private netSubLine(): string {
+    const r: CampusNetResult | null = this.netResult;
     const t: string | null = todayText(this.netTrend);
+    if (r !== null && r.kind === 'online') {
+      return '余额 ¥' + r.info.balanceYuan.toFixed(2) + (t !== null ? ' · 今日 ' + t : '');
+    }
     return t !== null ? '今日 ' + t : '';
+  }
+
+  /** 一卡通有真实余额数字时才用大字号（失败/未登录文案保持 15，避免溢出）。 */
+  private cardBig(): boolean {
+    const s: CardSnapshot | null = this.cardSnap;
+    return s !== null && s.loggedIn && !s.failed && s.entries.length > 0;
+  }
+
+  /** 校园网在线时主值（流量）用大字号。 */
+  private netBig(): boolean {
+    const r: CampusNetResult | null = this.netResult;
+    return r !== null && r.kind === 'online';
   }
 
   // ── 图书馆卡 ──
@@ -300,9 +316,8 @@ export struct MePage {
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
     Column() {
-      // ── 顶栏：‹ 返回 + 右侧三图标（刷新/通知/设置）──
-      // 原版「我」是底部 tab 页无返回键（ref-03）；鸿蒙是 push 子页，
-      // 保留返回；三图标 1:1 原版顶栏。
+      // ── 顶栏：左「我」大标题（嵌入时）/ 独立页返回；右侧 4 颗 48×48 图标钮 ──
+      // 纸墨重设计：图标 19vp 无热区 → 每颗 48×48 命中区（无障碍硬线）。
       Row() {
         if (!this.isEmbedded) {
           Text('‹ 返回')
@@ -310,170 +325,179 @@ export struct MePage {
             .onClick(() => {
               router.back();
             })
+        } else {
+          Text('我')
+            .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
         }
-        Blank().layoutWeight(1)
-        // 右上三图标 = 原版 ref-03 的 ↻ / 🔔 / ⚙（Material Rounded 矢量，不再用 emoji：emoji
-        // 在不同字重下形状不一致，且无法跟随 token 上色）
-        Image($rawfile('icons/ic_refresh.svg'))
-          .width(19).height(19)
-          .fillColor(this.p().onSurfaceVariant)
-          .margin({ right: 16 })
-          // 纯 Image 无文字：不给可访问名，读屏只会念「图片」
-          .accessibilityText('刷新')
-          .onClick(() => {
-            this.refresh();
-          })
-        // 成绩入口：对齐 BIT101-S UserScreen 顶栏第 2 颗（Grade 图标 → ScorePage）
-        Image($rawfile('icons/ic_school.svg'))
-          .width(19).height(19)
-          .fillColor(this.p().onSurfaceVariant)
-          .margin({ right: 16 })
-          .accessibilityText('成绩')
-          .onClick(() => {
-            router.pushUrl({ url: 'pages/ScorePage' }).catch((e: Error) => {
-              warn('me -> score fail: ' + JSON.stringify(e));
-            });
-          })
-        // 顶栏铃铛 = 社区互动消息（对齐 Android MessageScreen）；校园提醒在下方 body「通知」行
-        Image($rawfile('icons/ic_bell.svg'))
-          .width(19).height(19)
-          .fillColor(this.p().onSurfaceVariant)
-          .margin({ right: 16 })
-          .accessibilityText('消息')
-          .onClick(() => {
-            router.pushUrl({ url: 'pages/MessagePage' }).catch((e: Error) => {
-              warn('me -> message fail: ' + JSON.stringify(e));
-            });
-          })
-        Image($rawfile('icons/ic_settings.svg'))
-          .width(19).height(19)
-          .fillColor(this.p().onSurfaceVariant)
-          .accessibilityText('设置')
-          .onClick(() => {
-            router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
-              warn('me -> settings fail: ' + JSON.stringify(e));
-            });
-          })
+        Blank()
+        Column() {
+          Image($rawfile('icons/ic_refresh.svg'))
+            .width(20).height(20).fillColor(this.p().onSurfaceVariant).draggable(false)
+        }
+        .width(48).height(48).justifyContent(FlexAlign.Center)
+        .accessibilityText('刷新')
+        .onClick(() => {
+          this.refresh();
+        })
+        Column() {
+          Image($rawfile('icons/ic_school.svg'))
+            .width(20).height(20).fillColor(this.p().onSurfaceVariant).draggable(false)
+        }
+        .width(48).height(48).justifyContent(FlexAlign.Center)
+        .accessibilityText('成绩')
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/ScorePage' }).catch((e: Error) => {
+            warn('me -> score fail: ' + JSON.stringify(e));
+          });
+        })
+        Column() {
+          Image($rawfile('icons/ic_bell.svg'))
+            .width(20).height(20).fillColor(this.p().onSurfaceVariant).draggable(false)
+        }
+        .width(48).height(48).justifyContent(FlexAlign.Center)
+        .accessibilityText('消息')
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/MessagePage' }).catch((e: Error) => {
+            warn('me -> message fail: ' + JSON.stringify(e));
+          });
+        })
+        Column() {
+          Image($rawfile('icons/ic_settings.svg'))
+            .width(20).height(20).fillColor(this.p().onSurfaceVariant).draggable(false)
+        }
+        .width(48).height(48).justifyContent(FlexAlign.Center)
+        .accessibilityText('设置')
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
+            warn('me -> settings fail: ' + JSON.stringify(e));
+          });
+        })
       }
-      .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+      .width('100%').height(56).padding({ left: 16, right: 4 }).alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
-          // ── 账号区（对齐原版 UserInfoContentForMe：居中、无白卡）──
-          // 字段全部来自社区 GET /user/info/0（fake-cookie）；取不到/未登录一律隐藏对应行，
-          // 不编造昵称/粉丝数。未登录时保留学号占位 + 登录入口。
-          Column() {
-            // 头像：原版 78dp 圆形；鸿蒙无网络头像加载器，用品牌鸽占位（与桌面图标同源）
+          // ── 身份区：左对齐（头像 56 + 昵称/副文 + 右侧文字钮「去登录 ›」）──
+          // 字段全部来自社区 GET /user/info/0；取不到/未登录一律隐藏对应行，不编造。
+          Row() {
             Stack() {
               Column() {
                 Image($r('app.media.foreground'))
-                  .width(48).height(48)
+                  .width(34).height(34)
                   .objectFit(ImageFit.Contain)
               }
-              .width(78).height(78)
+              .width(56).height(56)
               .justifyContent(FlexAlign.Center)
-              .backgroundColor(this.p().primaryContainer)
-              .borderRadius(39)
+              .backgroundColor(this.p().surface2)
+              .borderRadius(28)
               // 认证勾：id!=0 且服务端给了颜色才显示（Android Avatar.kt:79-92）
               if (showVerifiedBadge(this.userProfile)) {
                 Text('✓')
-                  .fontSize(20).fontWeight(FontWeight.Bold)
+                  .fontSize(12).fontWeight(FontWeight.Bold)
                   .fontColor(this.p().onPrimary)
                   .backgroundColor(this.p().primary)
-                  .width(28).height(28).borderRadius(14)
+                  .width(20).height(20).borderRadius(10)
                   .textAlign(TextAlign.Center)
-                  .position({ x: 56, y: 56 })
+                  .position({ x: 40, y: 40 })
               }
             }
-
-            // 昵称：社区昵称优先；取不到回落学号/「已登录」/「未登录」
-            Text(this.communityLoggedIn && this.userProfile.nickname.length > 0
-              ? this.userProfile.nickname
-              : (this.loggedIn ? (this.studentId.length > 0 ? this.studentId : '已登录') : '未登录'))
-              .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-              .margin({ top: 10 })
-
-            // 身份称号：紧跟昵称下（id==0 转灰，否则服务端色）
-            if (this.communityLoggedIn && this.userProfile.identity.text.length > 0) {
-              Text(this.userProfile.identity.text)
-                .fontSize(13).fontWeight(FontWeight.Bold)
-                .fontColor(identityIsMuted(this.userProfile)
-                  ? this.p().textPlaceholder : this.p().primary)
-                .margin({ top: 2 })
-            }
-
-            // 签名 motto（原版可点击打开链接/帖子，鸿蒙纯文本展示）
-            if (this.communityLoggedIn && this.userProfile.motto.length > 0) {
-              Text(this.userProfile.motto)
-                .fontSize(14).fontColor(this.p().onSurface)
-                .textAlign(TextAlign.Center)
-                .margin({ top: 6 }).padding({ left: 24, right: 24 })
-            }
-
-            // 粉丝 / 关注（原版点击进关注列表；鸿蒙无二级页，纯展示数字）
-            if (this.communityLoggedIn &&
-                (this.userProfile.followingNum > 0 || this.userProfile.followerNum > 0)) {
-              Row() {
-                Text(this.userProfile.followingNum.toString())
-                  .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-                Text(' 关注').fontSize(12).fontColor(this.p().onSurfaceVariant)
-                Text('   ' + this.userProfile.followerNum.toString())
-                  .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-                Text(' 粉丝').fontSize(12).fontColor(this.p().onSurfaceVariant)
+            Column() {
+              // 昵称：社区昵称优先；取不到回落学号/「已登录」/「未登录」
+              Text(this.communityLoggedIn && this.userProfile.nickname.length > 0
+                ? this.userProfile.nickname
+                : (this.loggedIn ? (this.studentId.length > 0 ? this.studentId : '已登录') : '未登录'))
+                .fontSize(20).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              // 身份称号：紧跟昵称下（id==0 转灰，否则服务端色）
+              if (this.communityLoggedIn && this.userProfile.identity.text.length > 0) {
+                Text(this.userProfile.identity.text)
+                  .fontSize(12).fontWeight(FontWeight.Medium)
+                  .fontColor(identityIsMuted(this.userProfile)
+                    ? this.p().textPlaceholder : this.p().primary)
+                  .margin({ top: 2 })
               }
-              .justifyContent(FlexAlign.Center).margin({ top: 6 })
+              if (!this.loggedIn) {
+                Text('登录后可同步课表与作业')
+                  .fontSize(13).fontColor(this.p().onSurfaceVariant).margin({ top: 2 })
+              }
             }
+            .alignItems(HorizontalAlign.Start)
+            .margin({ left: 12 })
+            .layoutWeight(1)
 
-            // UID（全角冒号，对齐原版「UID：xxx」）
-            if (this.communityLoggedIn && this.userProfile.id > 0) {
-              Text('UID：' + this.userProfile.id.toString())
-                .fontSize(13).fontColor(this.p().onSurfaceVariant).margin({ top: 4 })
-            }
-            // 加入时间
-            if (this.communityLoggedIn && joinedText(this.userProfile).length > 0) {
-              Text(joinedText(this.userProfile))
-                .fontSize(12).fontColor(this.p().textPlaceholder).margin({ top: 2 })
-            }
-
-            // 未登录学校账号时给入口（社区登录另在话廊页）
             if (!this.loggedIn) {
-              Text('登录后可同步课表与作业')
-                .fontSize(12).fontColor(this.p().textPlaceholder).margin({ top: 4 })
-              Button('去登录')
-                .height(32).fontSize(13).margin({ top: 12 })
-                .backgroundColor(this.p().primary).fontColor(this.p().onPrimary)
-                .onClick(() => {
-                  router.pushUrl({ url: 'pages/LoginPage' }).catch((e: Error) => {
-                    warn('me -> login fail: ' + JSON.stringify(e));
-                  });
-                })
+              Column() {
+                Text('去登录 ›')
+                  .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.p().primary)
+              }
+              .height(48).justifyContent(FlexAlign.Center).padding({ left: 8 })
+              .accessibilityText('去登录')
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/LoginPage' }).catch((e: Error) => {
+                  warn('me -> login fail: ' + JSON.stringify(e));
+                });
+              })
             }
           }
-          .width('100%').padding({ top: 12 })
-          .alignItems(HorizontalAlign.Center)
+          .width('100%').padding({ top: 8 }).alignItems(VerticalAlign.Center)
 
-          // ── 现在去哪儿自习（ref-03：这张卡在「我」页，不在首页）──
+          // 签名 motto（原版可点击打开链接/帖子，鸿蒙纯文本展示）
+          if (this.communityLoggedIn && this.userProfile.motto.length > 0) {
+            Text(this.userProfile.motto)
+              .fontSize(14).fontColor(this.p().onSurfaceVariant)
+              .width('100%').margin({ top: 8 })
+          }
+
+          // 粉丝 / 关注
+          if (this.communityLoggedIn &&
+              (this.userProfile.followingNum > 0 || this.userProfile.followerNum > 0)) {
+            Row() {
+              Text(this.userProfile.followingNum.toString())
+                .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+              Text(' 关注').fontSize(12).fontColor(this.p().onSurfaceVariant)
+              Text('   ' + this.userProfile.followerNum.toString())
+                .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+              Text(' 粉丝').fontSize(12).fontColor(this.p().onSurfaceVariant)
+            }
+            .margin({ top: 6 })
+          }
+
+          // UID（全角冒号，对齐原版「UID：xxx」）
+          if (this.communityLoggedIn && this.userProfile.id > 0) {
+            Text('UID：' + this.userProfile.id.toString())
+              .fontSize(12).fontColor(this.p().onSurfaceVariant).margin({ top: 4 })
+          }
+          // 加入时间
+          if (this.communityLoggedIn && joinedText(this.userProfile).length > 0) {
+            Text(joinedText(this.userProfile))
+              .fontSize(12).fontColor(this.p().textPlaceholder).margin({ top: 2 })
+          }
+
+          // ── 现在去哪儿自习（白面细线卡）──
           StudySpotCard()
-            .margin({ top: 10 })
+            .margin({ top: 12 })
 
-          // ── 双卡横排：一卡通 + 校园网（ref-03：secondaryContainer 底双卡）──
+          // ── 校园服务（栏目名）──
+          Text('校园服务')
+            .fontSize(11).fontColor(this.p().textPlaceholder).letterSpacing(1)
+            .width('100%').margin({ top: 20, bottom: 2 }).textAlign(TextAlign.Start)
+
+          // ── 数据双栏（一卡通 / 校园网）：无底色，1vp 竖线分栏 + 1vp 横线收底 ──
           Row() {
             Column() {
-              // ⚠️ 不许加 layoutWeight：卡片 Column 的高度由内容决定，layoutWeight 会让它
-              // 去抢「剩余高度」，真机上被撑成整屏高的大色块（2026-10-26 实机）。
               Text('一卡通')
-                .fontSize(12).fontColor(this.p().onSecondaryContainer)
+                .fontSize(12).fontColor(this.p().onSurfaceVariant)
               Text(this.cardLine())
-                .fontSize(20).fontWeight(FontWeight.Medium)
-                .fontColor(this.p().onSecondaryContainer).margin({ top: 6 })
-              Text(this.cardTrendLine().length > 0 ? this.cardTrendLine() : '点开详情')
-                .fontSize(10).fontColor(this.p().onSecondaryContainer)
-                .opacity(this.cardTrendLine().length > 0 ? 1 : 0.6)
-                .width('100%').margin({ top: 4 })
+                .fontSize(this.cardBig() ? 24 : 15)
+                .fontWeight(this.cardBig() ? FontWeight.Bold : FontWeight.Medium)
+                .fontFeature('tnum')
+                .fontColor(this.p().onSurface).margin({ top: 4 })
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(this.cardTrendLine().length > 0 ? this.cardTrendLine() : '点开查看明细')
+                .fontSize(11).fontColor(this.p().textPlaceholder).margin({ top: 2 })
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
             }
-            .width('48%').padding(12)
-            .backgroundColor(this.p().secondaryContainer).borderRadius(12)
-            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1).alignItems(HorizontalAlign.Start)
             .accessibilityText(rowA11y('一卡通', this.cardLine(), '点按查看明细'))
             .onClick(() => {
               router.pushUrl({ url: 'pages/CardPage' }).catch((e: Error) => {
@@ -481,20 +505,22 @@ export struct MePage {
               });
             })
 
+            Row().width(1).height(48).backgroundColor(this.p().outlineVariant).margin({ left: 12, right: 12 })
+
             Column() {
               Text('校园网')
-                .fontSize(12).fontColor(this.p().onSecondaryContainer)
+                .fontSize(12).fontColor(this.p().onSurfaceVariant)
               Text(this.netLine())
-                .fontSize(20).fontWeight(FontWeight.Medium)
-                .fontColor(this.p().onSecondaryContainer).margin({ top: 6 })
-              Text(this.netSubLine().length > 0 ? this.netSubLine() : '点开详情')
-                .fontSize(10).fontColor(this.p().onSecondaryContainer)
-                .opacity(this.netSubLine().length > 0 ? 1 : 0.6)
-                .width('100%').margin({ top: 4 })
+                .fontSize(this.netBig() ? 24 : 15)
+                .fontWeight(this.netBig() ? FontWeight.Bold : FontWeight.Medium)
+                .fontFeature('tnum')
+                .fontColor(this.p().onSurface).margin({ top: 4 })
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(this.netSubLine().length > 0 ? this.netSubLine() : '点开查看明细')
+                .fontSize(11).fontColor(this.p().textPlaceholder).margin({ top: 2 })
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
             }
-            .width('48%').padding(12)
-            .backgroundColor(this.p().secondaryContainer).borderRadius(12)
-            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1).alignItems(HorizontalAlign.Start)
             .accessibilityText(rowA11y('校园网',
               joinA11y([this.netLine(), this.netSubLine()]), '点按查看流量'))
             .onClick(() => {
@@ -503,26 +529,29 @@ export struct MePage {
               });
             })
           }
-          .width('100%').margin({ top: 10 })
+          .width('100%').padding({ top: 8, bottom: 14 })
           .alignItems(VerticalAlign.Top)
+          .border({ width: { bottom: 1 }, color: this.p().outlineVariant })
 
-          // ── 图书馆单卡 ──
+          // ── 图书馆行（1vp 细线行）──
           Column() {
             Row() {
               Text('图书馆')
-                .fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
-              Text(this.libLine()).fontSize(14).fontColor(this.p().onSurface)
+                .fontSize(15).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(this.libLine()).fontSize(13).fontColor(this.p().onSurfaceVariant)
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }
             .width('100%')
             if (this.libSubLine().length > 0) {
               Text(this.libSubLine())
-                .fontSize(11).fontColor(this.p().onSurfaceVariant)
-                .width('100%').margin({ top: 4 })
+                .fontSize(11).fontColor(this.p().textPlaceholder)
+                .width('100%').margin({ top: 2 })
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             }
           }
-          .width('100%').padding(12).margin({ top: 10 })
-          .backgroundColor(this.p().surface).borderRadius(12)
+          .width('100%').padding({ top: 14, bottom: 14 })
+          .border({ width: { bottom: 1 }, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
           .accessibilityText(rowA11y('图书馆借阅',
             joinA11y([this.libLine(), this.libSubLine()]), '点按查看借阅'))
@@ -532,20 +561,16 @@ export struct MePage {
             });
           })
 
-          // ── 通知（校园提醒：排期/即时；与顶栏「消息」=社区互动分开）──
-          Column() {
-            Row() {
-              Text('通知')
-                .fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
-              Text('校园提醒')
-                .fontSize(12).fontColor(this.p().onSurfaceVariant)
-              Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
-            }
-            .width('100%')
+          // ── 通知行（校园提醒：排期/即时；与顶栏「消息」=社区互动分开）──
+          Row() {
+            Text('通知')
+              .fontSize(15).fontColor(this.p().onSurface).layoutWeight(1)
+            Text('校园提醒')
+              .fontSize(13).fontColor(this.p().onSurfaceVariant)
+            Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
           }
-          .width('100%').padding(12).margin({ top: 10 })
-          .backgroundColor(this.p().surface).borderRadius(12)
-          .alignItems(HorizontalAlign.Start)
+          .width('100%').padding({ top: 16, bottom: 16 })
+          .border({ width: { bottom: 1 }, color: this.p().outlineVariant })
           .accessibilityText('通知')
           .onClick(() => {
             router.pushUrl({ url: 'pages/NotifyListPage' }).catch((e: Error) => {
@@ -553,7 +578,7 @@ export struct MePage {
             });
           })
 
-          // ── 我的帖子（对齐 Android UserScreen 帖子列表：PosterCard + 0.5dp 分隔线）──
+          // ── 我的帖子（对齐 Android UserScreen 帖子列表：标题 + 摘要 + 元信息）──
           Column() {
             Row() {
               Text('我的帖子')
@@ -564,7 +589,7 @@ export struct MePage {
                   .fontSize(12).fontColor(this.p().onSurfaceVariant)
               }
             }
-            .width('100%')
+            .width('100%').margin({ top: 16 })
 
             if (this.myPostsKind === 'ok' && this.myPosts.length > 0) {
               // 最多展示 5 条（原版无限列表；这里首屏摘要，避免我页过长）
@@ -585,7 +610,7 @@ export struct MePage {
                     .fontSize(11).fontColor(this.p().textPlaceholder)
                     .width('100%').margin({ top: 4 })
                 }
-                .width('100%').padding({ top: 10, bottom: 10 })
+                .width('100%').padding({ top: 12, bottom: 12 })
                 .alignItems(HorizontalAlign.Start)
                 .onClick(() => {
                   router.pushUrl({
@@ -596,32 +621,27 @@ export struct MePage {
                   });
                 })
                 if (idx < Math.min(this.myPosts.length, 5) - 1) {
-                  Divider().color(withAlpha(this.p().onSurface, 0.08)).strokeWidth(0.5)
+                  Divider().color(this.p().outlineVariant).strokeWidth(1)
                 }
               }, (post: CommunityPost) => post.id.toString())
             } else if (this.myPostsKind === 'ok') {
               Text('还没有发帖')
-                .fontSize(12).fontColor(this.p().textPlaceholder)
-                .width('100%').margin({ top: 10 }).textAlign(TextAlign.Center)
+                .fontSize(13).fontColor(this.p().textPlaceholder)
+                .width('100%').margin({ top: 12 }).textAlign(TextAlign.Center)
             } else if (this.myPostsKind === 'needLogin') {
               Text('未登录，登录后查看我的帖子')
-                .fontSize(12).fontColor(this.p().textPlaceholder)
-                .width('100%').margin({ top: 10 }).textAlign(TextAlign.Center)
+                .fontSize(13).fontColor(this.p().textPlaceholder)
+                .width('100%').margin({ top: 12 }).textAlign(TextAlign.Center)
             } else if (this.myPostsKind === 'failed') {
               Text('我的帖子暂不可用（点顶栏刷新重试）')
-                .fontSize(12).fontColor(this.p().textPlaceholder)
-                .width('100%').margin({ top: 10 }).textAlign(TextAlign.Center)
+                .fontSize(13).fontColor(this.p().textPlaceholder)
+                .width('100%').margin({ top: 12 }).textAlign(TextAlign.Center)
             }
           }
-          .width('100%').padding(12).margin({ top: 10 })
-          .backgroundColor(this.p().surface).borderRadius(12)
+          .width('100%')
           .alignItems(HorizontalAlign.Start)
-
-          // ── 功能入口组已删（对照原版 ref-03：原版没有这组）──
-          // 作业/座位 → 底部 tab 已覆盖；通知/设置 → 顶栏 🔔/⚙ 已覆盖；
-          // 提醒设置 → 唯一入口先迁到设置页「提醒」组（先安置再拆）。
         }
-        .width('100%').padding({ left: 12, right: 12, bottom: 24 })
+        .width('100%').padding({ left: 16, right: 16, bottom: 24 })
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

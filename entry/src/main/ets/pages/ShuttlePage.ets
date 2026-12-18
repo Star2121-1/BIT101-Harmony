@@ -1,25 +1,24 @@
 /**
- * 校园班车时刻（#86 UI 迁移 · 对齐原版 TransportScreen.kt）
+ * 校园班车时刻（2026-12-18 纸墨重设计）
  *
- * 基准：`harmony/ui-ref/MIGRATION-BASELINE.md` §7（ref-08-transport.png 平板实拍逐值核对）。
  * 逻辑全在 `corelogic/ShuttleLogic.ts`（1:1 移植，时刻表逐条抄自站牌实拍），本页只展示。
  *
- * 与原版的差异（如实记录）：
- * - 原版是「课表」区内的顶部 tab，无页头；鸿蒙侧是 Index push 的子页，
- *   故保留‹ 返回顶栏（与 DdlPage 等同级页面一致的 chrome）。
- * - 原版 displaySmall 用 SemiBold(600)，本 SDK 无 FontWeight.SemiBold ⇒ 用 Bold(700)，
- *   36sp 下视觉无差（编译门可证）。
- * - 筛选 chip 未复用 GridChip：GridChip 选中态是 primaryContainer + ✓ 勾选图标（GRID 自家语义），
- *   而原版 M3 FilterChip 选中态是 secondaryContainer 薄荷底、无勾选 —— 实测截图如此，按原版做。
+ * 纸墨重设计要点（方案「C 为骨 + A/B 克制」）：
+ * - 去掉整块浅橙 `primaryContainer` 的「下一班大卡」：改为纸面上的大字（44vp 墨字 +
+ *   强调色「N 分钟后」），只用 1vp 细线收底 —— 一屏只允许一个主色实心，不靠大色块撑重点；
+ * - 两行「描边胶囊 chip」→ 下划线分段（选中 = 2vp 强调色短条 + 墨字，未选 = 淡墨字），
+ *   与顶栏页签同一套「选中」语言；
+ * - 时刻表：小时列固定 42vp、分钟列固定 46vp（`tnum` 等宽对齐）；下一班分钟加粗 + 强调色；
+ *   已发车分钟改用 `textPlaceholder` 实色（旧版 `onSurfaceVariant @ 0.45α` 实测对比 ≈2.4:1，不达标）；
+ * - 免责说明保留全部原文，降为 11vp 淡墨 + 顶部 1vp 细线。
  *
- * ⚠️ 日类型只按星期推（法定节假日/调休/寒暑假判断不了），必须给手动切换 ——
- * 站牌原文：「长假期发车时间可能调整，请关注 i北理」。硬按星期判会让用户在假期白等一班车。
+ * 与原版的差异（如实记录）：原版是「课表」区内的顶部 tab，无页头；鸿蒙侧是 Index 内的页签，
+ * 保留页头标题（嵌入态显示大标题「校园班车」）。
  */
 
 import { router } from '@kit.ArkUI';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { withAlpha } from '../core/theme/colorUtil.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { joinA11y } from '../corelogic/A11yText.ts';
 import type { HourGroup } from '../corelogic/ShuttleLogic.ts';
@@ -30,12 +29,10 @@ import {
 } from '../corelogic/ShuttleLogic.ts';
 
 /**
- * M3 FilterChip 语义的筛选 chip（原版 TransportScreen.kt:88-111）。
- *
- * 实测（ref-08 平板截图，中位色法）：
- * - 选中：secondaryContainer #D5E9DF 底 + onSecondaryContainer #0F4A38 字，无描边
- * - 未选中：透明底（露出页面 background #FBF8F4）+ 1dp outline #9C8F82 描边 + onSurfaceVariant #5F564E 字
- * - 高 32dp、圆角 8dp、左右内边距 16dp、标签 14sp（M3 labelLarge）
+ * 下划线分段项（纸墨重设计：替代原 M3 FilterChip 描边胶囊）。
+ * - 选中：墨字 Medium + 底部 2vp 强调色短条；
+ * - 未选：淡墨字，无底无框；
+ * - 高 48（整块可点，触控 ≥48），宽度随文字。
  */
 @Component
 struct ShuttleChip {
@@ -54,27 +51,32 @@ struct ShuttleChip {
   }
 
   build() {
-    Row() {
-      Text(this.label)
-        .fontSize(14)
-        .fontColor(this.selected ? this.p().onSecondaryContainer : this.p().onSurfaceVariant)
-        .maxLines(1)
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column() {
+        Text(this.label)
+          .fontSize(14)
+          .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Normal)
+          .fontColor(this.selected ? this.p().onSurface : this.p().textPlaceholder)
+          .maxLines(1)
+      }
+      .height(48)
+      .justifyContent(FlexAlign.Center)
+      .padding({ left: 2, right: 2 })
+
+      Row()
+        .width('100%')
+        .height(2)
+        .borderRadius(1)
+        .backgroundColor(this.selected ? this.p().primary : Color.Transparent)
     }
-    .height(32)
-    .borderRadius(8)
-    .padding({ left: 16, right: 16 })
-    .backgroundColor(this.selected ? this.p().secondaryContainer : this.p().background)
-    .border(this.selected
-      ? { width: 0, color: '#00000000' }
-      : { width: 1, color: this.p().outline })
     .margin({ left: this.marginLeft })
     .stateStyles({
       pressed: {
-        .scale({ x: 0.98, y: 0.98 })
+        .opacity(0.6)
       }
     })
     .animation({ duration: 80, curve: Curve.EaseOut })
-    // M11-6：chip 的选中态只说颜色读屏听不出来，必须念出来
+    // 选中态只说颜色读屏听不出来，必须念出来
     .accessibilityText(joinA11y([this.label, this.selected ? '已选中' : '未选中']))
     .onClick(() => {
       this.onTap();
@@ -185,12 +187,16 @@ export struct ShuttlePage {
   }
 
   /**
-   * 已发车的分钟用浅色（原版 onSurfaceVariant @ 0.45 alpha），未发车用正文色。
+   * 已发车分钟 = 淡墨实色 `textPlaceholder`（≥4.9:1），未发车 = 墨字；
+   * 下一班 = 强调色 + 加粗（颜色之外的第二编码：字重）。
    * 判定与「下一班」同用 this.nowMinutes 一份快照 —— 不会出现「卡说还有 2 班、分钟行全灰」的分裂。
    */
   private minuteColor(t: number): string {
     const tk: GridTokens = this.p();
-    return t < this.nowMinutes ? withAlpha(tk.onSurfaceVariant, 0.45) : tk.onSurface;
+    if (t === this.nextAt) {
+      return tk.primary;
+    }
+    return t < this.nowMinutes ? tk.textPlaceholder : tk.onSurface;
   }
 
   /** 当前配色（语义色见 core/theme/GridTokens.ts）。 */
@@ -198,17 +204,17 @@ export struct ShuttlePage {
     return gridTokens(this.isDark, getPalette(this.paletteName));
   }
 
-  /** 小节标题（原版 SectionLabel：labelMedium + onSurfaceVariant + 下距 6dp）。 */
+  /** 小节标题（11vp 淡墨 + 字距，栏目名语气）。 */
   @Builder
   sectionLabel(text: string, topMargin: number) {
     Column() {
       Text(text)
-        .fontSize(12)
-        .fontColor(this.p().onSurfaceVariant)
-        .fontWeight(FontWeight.Medium)
+        .fontSize(11)
+        .fontColor(this.p().textPlaceholder)
+        .letterSpacing(0.6)
         .width('100%')
         .textAlign(TextAlign.Start)
-        .padding({ bottom: 6 })
+        .padding({ bottom: 2 })
     }
     .width('100%')
     .margin({ top: topMargin })
@@ -231,27 +237,30 @@ export struct ShuttlePage {
 
   build() {
     Column() {
-      // ── 顶栏（push 子页必需；原版是 tab 无页头，见文件头说明） ──
+      // ── 页头：大标题「校园班车」（独立页保留返回） ──
       Row() {
         if (!this.isEmbedded) {
-          Button('‹ 返回')
-            .height(32).fontSize(12)
-            .backgroundColor(Color.Transparent)
-            .fontColor(this.p().primary)
-            .onClick(() => {
-              router.back();
-            })
+          Column() {
+            Text('‹')
+              .fontSize(24).fontColor(this.p().primary)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('返回')
+          .onClick(() => {
+            router.back();
+          })
         }
         Text('校园班车')
-          .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-          .layoutWeight(1).margin({ left: 10 })
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: this.isEmbedded ? 0 : 2 })
           .textAlign(TextAlign.Start)
       }
-      .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 6 })
+      .width('100%').height(56).padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
-          // ── 发车站点 ──
+          // ── 发车站点（下划线分段） ──
           this.sectionLabel('发车站点', 0)
           // ⚠️ 用 Flex + wrap：手机宽 408vp，「良乡大学城北（地铁站）」这种长标签
           // 在原版（平板 750vp）同一行放得下，手机上会顶出屏幕外（2026-10-26 实机）。
@@ -267,7 +276,7 @@ export struct ShuttlePage {
             ShuttleChip({
               label: stopLabel(Stop.METRO),
               selected: this.stop === Stop.METRO,
-              marginLeft: 8,
+              marginLeft: 16,
               onTap: () => {
                 this.switchStop(Stop.METRO);
               }
@@ -276,7 +285,7 @@ export struct ShuttlePage {
           .width('100%')
 
           // ── 时刻表版本（站牌上就是两套） ──
-          this.sectionLabel('时刻表版本（站牌上就是两套）', 10)
+          this.sectionLabel('时刻表版本（站牌上就是两套）', 12)
           Row() {
             ShuttleChip({
               label: this.autoChipLabel(),
@@ -289,7 +298,7 @@ export struct ShuttlePage {
             ShuttleChip({
               label: dayTypeLabel(DayType.WORKDAY),
               selected: this.manualDayType === DayType.WORKDAY,
-              marginLeft: 8,
+              marginLeft: 16,
               onTap: () => {
                 this.switchDayType(DayType.WORKDAY);
               }
@@ -297,7 +306,7 @@ export struct ShuttlePage {
             ShuttleChip({
               label: dayTypeLabel(DayType.WEEKEND_HOLIDAY),
               selected: this.manualDayType === DayType.WEEKEND_HOLIDAY,
-              marginLeft: 8,
+              marginLeft: 16,
               onTap: () => {
                 this.switchDayType(DayType.WEEKEND_HOLIDAY);
               }
@@ -306,45 +315,46 @@ export struct ShuttlePage {
           .width('100%')
           .alignItems(VerticalAlign.Top)
 
-          // ── 下一班（primaryContainer 大卡；今天已发完时给明确结论，不留空让人猜） ──
+          // ── 下一班（纸面 hero：44 墨字 + 强调色倒计时；去掉了整块浅橙大卡） ──
           Column() {
             if (this.nextAt < 0) {
               Text('今天的车已发完')
-                .fontSize(16).fontWeight(FontWeight.Medium)
-                .fontColor(this.p().onPrimaryContainer)
+                .fontSize(20).fontWeight(FontWeight.Bold)
+                .fontColor(this.p().onSurface)
                 .width('100%')
               Text('末班 ' + (this.stop === Stop.METRO ? '22:40' : '22:30') + ' 已过，明天见')
-                .fontSize(12)
-                .fontColor(this.p().onPrimaryContainer)
+                .fontSize(13)
+                .fontColor(this.p().onSurfaceVariant)
                 .width('100%').margin({ top: 4 })
             } else {
-              Text('下一班')
-                .fontSize(12)
-                .fontColor(this.p().onPrimaryContainer)
+              Text('下一班 · ' + stopLabel(this.stop === Stop.METRO ? Stop.METRO : Stop.LIBRARY))
+                .fontSize(11)
+                .fontColor(this.p().textPlaceholder)
+                .letterSpacing(0.6)
                 .width('100%')
               Row() {
                 Text(fmtDeparture(this.nextAt))
-                  .fontSize(36).fontWeight(FontWeight.Bold)
-                  .fontColor(this.p().onPrimaryContainer)
+                  .fontSize(44).fontWeight(FontWeight.Bold)
+                  .fontFeature('tnum')
+                  .fontColor(this.p().onSurface)
                 Text(countdownText(this.nextIn))
-                  .fontSize(16)
-                  .fontColor(this.p().onPrimaryContainer)
-                  .margin({ left: 10, bottom: 6 })
+                  .fontSize(15).fontWeight(FontWeight.Medium)
+                  .fontColor(this.p().primary)
+                  .margin({ left: 12, bottom: 8 })
               }
               .width('100%')
               .margin({ top: 2 })
               .alignItems(VerticalAlign.Bottom)
               Text('今天还剩 ' + this.nextRemaining + ' 班 · 这是第 ' + this.nextSeq + ' 班')
                 .fontSize(12)
-                .fontColor(this.p().onPrimaryContainer)
+                .fontColor(this.p().onSurfaceVariant)
                 .width('100%').margin({ top: 4 })
             }
           }
           .width('100%')
-          .padding(16)
-          .margin({ top: 12 })
-          .backgroundColor(this.p().primaryContainer)
-          .borderRadius(12)
+          .padding({ top: 14, bottom: 14 })
+          .margin({ top: 8 })
+          .border({ width: { bottom: 1 }, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           // ── 今日班次（按小时分组 —— 跟站牌上的排法一致，比竖着列 39 行好扫） ──
@@ -354,12 +364,12 @@ export struct ShuttlePage {
           Column() {
             Text('今日班次（' + dayTypeLabel(this.effectiveDayType()) +
               ' · 共 ' + this.totalCount + ' 班）')
-              .fontSize(12)
-              .fontColor(this.p().onSurfaceVariant)
-              .fontWeight(FontWeight.Medium)
+              .fontSize(11)
+              .fontColor(this.p().textPlaceholder)
+              .letterSpacing(0.6)
               .width('100%')
               .textAlign(TextAlign.Start)
-              .padding({ bottom: 6 })
+              .padding({ bottom: 4 })
           }
           .width('100%')
           .margin({ top: 14 })
@@ -369,12 +379,14 @@ export struct ShuttlePage {
                 .fontSize(14)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(this.p().onSurfaceVariant)
-                .width(48)
+                .width(42)
               ForEach(g.minutes, (t: number, idx: number) => {
                 Text(minuteText(t))
-                  .fontSize(16)
+                  .fontSize(15)
+                  .fontFeature('tnum')
+                  .fontWeight(t === this.nextAt ? FontWeight.Bold : FontWeight.Normal)
                   .fontColor(this.minuteColor(t))
-                  .margin({ left: idx === 0 ? 0 : 12 })
+                  .width(46)
               }, (t: number) => 'm_' + t)
             }
             .width('100%')
@@ -382,19 +394,22 @@ export struct ShuttlePage {
             .alignItems(VerticalAlign.Top)
           }, (g: HourGroup) => 'h_' + g.hour)
 
-          // ── 数据来源与免责（站牌原文口径） ──
+          // ── 数据来源与免责（站牌原文口径，一条不删） ──
           Text('数据来源：站点站牌（2026-09-27 抄录）。工作日 39 班 / 周末及节假日 50 班。\n' +
             '⚠️ 法定节假日与调休 App 判断不了，请手动切上面的版本；寒暑假发车时间可能调整，以 i北理 为准。\n' +
             '东校区南门可以中途上车，但那里没有固定发车时间，在门口等即可。\n' +
             '摆渡车刷校园卡免费，不需要预约。')
-            .fontSize(12)
-            .fontColor(this.p().onSurfaceVariant)
+            .fontSize(11)
+            .lineHeight(17)
+            .fontColor(this.p().textPlaceholder)
             .width('100%')
-            .margin({ top: 16 })
+            .margin({ top: 18 })
+            .padding({ top: 12 })
+            .border({ width: { top: 1 }, color: this.p().outlineVariant })
             .textAlign(TextAlign.Start)
         }
         .width('100%')
-        .padding({ left: 12, right: 12, top: 8, bottom: 24 })
+        .padding({ left: 16, right: 16, top: 4, bottom: 24 })
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

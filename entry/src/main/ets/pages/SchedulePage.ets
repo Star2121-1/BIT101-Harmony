@@ -22,8 +22,8 @@
 import { router, promptAction } from '@kit.ArkUI';
 import { FabColumn, FabAction } from '../components/shell/FabColumn.ets';
 import { gridTokens } from '../core/theme/GridTokens.ts';
-import { mixHex, withAlpha } from '../core/theme/colorUtil.ts';
-import { shadedScheduleColors } from '../corelogic/ScheduleTint.ts';
+import { mixHex } from '../core/theme/colorUtil.ts';
+import { shadedScheduleColors, softenFill } from '../corelogic/ScheduleTint.ts';
 import type { ScheduleTint } from '../corelogic/ScheduleTint.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { STORAGE_TERM } from '../data/TermStore.ts';
@@ -679,8 +679,8 @@ export struct SchedulePage {
   private examBlockColors(slot: ExamSlot): CourseColors {
     const title: string = slot.exam === null ? '' : slot.exam.title;
     const idx: number = courseColorOf(title);
-    return shadedScheduleColors(this.isDark, 'normal', this.paletteName,
-      this.courseFamily, idx, title);
+    return softenFill(shadedScheduleColors(this.isDark, 'normal', this.paletteName,
+      this.courseFamily, idx, title), this.p().surface);
   }
 
   /**
@@ -1010,23 +1010,28 @@ export struct SchedulePage {
   @Builder
   headerCell(label: string, day: number) {
     Column() {
-      // ⚠️ 输出与原版逐字相同（label 与 day 一一对应），但用 `label` 让这个
-      //    一直「形参是 label、实际用 day」的歧义消失（两参数各有各的用处）。
       Text('周' + label)
-        .fontSize(12)
-        .fontWeight(this.isToday(day) ? FontWeight.Bold : FontWeight.Normal)
+        .fontSize(11)
+        .fontWeight(this.isToday(day) ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.headerLabelColor(day))
         .textAlign(TextAlign.Center)
         .width('100%')
-      Text(this.headerDate(day))
-        .fontSize(8)
-        .fontColor(this.headerDateColor(day))
-        .textAlign(TextAlign.Center)
-        .width('100%')
+      // 日期：今日 = 强调色实心圆 + onPrimary 字；其余透明底
+      Stack() {
+        Text(this.headerDate(day))
+          .fontSize(12)
+          .fontWeight(this.isToday(day) ? FontWeight.Bold : FontWeight.Normal)
+          .fontColor(this.headerDateColor(day))
+          .textAlign(TextAlign.Center)
+      }
+      .width(26)
+      .height(26)
+      .borderRadius(13)
+      .backgroundColor(this.isToday(day) ? this.p().primary : Color.Transparent)
       // 教学调整角标：放假 / 按周四。空白时不留占位（不渲染）
       if (this.headerBadge(day).length > 0) {
         Text(this.headerBadge(day))
-          .fontSize(8)
+          .fontSize(10)
           .fontColor(this.headerBadgeColor(day))
           .textAlign(TextAlign.Center)
           .maxLines(1)
@@ -1034,28 +1039,25 @@ export struct SchedulePage {
       }
     }
     .width('100%')
-    .height(44)
+    .height(52)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(this.isToday(day) ? this.todayColumnBg()
       : (this.headerBadge(day) === '放假' ? this.holidayColumnBg() : Color.Transparent))
-    // 表头那层绿：原版实测最顶部只到 #F4F5F0（≈ secondaryContainer 15% 叠在 background 上，
-    // 见 ui-ref/MIGRATION-BASELINE.md §12.4），不是整条实色带。
-    .linearGradient({
-      // ⚠️ 终止色必须用**同一个颜色 + alpha 0**，不能用 '#00000000'（透明黑）：
-      //    插值会往黑色走，绿色会被压成橄榄色（2026-10-26 真机踩到）。
-      colors: [[withAlpha(this.headerBadge(day) === '放假' ? this.p().surfaceVariant : this.p().secondaryContainer, 0.15), 0.0],
-        [withAlpha(this.headerBadge(day) === '放假' ? this.p().surfaceVariant : this.p().secondaryContainer, 0), 1.0]],
-      angle: 180
-    })
   }
 
-  /** 列头星期文字色：放假列整体转灰（原版：整列像是「同一种状态」）。 */
+  /** 列头星期文字色：今日 → 强调色；其余 → 次墨。 */
   private headerLabelColor(day: number): string {
-    return this.headerBadge(day) === '放假' ? this.p().onSurfaceVariant : this.p().onSurface;
+    if (this.isToday(day)) {
+      return this.p().primary;
+    }
+    return this.p().onSurfaceVariant;
   }
 
-  /** 列头日期文字色。 */
+  /** 列头日期文字色（放在 26 圆内）：今日 → onPrimary；放假 → 淡墨；其余 → 次墨。 */
   private headerDateColor(day: number): string {
+    if (this.isToday(day)) {
+      return this.p().onPrimary;
+    }
     return this.headerBadge(day) === '放假' ? this.p().textDisabled : this.p().onSurfaceVariant;
   }
 
@@ -1076,7 +1078,7 @@ export struct SchedulePage {
    */
   private todayColumnBg(): string {
     const t = this.p();
-    return mixHex(t.primaryContainer, t.background, 0.5);
+    return mixHex(t.primaryContainer, t.background, 0.42);
   }
 
   /** 放假列头底色：`surfaceVariant @ 0.35α` 复合背景（原版同款，仅头部渐变用）。 */
@@ -1103,46 +1105,48 @@ export struct SchedulePage {
   private fabActions(): FabAction[] {
     const list: FabAction[] = [
       {
-        icon: 'ic_chevron_right.svg',
-        label: '下一周',
-        onTap: () => {
-          this.goWeek(1);
-        },
-      },
-      {
-        icon: 'ic_chevron_left.svg',
-        label: '上一周',
-        onTap: () => {
-          this.goWeek(-1);
-        },
-      },
-      {
-        icon: 'ic_calendar.svg',
-        label: '考试安排',
-        onTap: () => {
-          router.pushUrl({ url: 'pages/ExamPage', params: { term: this.term } });
-        },
-      },
-      {
         icon: 'ic_add.svg',
         label: '改课表',
+        primary: true,
         onTap: () => {
-          router.pushUrl({ url: 'pages/OverlayPage' }).catch((e: Error) => {
-            warn('open overlay fail: ' + JSON.stringify(e));
-          });
-        },
-      },
-      {
-        icon: 'ic_settings.svg',
-        label: '设置',
-        onTap: () => {
-          router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
-            warn('open settings fail: ' + JSON.stringify(e));
-          });
+          this.goOverlay();
         },
       },
     ];
     return list;
+  }
+
+  /** 考试安排（原 FAB 第 3 颗 → 页头 ⋯ 菜单）。 */
+  private goExam(): void {
+    router.pushUrl({ url: 'pages/ExamPage', params: { term: this.term } });
+  }
+
+  /** 改课表（主 FAB 与菜单共用）。 */
+  private goOverlay(): void {
+    router.pushUrl({ url: 'pages/OverlayPage' }).catch((e: Error) => {
+      warn('open overlay fail: ' + JSON.stringify(e));
+    });
+  }
+
+  /** 设置（原 FAB 第 5 颗 → 页头 ⋯ 菜单）。 */
+  private goSettings(): void {
+    router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
+      warn('open settings fail: ' + JSON.stringify(e));
+    });
+  }
+
+  /** 本周日期区间 `10/26 – 11/1`（开学日未知时返回空串，不猜）。 */
+  private weekRangeText(): string {
+    const s0: number = this.dayEpochOf(1);
+    const e0: number = this.dayEpochOf(7);
+    if (s0 < 0 || e0 < 0) {
+      return '';
+    }
+    const f = (epoch: number): string => {
+      const d: Date = new Date(epoch * 86400000);
+      return (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+    };
+    return f(s0) + ' – ' + f(e0);
   }
 
   @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
@@ -1213,6 +1217,82 @@ export struct SchedulePage {
           })
       }
       .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 6 })
+      }
+
+      // 周导航条（嵌入外壳时）：第 N 周 + 日期区间 + ‹ › ⋯
+      // 纸墨重设计：原右下角 5 颗悬浮圆球（上一周/下一周/考试/改课/设置）全部收进页头，
+      // 主 FAB 只留「改课表」一颗；所有原入口仍可达（⋯ 菜单：回到今天/考试安排/设置）。
+      if (this.isEmbedded) {
+        Row() {
+          Column() {
+            Text('第 ' + this.week + ' 周')
+              .fontSize(20).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+            if (this.weekRangeText().length > 0) {
+              Text(this.weekRangeText())
+                .fontSize(12).fontColor(this.p().textPlaceholder).margin({ top: 1 })
+            }
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Column() {
+            Text('‹')
+              .fontSize(24)
+              .fontColor(this.week > 1 ? this.p().onSurfaceVariant : this.p().textDisabled)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('上一周')
+          .onClick(() => {
+            if (this.week > 1) {
+              this.goWeek(-1);
+            }
+          })
+
+          Column() {
+            Text('›')
+              .fontSize(24)
+              .fontColor(this.week < this.maxWeek ? this.p().onSurfaceVariant : this.p().textDisabled)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('下一周')
+          .onClick(() => {
+            if (this.week < this.maxWeek) {
+              this.goWeek(1);
+            }
+          })
+
+          Column() {
+            Text('⋯')
+              .fontSize(20)
+              .fontColor(this.p().onSurfaceVariant)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('更多：回到今天、考试安排、设置')
+          .bindMenu([
+            {
+              value: '回到今天',
+              action: () => {
+                this.jumpToday();
+              }
+            },
+            {
+              value: '考试安排',
+              action: () => {
+                this.goExam();
+              }
+            },
+            {
+              value: '设置',
+              action: () => {
+                this.goSettings();
+              }
+            }
+          ])
+        }
+        .width('100%')
+        .height(56)
+        .padding({ left: 16, right: 4 })
+        .alignItems(VerticalAlign.Center)
       }
 
       // 学期选择（**只在独立页**显示；嵌入外壳时学期在「设置 → 学期」里切，
@@ -1311,11 +1391,8 @@ export struct SchedulePage {
 
       // 表头：时间列 + 可见天列（与网格**同一个数据源** `visibleDays()`，INV-2）
       Row() {
-        Text('周' + this.week)
-          .fontSize(10)
-          .fontColor(this.p().onSurfaceVariant)
-          .width(40)
-          .textAlign(TextAlign.Center)
+        // 周次已上移到周导航条（嵌入态）/ 顶部标题（独立页），时间列头只留 40 宽占位
+        Row().width(40).height(1)
         ForEach(this.visibleDays(), (col: DayCol) => {
           Column() {
             this.headerCell(col.label, col.dow)
@@ -1403,7 +1480,7 @@ export struct SchedulePage {
           if (this.timeLineTop() >= 0) {
             Column() {
               Row().width('100%').height(this.timeLineTop())
-              Row().width('100%').height(LINE_THICK_VP).backgroundColor(this.p().secondary)
+              Row().width('100%').height(LINE_THICK_VP).backgroundColor(this.p().primary)
               Blank()
             }
             .width('100%').height(CELL_H * TOTAL_SECTIONS)
@@ -1434,7 +1511,7 @@ export struct SchedulePage {
             (this.conflictCount > 0 ? ' · 同格冲突 ' + this.conflictCount : '') +
             (this.refreshNote.length > 0 ? ' · ' + this.refreshNote
               : (this.cacheNote.length > 0 ? ' · ' + this.cacheNote : ''))))
-          .fontSize(11).fontColor(this.p().onSurfaceVariant).layoutWeight(1)
+          .fontSize(12).fontColor(this.p().onSurfaceVariant).layoutWeight(1)
       }
       .width('100%').padding({ left: 12, right: 12, top: 4, bottom: 8 })
 
@@ -1442,14 +1519,14 @@ export struct SchedulePage {
       if (this.adjustBadge.length > 0) {
         Row() {
           Text(this.adjustBadge)
-            .fontSize(12).fontColor(this.p().onError)
+            .fontSize(13).fontColor(this.p().onSurface)
             .layoutWeight(1)
           Text('全部调整 ›')
-            .fontSize(11).fontColor(this.p().primary)
+            .fontSize(12).fontColor(this.p().primary)
         }
         .width('100%')
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-        .backgroundColor(this.p().errorContainer)
+        .border({ width: { left: 3 }, color: this.p().error })
         .accessibilityText(this.adjustBadge + '，点此查看全部教学调整')
         .onClick(() => {
           router.pushUrl({ url: 'pages/TeachingAdjustmentPage' }).catch((e: Error) => {
@@ -1537,8 +1614,8 @@ export struct SchedulePage {
         }
         .width('100%')
         .padding(12)
-        .backgroundColor(this.p().surfaceVariant)
-        .border({ width: { top: 0.5 }, color: this.p().outlineVariant })
+        .backgroundColor(this.p().surface)
+        .border({ width: { top: 1 }, color: this.p().outlineVariant })
       }
     }
     .width('100%').height('100%')
@@ -1582,8 +1659,7 @@ export struct SchedulePage {
       Blank()
       Text(b.course === null ? '' : (b.course.JASMC.length > 0 ? b.course.JASMC : ''))
         .fontSize(9)
-        .fontColor(this.blockColors(b, dayIndex).ink)
-        .opacity(0.75)
+        .fontColor(this.p().onSurfaceVariant)
         // 官方教室名也是两行（「文萃楼」+「I404」）；1 节块只给 1 行
         .maxLines(b.span >= 2 ? 2 : 1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1594,7 +1670,7 @@ export struct SchedulePage {
     .height(CELL_H * b.span - 2)
     .padding(3)
     .backgroundColor(this.blockColors(b, dayIndex).fill)
-    .borderRadius(12)
+    .borderRadius(8)
     // 原版 CourseScheduleItem.kt L64-69：左缘 4dp ink 竖条（恒显，§8.2 第二编码）；
     // 另三边的细边框仅 showBorder 开关打开时显示（Android showBorder 默认 false）。
     .border({
@@ -1630,8 +1706,8 @@ export struct SchedulePage {
     const title: string = b.course === null ? '' : b.course.KCM;
     const override: number = indexOfOverride(this.courseOverrides, title);
     const idx: number = override >= 0 ? override : courseColorOf(title);
-    return shadedScheduleColors(this.isDark, this.columnTint(dayIndex), this.paletteName,
-      this.courseFamily, idx, title);
+    return softenFill(shadedScheduleColors(this.isDark, this.columnTint(dayIndex), this.paletteName,
+      this.courseFamily, idx, title), this.p().surface);
   }
 
   /**
@@ -1658,8 +1734,7 @@ export struct SchedulePage {
       Blank()
       Text(slot.exam === null ? '' : slot.exam.room)
         .fontSize(9)
-        .fontColor(this.examBlockColors(slot).ink)
-        .opacity(0.75)
+        .fontColor(this.p().onSurfaceVariant)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .textAlign(TextAlign.Center)
@@ -1669,7 +1744,7 @@ export struct SchedulePage {
     .height(CELL_H * slot.span - 2)
     .padding(3)
     .backgroundColor(this.examBlockColors(slot).fill)
-    .borderRadius(12)
+    .borderRadius(8)
     .border({ width: { left: 4 }, color: this.examBlockColors(slot).ink })
     .accessibilityText(slot.exam === null ? '' : (slot.exam.title + '，周' + DAY_LABEL[dow - 1] +
       '第 ' + slot.exam.beginSection + '-' + slot.exam.endSection + ' 节，' +

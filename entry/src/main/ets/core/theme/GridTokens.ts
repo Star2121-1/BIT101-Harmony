@@ -1,52 +1,30 @@
 /**
- * 《一格 GRID》设计 token 层 · 鸿蒙 ArkTS 移植版
+ * 《一格 GRID · 纸墨》设计 token 层 · 鸿蒙 ArkTS 版
  * =========================================================
- * 1:1 照搬 Android `features/theme/GridTokens.kt` + `palette/` 三张表
- * （`SharedGridTokens` + `ClassicColor` / `WarmColor` / `BrandColor`），
- * 色值与原文逐一对齐。
+ * 2026-12-18 UI 重设计（方案「C 为骨 + A/B 克制」，见
+ * `ui-review/redesign/compare.html`）：
  *
- * 三层结构（对齐 Android P5-B「随 palette 变」分层）：
- * 1. **跨 palette 共享段**（`SHARED_LIGHT` / `SHARED_DARK`）：语义色不随
- *    品牌变——success / accent / info 族、state 三档、error 族、num 三档
- *    （§5.2：「同一语义跨 Tab 同色」）；
- * 2. **随 palette 段**（`PALETTE_CLASSIC` / `PALETTE_WARM` / `PALETTE_BRAND`）：
- *    M3 角色 + 面色族（surface2/3、disabledBg、skeleton）+ 文字档
- *    （textPlaceholder/textDisabled）+ 按压档（pressed/pressedHeld）；
- * 3. **组装入口** `gridTokens(isDark, paletteName)`：对应 Android
- *    `Palettes.tokens(palette, isDark, family)`。
+ * **一张纸 × 三种墨**——
+ * 1. 纸 / 面 / 线 / 文字 / 语义色：三套 palette **共用同一张中性表**
+ *    （`NEUTRAL_LIGHT` / `NEUTRAL_DARK` + `SEMANTIC_LIGHT` / `SEMANTIC_DARK`）；
+ * 2. 只有「强调色」随 palette 变（`ACCENTS`：brand 北理蓝 / classic 朱 / warm 松绿）；
+ *    存储键值 `brand / classic / warm` 与默认 `brand` 是发布后冻结的数据契约，不动；
+ * 3. `surfaceElevated` 不再是 `mix(primary, surface, 8.24%)` 的「第三张脸」，
+ *    直接等于 `surface`（底栏 = 白面 + 1vp 细线）。
  *
- * ⚠️ palette 名（`classic` / `warm` / `brand`）= Android `AppPalette.value`，
- *   **发布后冻结的数据兼容契约**，永不随展示名改。展示名映射（反直觉！）：
- *   Brand → 「BIT101经典配色」（深蓝占位，experimental）
- *   Classic → 「暖棕配色」
- *   Warm → 「清新青绿配色」（历史曾是默认，现已改）
- *   ⚠️ 默认值是 Brand（`DEFAULT_PALETTE`，:213）——展示序首位即默认；
- *      脏值回落也显式 Brand（:523-533）。旧注释写「默认 Warm」是历史错误，
- *      曾误导卡片首帧写死 warm（F01，2026-11-26 已修）。
+ * ⚠️ 与 Android 原版（`features/theme/GridTokens.kt`）**有意偏离**：
+ *    原版是「三张 palette 各 30 字段」的彩色皮肤，本版收敛为「纸墨 + 一个强调色」。
+ *    `tools/test-gridtokens.mjs` 的基线已同步改写为下表，不再逐值对照 Android。
  *
- * ⚠️ 缺档 **fail-fast**（对齐 Android `Palettes.paletteSchemeByName` 的
- *   `error()`）：查不到 palette 表直接抛，绝不静默回退——静默回退会让
- *   「用户选了却没效果」变成查不到原因的幽灵 bug。
- *
- * 与 Android 的分工一致：
- * - 课程 12 色板不在此重复，委托 `core/theme/CoursePalette.ts`
- *   （那一份已经是 Android `CoursePalette.kt` 的 1:1 照搬）；
- *   本文件只提供 `gridCourse(index, isDark)` 透传，保证「色号 → 颜色」唯一出口。
- *
- * ⚠️ 取用入口只有 `gridTokens(isDark, paletteName)`（对应 Android 的
- *   `GridTheme.tokens`）——禁止各页面另立第二份色值。深浅与 palette 都由
- *   调用方传入（来自 `@StorageLink('ui_dark')` / `@StorageLink('ui_palette')`，
- *   持久化与收敛在 `data/ThemeStore.ts`）。
- *
- * 忠实度判定：见 `tools/test-gridtokens.mjs` 的「与原版逐值比对」断言，
- * 任意一处色值与 Android 源不一致即红——这不是装饰性测试。
+ * 取用入口只有 `gridTokens(isDark, paletteName)`——禁止各页面另立第二份色值。
+ * 深浅与 palette 都由调用方传入（来自 `@StorageLink('ui_dark')` / `@StorageLink('ui_palette')`，
+ * 持久化与收敛在 `data/ThemeStore.ts`）。
  *
  * 关于 ArkTS 严格性：本文件不引入 `any` / `unknown` / `as const`，
  * 纯 `interface` + 常量对象 + 函数，可被 `.ets` 页面直接 import。
  */
 
 import { courseColors } from './CoursePalette.ts';
-import { mixHex } from './colorUtil.ts';
 import type { CourseColors } from './CoursePalette.ts';
 
 /** 数字排版档（§8.7：字阶自带 tabular 等宽，不是可选工具类）。 */
@@ -62,11 +40,11 @@ export interface NumericStyle {
 }
 
 /**
- * 一套《一格 GRID》语义 token（明暗两档共用同一份字段名与语义；
+ * 一套《一格 GRID · 纸墨》语义 token（明暗两档共用同一份字段名与语义；
  * 值由 `gridTokens(isDark, paletteName)` 组装派发）。
  */
 export interface GridTokens {
-  // ── 语义色（跨 palette 共享，原 SharedGridTokens）──
+  // ── 语义色（跨 palette 共享）──
   /** Success 主色（--success）。 */
   success: string;
   /** Success 容器底。 */
@@ -75,11 +53,11 @@ export interface GridTokens {
   onSuccessContainer: string;
 
   /**
-   * Accent 银杏金 `#E8A317`（亮）/ `#F2BE55`（暗）：**仅作填充**；
+   * Accent 银杏金（亮 `#E8A317` / 暗 `#F2BE55`）：**仅作填充**；
    * 文字与 <24px 图标一律用 [accentText]（原版 §0 红线）。
    */
   accent: string;
-  /** Accent 上的文字/图标安全档 `#8A5A00`（亮）/ `#F2BE55`（暗）。 */
+  /** Accent 上的文字/图标安全档（土金 `#8A5A1E` / 暗 `#F2BE55`）。 */
   accentText: string;
   /** Accent 容器底。 */
   accentContainer: string;
@@ -99,74 +77,62 @@ export interface GridTokens {
   /** 倒计时 ≤10min｜流量 >100%｜借阅 ≤3 天（含逾期）。 */
   stateUrgent: string;
 
-  // ── error 族（M3 语义色，跨 palette 共享）──
+  // ── error 族 ──
   error: string;
   onError: string;
   errorContainer: string;
   onErrorContainer: string;
 
-  // ── M3 角色（随 palette，组件层用，对应 Android `MaterialTheme.colorScheme`）──
-  /** 主色（选中态文字/图标、填充按钮底、底部 Tab 指示条与选中填充）。warm 亮=棕 #8A4E26。 */
+  // ── 强调色（随 palette：brand 北理蓝 / classic 朱 / warm 松绿）──
+  /** 强调色：主按钮、主 FAB、选中态、下一班/此刻等「唯一主色预算」。 */
   primary: string;
-  /** 主色上的文字（填充按钮白字）。 */
+  /** 强调色上的文字（填充按钮白字）。 */
   onPrimary: string;
-  /** 主色容器底（卡片选中态、Chip 选中底）。 */
+  /** 强调色容器底（选中底 / 唯一 hero 块）。 */
   primaryContainer: string;
-  /** 主色容器上的文字（Chip 选中文字）。 */
+  /** 强调色容器上的文字。 */
   onPrimaryContainer: string;
-  /** 面（卡片/面板底）。warm 亮=纯白 #FFFFFF。 */
+  /** 面（卡片/面板底）。亮=纯白 `#FFFFFF`，暗=`#1E1C19`。 */
   surface: string;
-  /**
-   * 「抬高一层的面」= `surface` 叠 `primary` 8.24%，即 M3 的
-   * `surfaceColorAtElevation(3.dp)`（公式 `(4.5·ln(3+1)+2)/100`）。
-   * 底部导航栏默认容器色就是这个档（Compose `NavigationBar {}` 不给参数时）。
-   *
-   * ⚠️ 别用 `surface`（纯白）当底栏底：真机 ref-01 底栏实测 `#F5F0ED`，
-   *    而 warm 的 `surface` = `#FFFFFF` —— 少了这一层，底栏和内容区之间
-   *    会丢一条色阶，整块糊成一片（2026-10-27 与原版并排比对发现）。
-   *    配方验证：`mixHex(primary #8A4E26, surface #FFFFFF, 0.0824)` = `#F5F0ED`（逐通道相等）。
-   */
+  /** 旧「抬升面」字段：纸墨方案下 = `surface`（底栏不再随主色漂，靠 1vp 细线分界）。 */
   surfaceElevated: string;
-  /** 面之上的正文。 */
+  /** 面之上的正文（墨）。 */
   onSurface: string;
-  /** 面之上的次要文字（副标题）。 */
+  /** 面之上的次要文字（次墨）。 */
   onSurfaceVariant: string;
-  /** 面色（网格线、次级分割）。warm 亮=#F4EFE8（与 surface2 同值）。 */
+  /** 面色（次级分割、放假列底）。= `surface2`。 */
   surfaceVariant: string;
-  /** 页面底（App 背景）。warm 亮=暖白 #FBF8F4。 */
+  /** 页面底（纸）。亮=`#F5F2EC`，暗=`#171614`。 */
   background: string;
   /** 页面底之上的正文（与 onSurface 同值）。 */
   onBackground: string;
   /** 描边（控件轮廓）。 */
   outline: string;
-  /** 描边变体（Outlined 按钮禁用态描边）。 */
+  /** 描边变体（1vp 细线 / 发丝线）。 */
   outlineVariant: string;
-  /** 次级主色（底部导航选中 pill 底、列头渐变）。warm 亮=青绿 #1E6B55。 */
+  /** 次级色：并入中性墨（旧青绿/蓝灰第二强调色已取消）。 */
   secondary: string;
-  /** 次级主色上的文字。 */
+  /** 次级色上的文字。 */
   onSecondary: string;
-  /** 次级容器底（底部导航选中 pill、普通列头渐变、双卡片）。warm 亮=薄荷 #D5E9DF。 */
+  /** 次级容器底：= `surface2`（旧「薄荷/蓝灰卡」全部退成中性浅面）。 */
   secondaryContainer: string;
-  /** 次级容器上的文字（底部导航选中项）。warm 亮=深绿 #0F4A38。 */
+  /** 次级容器上的文字：= `onSurface`。 */
   onSecondaryContainer: string;
-  /** 第三色（调课横幅底、补课 tint 目标）。warm 亮=#8A5A00。 */
+  /** 第三色：并入提醒土金（调休/补课 tint 目标）。 */
   tertiary: string;
   /** 第三色上的文字。 */
   onTertiary: string;
-  /** 第三色容器底（调课横幅）。warm 亮=#FBEBCC。 */
+  /** 第三色容器底（调课横幅）。 */
   tertiaryContainer: string;
-  /** 第三色容器上的文字。warm 亮=#8A5A00。 */
+  /** 第三色容器上的文字。 */
   onTertiaryContainer: string;
-  /**
-   * F09：反色面（Snackbar 底）。
-   * 亮色是深卡、暗色是浅卡 —— 100% 不透明，半透明会让 Action 掉到 AA 以下。
-   */
+  /** 反色面（Snackbar 底）：亮=墨底纸字，暗=纸底墨字。 */
   inverseSurface: string;
-  /** F09：反色面上的文字/图标（Snackbar 前景）。 */
+  /** 反色面上的文字/图标（Snackbar 前景）。 */
   inverseOnSurface: string;
 
-  // ── 面色族 + 文字档 + 按压档（随 palette，对应 `PaletteScheme`）──
-  /** 次级面（Chip 未选底、提示条底）。 */
+  // ── 面色族 + 文字档 + 按压档 ──
+  /** 次级面（Chip 未选底、提示条底、选中底）。 */
   surface2: string;
   /** 三级面（分割线、空态图标底、热度条底）。 */
   surface3: string;
@@ -174,7 +140,7 @@ export interface GridTokens {
   disabledBg: string;
   /** 骨架屏底色。 */
   skeleton: string;
-  /** 三级可读（占位符 / 弱读数 / 组标题 / 缺值「—」）。 */
+  /** 三级可读（占位符 / 弱读数 / 组标题 / 缺值「—」/ 已发车分钟）。 */
   textPlaceholder: string;
   /** 仅禁用控件文字/图标。 */
   textDisabled: string;
@@ -184,16 +150,98 @@ export interface GridTokens {
   pressedHeld: string;
 
   // ── 数字排版档（§8.7）──
-  /** num-lg：44/52/700（hero 大数字，如倒计时分钟）。 */
+  /** num-lg：44/52/700（hero 大数字，如下一班时刻 / 倒计时分钟）。 */
   numLg: NumericStyle;
-  /** num-md：22/30/700（余额 / 空教室数 / 借阅天数）。 */
+  /** num-md：28/36/700（余额 / 流量 / 空教室数）。 */
   numMd: NumericStyle;
-  /** num-sm：15/22/600（时间线时刻 `08:00` / 空到时间 `20:55`）。 */
+  /** num-sm：15/22/600（时刻表分钟 / 时间线时刻 `08:00` / 倒计时分段）。 */
   numSm: NumericStyle;
 }
 
-/** 跨 palette 共享字段（除 num 三档外均仍分明暗两档）。 */
-interface SharedTokens {
+/**
+ * palette 名 = Android `AppPalette.value`（`name.lowercase()`），**冻结契约**。
+ * 展示名（设置页「强调色」）：Brand = 北理蓝（默认）/ Classic = 朱 / Warm = 松绿。
+ */
+export type PaletteName = 'classic' | 'warm' | 'brand';
+
+/** 默认 palette：**Brand**（对齐 BIT101-S 1.12.0 `SettingDataStore.SETTING_APP_PALETTE` = "brand"）。 */
+export const DEFAULT_PALETTE: PaletteName = 'brand';
+
+/** 全部 palette（UI 展示序：Brand 在前）。 */
+export const ALL_PALETTES: PaletteName[] = ['brand', 'classic', 'warm'];
+
+// ── 数字排版档（跨 palette 共享）──
+
+const NUM_LG: NumericStyle = { fontSize: 44, lineHeight: 52, fontWeight: 700, fontFeature: 'tnum' };
+const NUM_MD: NumericStyle = { fontSize: 28, lineHeight: 36, fontWeight: 700, fontFeature: 'tnum' };
+const NUM_SM: NumericStyle = { fontSize: 15, lineHeight: 22, fontWeight: 600, fontFeature: 'tnum' };
+
+// ── 第一层：中性表（纸 / 面 / 线 / 墨，三套 palette 共用）──
+
+/** 中性表字段（明暗各一档）。 */
+interface NeutralScheme {
+  background: string;
+  surface: string;
+  surfaceVariant: string;
+  surface2: string;
+  surface3: string;
+  onSurface: string;
+  onBackground: string;
+  onSurfaceVariant: string;
+  outline: string;
+  outlineVariant: string;
+  disabledBg: string;
+  skeleton: string;
+  textPlaceholder: string;
+  textDisabled: string;
+  inverseSurface: string;
+  inverseOnSurface: string;
+}
+
+/** 纸墨 · 亮色：暖纸 `#F5F2EC` + 白面 + 墨 `#1F1D1A` + 1vp 细线 `#E0DBD1`。 */
+const NEUTRAL_LIGHT: NeutralScheme = {
+  background: '#F5F2EC',
+  surface: '#FFFFFF',
+  surfaceVariant: '#EDEAE3',
+  surface2: '#EDEAE3',
+  surface3: '#E5E1D8',
+  onSurface: '#1F1D1A',
+  onBackground: '#1F1D1A',
+  onSurfaceVariant: '#57534C',
+  outline: '#B5AEA2',
+  outlineVariant: '#E0DBD1',
+  disabledBg: '#E8E4DC',
+  skeleton: '#EDEAE3',
+  textPlaceholder: '#6E6960',
+  textDisabled: '#9A948A',
+  inverseSurface: '#2A2723',
+  inverseOnSurface: '#F5F2EC',
+};
+
+/** 纸墨 · 暗色：石墨纸 `#171614` + 面 `#1E1C19` + 纸墨字 `#ECE7DD` + 细线 `#322F2A`。 */
+const NEUTRAL_DARK: NeutralScheme = {
+  background: '#171614',
+  surface: '#1E1C19',
+  surfaceVariant: '#26231F',
+  surface2: '#26231F',
+  surface3: '#2D2A25',
+  onSurface: '#ECE7DD',
+  onBackground: '#ECE7DD',
+  onSurfaceVariant: '#B6AFA4',
+  outline: '#6B655C',
+  outlineVariant: '#322F2A',
+  disabledBg: '#2A2723',
+  skeleton: '#26231F',
+  textPlaceholder: '#948D82',
+  textDisabled: '#6F6A62',
+  inverseSurface: '#E8E2D8',
+  inverseOnSurface: '#1F1D1A',
+};
+
+// ── 第二层：语义色（跨 palette 共享）──
+
+/** 语义色字段（明暗各一档）。 */
+interface SemanticScheme {
   success: string;
   successContainer: string;
   onSuccessContainer: string;
@@ -210,36 +258,6 @@ interface SharedTokens {
   onError: string;
   errorContainer: string;
   onErrorContainer: string;
-}
-
-/**
- * palette 名 = Android `AppPalette.value`（`name.lowercase()`），**冻结契约**。
- * 展示名映射见文件头（Brand=「BIT101经典配色」/ Classic=「暖棕配色」/ Warm=「清新青绿配色」）。
- */
-export type PaletteName = 'classic' | 'warm' | 'brand';
-
-/** 默认 palette：**Brand**（对齐 BIT101-S 1.12.0 `SettingDataStore.SETTING_APP_PALETTE` = "brand"）。 */
-export const DEFAULT_PALETTE: PaletteName = 'brand';
-
-/** 全部 palette（UI 展示序：Brand 在前——Android `allPalettes` 展示序，用户拍板）。 */
-export const ALL_PALETTES: PaletteName[] = ['brand', 'classic', 'warm'];
-
-/** 一套 palette 的明暗两档（对齐 Android `PaletteTokens`）。 */
-interface PaletteTokens {
-  light: PaletteScheme;
-  dark: PaletteScheme;
-}
-
-/**
- * 一套 palette 里**随 palette 变**的那部分 token（对应 Android `PaletteScheme`
- * 去掉 `ColorScheme` 包装后的字段；鸿蒙 GridTokens 只搬了用到的 M3 角色，
- * 故本表也只在鸿蒙 interface 出现过的字段范围内对齐）。
- */
-export interface PaletteScheme {
-  primary: string;
-  onPrimary: string;
-  primaryContainer: string;
-  onPrimaryContainer: string;
   secondary: string;
   onSecondary: string;
   secondaryContainer: string;
@@ -248,297 +266,153 @@ export interface PaletteScheme {
   onTertiary: string;
   tertiaryContainer: string;
   onTertiaryContainer: string;
-  inverseSurface: string;
-  inverseOnSurface: string;
-  surface: string;
-  onSurface: string;
-  onSurfaceVariant: string;
-  surfaceVariant: string;
-  background: string;
-  onBackground: string;
-  outline: string;
-  outlineVariant: string;
-  surface2: string;
-  surface3: string;
-  disabledBg: string;
-  skeleton: string;
-  textPlaceholder: string;
-  textDisabled: string;
-  pressed: string;
-  pressedHeld: string;
 }
 
-// ── 数字排版档（跨 palette 共享，原样未动）──
-
-const NUM_LG: NumericStyle = { fontSize: 44, lineHeight: 52, fontWeight: 700, fontFeature: 'tnum' };
-const NUM_MD: NumericStyle = { fontSize: 22, lineHeight: 30, fontWeight: 700, fontFeature: 'tnum' };
-const NUM_SM: NumericStyle = { fontSize: 15, lineHeight: 22, fontWeight: 600, fontFeature: 'tnum' };
-
-// ── 第一层：跨 palette 共享段（原 SharedGridTokens，仍分明暗两档）──
-// 值 = 原 warm 亮/暗色 GridTokens 的对应项，未动。
-
-/** 共享字段 · 亮色档。 */
-const SHARED_LIGHT: SharedTokens = {
+const SEMANTIC_LIGHT: SemanticScheme = {
   success: '#2F7D5A',
-  successContainer: '#D8EFE3',
-  onSuccessContainer: '#1B5B3F',
+  successContainer: '#DFEAE2',
+  onSuccessContainer: '#1F4B37',
 
   accent: '#E8A317',
-  accentText: '#8A5A00',
-  accentContainer: '#FBEBCC',
-  onAccentContainer: '#3D2A00',
+  accentText: '#8A5A1E',
+  accentContainer: '#F3E9D6',
+  onAccentContainer: '#6A4410',
 
-  infoContainer: '#CFE7F6',
-  onInfoContainer: '#0F5076',
+  infoContainer: '#E3E9ED',
+  onInfoContainer: '#1F3A4C',
 
-  stateCalm: '#1E1A16',
-  stateAttention: '#8A5A00',
+  stateCalm: '#1F1D1A',
+  stateAttention: '#8A5A1E',
   stateUrgent: '#B3261E',
 
   error: '#B3261E',
   onError: '#FFFFFF',
-  errorContainer: '#FBE0DC',
-  onErrorContainer: '#8C1D18',
+  errorContainer: '#F7E4DE',
+  onErrorContainer: '#7C2110',
+
+  // 旧的第二强调色（青绿/蓝灰）取消：并入中性墨与浅面
+  secondary: '#57534C',
+  onSecondary: '#FFFFFF',
+  secondaryContainer: '#EDEAE3',
+  onSecondaryContainer: '#1F1D1A',
+
+  // 第三色并入提醒土金（调休/补课 tint 用更饱和一点的琥珀底，与中性放假灰拉开）
+  tertiary: '#8A5A1E',
+  onTertiary: '#FFFFFF',
+  tertiaryContainer: '#F7E6C4',
+  onTertiaryContainer: '#6A4410',
 };
 
-/** 共享字段 · 暗色档。 */
-const SHARED_DARK: SharedTokens = {
+const SEMANTIC_DARK: SemanticScheme = {
   success: '#7FDCB4',
-  successContainer: '#0E3A2A',
-  onSuccessContainer: '#7FDCB4',
+  successContainer: '#17382A',
+  onSuccessContainer: '#A9E2C6',
 
   accent: '#F2BE55',
   accentText: '#F2BE55',
   accentContainer: '#3A2E12',
   onAccentContainer: '#F2BE55',
 
-  infoContainer: '#123244',
-  onInfoContainer: '#9FD3F0',
+  infoContainer: '#24343F',
+  onInfoContainer: '#C7D9E3',
 
-  stateCalm: '#F3EDE6',
-  stateAttention: '#F2BE55',
+  stateCalm: '#ECE7DD',
+  stateAttention: '#D9B87A',
   stateUrgent: '#FFB3A7',
 
   error: '#FFB3A7',
   onError: '#5C0E0A',
   errorContainer: '#571310',
   onErrorContainer: '#FFB3A7',
+
+  secondary: '#B6AFA4',
+  onSecondary: '#1F1D1A',
+  secondaryContainer: '#26231F',
+  onSecondaryContainer: '#ECE7DD',
+
+  tertiary: '#D9B87A',
+  onTertiary: '#3D2A00',
+  tertiaryContainer: '#3A2E12',
+  onTertiaryContainer: '#F2BE55',
 };
 
-// ── 第二层：三张随 palette 表（1:1 Android palette/ 目录，值逐格对齐）──
+// ── 第三层：强调色（唯一随 palette 变的部分）──
+
+/** 强调色族字段（明暗各一档）。 */
+interface AccentTokens {
+  primary: string;
+  onPrimary: string;
+  primaryContainer: string;
+  onPrimaryContainer: string;
+  pressed: string;
+  pressedHeld: string;
+}
+
+interface AccentPair {
+  light: AccentTokens;
+  dark: AccentTokens;
+}
 
 /**
- * 暖棕配色（Android `ClassicColor`，展示名「暖棕配色」）。
- * M3 角色 = master `Color.kt` 逐格回迁；面色族/文字档/按压档的非 M3 token
- * 是 Android 侧【提案】值（master 从无这些概念），此处照搬含提案值在内。
+ * 三套「墨」：
+ * - brand   北理蓝 `#1B4F9C`（默认，原 BrandColor 的主色）
+ * - classic 朱 `#B82E19`
+ * - warm    松绿 `#1E6B55`
  */
-const PALETTE_CLASSIC: PaletteTokens = {
-  light: {
-    primary: '#8B4F26',
-    onPrimary: '#FFFFFF',
-    primaryContainer: '#FFDBC8',
-    onPrimaryContainer: '#6F3810',
-    secondary: '#755847',
-    onSecondary: '#FFFFFF',
-    secondaryContainer: '#FFDBC8',
-    onSecondaryContainer: '#5C4131',
-    tertiary: '#616033',
-    onTertiary: '#FFFFFF',
-    tertiaryContainer: '#E8E5AC',
-    onTertiaryContainer: '#49491E',
-    inverseSurface: '#382E29',
-    inverseOnSurface: '#FFEDE5',
-    surface: '#FFF8F5',
-    onSurface: '#221A15',
-    onSurfaceVariant: '#52443C',
-    surfaceVariant: '#F4DED3',
-    background: '#FFF8F5',
-    onBackground: '#221A15',
-    outline: '#85746B',
-    outlineVariant: '#D7C2B8',
-    surface2: '#F4DED3',
-    surface3: '#D7C2B8',
-    disabledBg: '#CDB7A7',
-    skeleton: '#E5D0C5',
-    textPlaceholder: '#61524A',
-    textDisabled: '#74645C',
-    pressed: '#74411E',
-    pressedHeld: '#6B3B1B',
+const ACCENTS: Record<PaletteName, AccentPair> = {
+  brand: {
+    light: {
+      primary: '#1B4F9C',
+      onPrimary: '#FFFFFF',
+      primaryContainer: '#DCE7F7',
+      onPrimaryContainer: '#0E2F63',
+      pressed: '#173F7E',
+      pressedHeld: '#123466',
+    },
+    dark: {
+      primary: '#A8C6F5',
+      onPrimary: '#10315E',
+      primaryContainer: '#2A4A75',
+      onPrimaryContainer: '#D6E2F5',
+      pressed: '#C2D8F9',
+      pressedHeld: '#D6E5FC',
+    },
   },
-  dark: {
-    primary: '#FFB68A',
-    onPrimary: '#522300',
-    primaryContainer: '#6F3810',
-    onPrimaryContainer: '#FFDBC8',
-    secondary: '#E5BFA9',
-    onSecondary: '#432B1C',
-    secondaryContainer: '#5C4131',
-    onSecondaryContainer: '#FFDBC8',
-    tertiary: '#CBC992',
-    onTertiary: '#323209',
-    tertiaryContainer: '#49491E',
-    onTertiaryContainer: '#E8E5AC',
-    inverseSurface: '#F0DFD7',
-    inverseOnSurface: '#382E29',
-    surface: '#1A120D',
-    onSurface: '#F0DFD7',
-    onSurfaceVariant: '#D7C2B8',
-    surfaceVariant: '#52443C',
-    background: '#1A120D',
-    onBackground: '#F0DFD7',
-    outline: '#9F8D84',
-    outlineVariant: '#52443C',
-    surface2: '#52443C',
-    surface3: '#5F5049',
-    disabledBg: '#3D332D',
-    skeleton: '#2A211B',
-    textPlaceholder: '#C1ADA4',
-    textDisabled: '#A7958C',
-    pressed: '#E6AC82',
-    pressedHeld: '#F6C6A0',
+  classic: {
+    light: {
+      primary: '#B82E19',
+      onPrimary: '#FFFFFF',
+      primaryContainer: '#F7DFD8',
+      onPrimaryContainer: '#5C1B10',
+      pressed: '#9E2614',
+      pressedHeld: '#8A2010',
+    },
+    dark: {
+      primary: '#FF8A6E',
+      onPrimary: '#5A1408',
+      primaryContainer: '#4A1F16',
+      onPrimaryContainer: '#F7D9D2',
+      pressed: '#FFA58E',
+      pressedHeld: '#FFB8A5',
+    },
   },
-};
-
-/**
- * 清新青绿配色（Android `WarmColor`，展示名「清新青绿配色」，**默认**）。
- * 值 = 鸿蒙原 GRID_TOKENS_LIGHT/DARK 的对应字段，即 P1 分支落地现状。
- */
-const PALETTE_WARM: PaletteTokens = {
-  light: {
-    primary: '#8A4E26',
-    onPrimary: '#FFFFFF',
-    primaryContainer: '#F9DECC',
-    onPrimaryContainer: '#5C3216',
-    secondary: '#1E6B55',
-    onSecondary: '#FFFFFF',
-    secondaryContainer: '#D5E9DF',
-    onSecondaryContainer: '#0F4A38',
-    tertiary: '#8A5A00',
-    onTertiary: '#FFFFFF',
-    tertiaryContainer: '#FBEBCC',
-    onTertiaryContainer: '#8A5A00',
-    inverseSurface: '#2E2822',
-    inverseOnSurface: '#F7F1EA',
-    surface: '#FFFFFF',
-    onSurface: '#1E1A16',
-    onSurfaceVariant: '#5F564E',
-    surfaceVariant: '#F4EFE8',
-    background: '#FBF8F4',
-    onBackground: '#1E1A16',
-    outline: '#9C8F82',
-    outlineVariant: '#EAE3DA',
-    surface2: '#F4EFE8',
-    surface3: '#EAE3DA',
-    disabledBg: '#E3DBD1',
-    skeleton: '#E7E0D7',
-    textPlaceholder: '#726759',
-    textDisabled: '#8A7F72',
-    pressed: '#73401E',
-    pressedHeld: '#6A3A1B',
-  },
-  dark: {
-    primary: '#EFB392',
-    onPrimary: '#3D1F08',
-    primaryContainer: '#4A2A12',
-    onPrimaryContainer: '#EFB392',
-    secondary: '#86D9C0',
-    onSecondary: '#06352A',
-    secondaryContainer: '#1F4A3D',
-    onSecondaryContainer: '#B5E8D8',
-    tertiary: '#F2BE55',
-    onTertiary: '#3D2A00',
-    tertiaryContainer: '#3A2E12',
-    onTertiaryContainer: '#F2BE55',
-    inverseSurface: '#E8DFD4',
-    inverseOnSurface: '#1E1A16',
-    surface: '#1E1A16',
-    onSurface: '#F3EDE6',
-    onSurfaceVariant: '#C4B8AA',
-    surfaceVariant: '#272219',
-    background: '#16130F',
-    onBackground: '#F3EDE6',
-    outline: '#7A7069',
-    outlineVariant: '#322C26',
-    surface2: '#272219',
-    surface3: '#332C24',
-    disabledBg: '#2A251F',
-    skeleton: '#231F1A',
-    textPlaceholder: '#A79A8C',
-    textDisabled: '#857B72',
-    pressed: '#D6A98A',
-    pressedHeld: '#E6C3A8',
-  },
-};
-
-/**
- * BIT101经典配色（Android `BrandColor`，展示名「BIT101经典配色」）。
- * ⚠️ **深蓝占位表，全部未验证**（无官方 VI 手册可引，禁止表述为「官方色」）；
- * Android 侧带 `experimental = true`，UI 层必须标「实验性」。
- */
-const PALETTE_BRAND: PaletteTokens = {
-  light: {
-    primary: '#1B4F9C',
-    onPrimary: '#FFFFFF',
-    primaryContainer: '#D6E2F5',
-    onPrimaryContainer: '#10315E',
-    secondary: '#4A5B75',
-    onSecondary: '#FFFFFF',
-    secondaryContainer: '#DEE4EE',
-    onSecondaryContainer: '#2E3A4E',
-    tertiary: '#7A5A00',
-    onTertiary: '#FFFFFF',
-    tertiaryContainer: '#F5E7C6',
-    onTertiaryContainer: '#4A3800',
-    inverseSurface: '#2C3138',
-    inverseOnSurface: '#F0F3F8',
-    surface: '#FFFFFF',
-    onSurface: '#191C21',
-    onSurfaceVariant: '#454C58',
-    surfaceVariant: '#E4E9F1',
-    background: '#F7F9FC',
-    onBackground: '#191C21',
-    outline: '#757D8B',
-    outlineVariant: '#C6CEDA',
-    surface2: '#E4E9F1',
-    surface3: '#C6CEDA',
-    disabledBg: '#D3DAE6',
-    skeleton: '#DCE3EE',
-    textPlaceholder: '#5A626E',
-    textDisabled: '#737B88',
-    pressed: '#173F7E',
-    pressedHeld: '#123466',
-  },
-  dark: {
-    primary: '#A8C6F5',
-    onPrimary: '#10315E',
-    primaryContainer: '#2C4E7C',
-    onPrimaryContainer: '#D6E2F5',
-    secondary: '#A9B7CC',
-    onSecondary: '#25303F',
-    secondaryContainer: '#3A4657',
-    onSecondaryContainer: '#C7D3E5',
-    tertiary: '#E3BC63',
-    onTertiary: '#3D2E00',
-    tertiaryContainer: '#4F3D14',
-    onTertiaryContainer: '#E3BC63',
-    inverseSurface: '#E2E6EC',
-    inverseOnSurface: '#161B21',
-    surface: '#161B21',
-    onSurface: '#E2E6EC',
-    onSurfaceVariant: '#BEC5D0',
-    surfaceVariant: '#262D37',
-    background: '#101418',
-    onBackground: '#E2E6EC',
-    outline: '#8B93A0',
-    outlineVariant: '#39414C',
-    surface2: '#262D37',
-    surface3: '#39414C',
-    disabledBg: '#1F252D',
-    skeleton: '#1A2027',
-    textPlaceholder: '#A6AEBA',
-    textDisabled: '#818995',
-    pressed: '#C2D8F9',
-    pressedHeld: '#D6E5FC',
+  warm: {
+    light: {
+      primary: '#1E6B55',
+      onPrimary: '#FFFFFF',
+      primaryContainer: '#D7EAE1',
+      onPrimaryContainer: '#0F4033',
+      pressed: '#175843',
+      pressedHeld: '#124636',
+    },
+    dark: {
+      primary: '#58C2A0',
+      onPrimary: '#06352A',
+      primaryContainer: '#164033',
+      onPrimaryContainer: '#C7E6DA',
+      pressed: '#7AD4B6',
+      pressedHeld: '#94DFC6',
+    },
   },
 };
 
@@ -556,94 +430,91 @@ export function getPaletteName(value: string): PaletteName {
   return DEFAULT_PALETTE;
 }
 
-/** 登记表：palette 名 → 明暗两档（对齐 Android `Palettes.registry`）。 */
-const PALETTES: Record<PaletteName, PaletteTokens> = {
-  classic: PALETTE_CLASSIC,
-  warm: PALETTE_WARM,
-  brand: PALETTE_BRAND,
-};
-
-// ── 第三层：组装入口 ──
-
 /**
- * 按 palette 名取档；**缺档 fail-fast**（对齐 Android `paletteSchemeByName`）。
+ * 按 palette 名取强调色；**缺档 fail-fast**（保留 Android `paletteSchemeByName` 的语义）。
  * 脏值（如旧包遗留的未知字符串）在此炸掉，而不是静默变成别的配色。
  */
-function paletteSchemeByName(paletteName: PaletteName, isDark: boolean): PaletteScheme {
-  const pt: PaletteTokens | undefined = PALETTES[paletteName];
-  if (pt === undefined) {
+function accentByName(paletteName: PaletteName, isDark: boolean): AccentTokens {
+  const pair: AccentPair | undefined = ACCENTS[paletteName];
+  if (pair === undefined) {
     throw new Error(
       'GridTokens 缺档：palette=' + paletteName + '（isDark=' + (isDark ? 'dark' : 'light') +
-      '）没有注册配色表——新增 palette 必须在 PALETTES 登记；' +
+      '）没有注册配色表——新增 palette 必须在 ACCENTS 登记；' +
       '静默回退会让「选了没效果」变幽灵 bug，故 fail-fast'
     );
   }
-  return isDark ? pt.dark : pt.light;
+  return isDark ? pair.dark : pair.light;
 }
 
+// ── 第四层：组装入口 ──
+
 /**
- * 取当前配色（对应 Android `Palettes.tokens`）：
- * 随 palette 字段来自对应表，共享字段 + num 三档来自共享段。
+ * 取当前配色：中性表 + 语义表（明暗两档）+ 强调色（随 palette）+ num 三档。
  *
  * @param isDark 深浅（页面 `@StorageLink('ui_dark')`）
  * @param paletteName palette 名（页面 `@StorageLink('ui_palette')`，收敛在 ThemeStore）
  */
 export function gridTokens(isDark: boolean, paletteName: PaletteName = DEFAULT_PALETTE): GridTokens {
-  const ps: PaletteScheme = paletteSchemeByName(paletteName, isDark);
-  const shared: SharedTokens = isDark ? SHARED_DARK : SHARED_LIGHT;
+  const n: NeutralScheme = isDark ? NEUTRAL_DARK : NEUTRAL_LIGHT;
+  const s: SemanticScheme = isDark ? SEMANTIC_DARK : SEMANTIC_LIGHT;
+  const a: AccentTokens = accentByName(paletteName, isDark);
   // 显式组装（不用对象展开）：ArkTS 编译器对 spread 支持有限，逐字段最稳，
   // 也保证「漏一个字段」是编译错误而不是运行期 undefined。
   return {
-    // ── 共享段 ──
-    success: shared.success,
-    successContainer: shared.successContainer,
-    onSuccessContainer: shared.onSuccessContainer,
-    accent: shared.accent,
-    accentText: shared.accentText,
-    accentContainer: shared.accentContainer,
-    onAccentContainer: shared.onAccentContainer,
-    infoContainer: shared.infoContainer,
-    onInfoContainer: shared.onInfoContainer,
-    stateCalm: shared.stateCalm,
-    stateAttention: shared.stateAttention,
-    stateUrgent: shared.stateUrgent,
-    error: shared.error,
-    onError: shared.onError,
-    errorContainer: shared.errorContainer,
-    onErrorContainer: shared.onErrorContainer,
+    // ── 语义色 ──
+    success: s.success,
+    successContainer: s.successContainer,
+    onSuccessContainer: s.onSuccessContainer,
+    accent: s.accent,
+    accentText: s.accentText,
+    accentContainer: s.accentContainer,
+    onAccentContainer: s.onAccentContainer,
+    infoContainer: s.infoContainer,
+    onInfoContainer: s.onInfoContainer,
+    stateCalm: s.stateCalm,
+    stateAttention: s.stateAttention,
+    stateUrgent: s.stateUrgent,
+    error: s.error,
+    onError: s.onError,
+    errorContainer: s.errorContainer,
+    onErrorContainer: s.onErrorContainer,
 
-    // ── 随 palette ──
-    primary: ps.primary,
-    onPrimary: ps.onPrimary,
-    primaryContainer: ps.primaryContainer,
-    onPrimaryContainer: ps.onPrimaryContainer,
-    secondary: ps.secondary,
-    onSecondary: ps.onSecondary,
-    secondaryContainer: ps.secondaryContainer,
-    onSecondaryContainer: ps.onSecondaryContainer,
-    tertiary: ps.tertiary,
-    onTertiary: ps.onTertiary,
-    tertiaryContainer: ps.tertiaryContainer,
-    onTertiaryContainer: ps.onTertiaryContainer,
-    inverseSurface: ps.inverseSurface,
-    inverseOnSurface: ps.inverseOnSurface,
-    surface: ps.surface,
-    surfaceElevated: mixHex(ps.primary, ps.surface, 0.0824),
-    onSurface: ps.onSurface,
-    onSurfaceVariant: ps.onSurfaceVariant,
-    surfaceVariant: ps.surfaceVariant,
-    background: ps.background,
-    onBackground: ps.onBackground,
-    outline: ps.outline,
-    outlineVariant: ps.outlineVariant,
-    surface2: ps.surface2,
-    surface3: ps.surface3,
-    disabledBg: ps.disabledBg,
-    skeleton: ps.skeleton,
-    textPlaceholder: ps.textPlaceholder,
-    textDisabled: ps.textDisabled,
-    pressed: ps.pressed,
-    pressedHeld: ps.pressedHeld,
+    // ── 强调色（随 palette）──
+    primary: a.primary,
+    onPrimary: a.onPrimary,
+    primaryContainer: a.primaryContainer,
+    onPrimaryContainer: a.onPrimaryContainer,
+    pressed: a.pressed,
+    pressedHeld: a.pressedHeld,
+
+    // ── 中性表 ──
+    surface: n.surface,
+    surfaceElevated: n.surface,
+    onSurface: n.onSurface,
+    onSurfaceVariant: n.onSurfaceVariant,
+    surfaceVariant: n.surfaceVariant,
+    background: n.background,
+    onBackground: n.onBackground,
+    outline: n.outline,
+    outlineVariant: n.outlineVariant,
+    surface2: n.surface2,
+    surface3: n.surface3,
+    disabledBg: n.disabledBg,
+    skeleton: n.skeleton,
+    textPlaceholder: n.textPlaceholder,
+    textDisabled: n.textDisabled,
+    inverseSurface: n.inverseSurface,
+    inverseOnSurface: n.inverseOnSurface,
+
+    // ── 语义（旧第二/第三强调色并入中性/土金）──
+    secondary: s.secondary,
+    onSecondary: s.onSecondary,
+    secondaryContainer: s.secondaryContainer,
+    onSecondaryContainer: s.onSecondaryContainer,
+    tertiary: s.tertiary,
+    onTertiary: s.onTertiary,
+    tertiaryContainer: s.tertiaryContainer,
+    onTertiaryContainer: s.onTertiaryContainer,
 
     // ── 数字排版档（共享）──
     numLg: NUM_LG,

@@ -128,24 +128,25 @@ struct AppearanceSettingsPage {
             }.width('100%')
 
             Row() {
-              Text('配色方案').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
-              Text(this.paletteName === PALETTE_BRAND ? 'BIT101经典配色'
-                : (this.paletteName === PALETTE_CLASSIC ? '暖棕配色' : '清新青绿配色'))
+              Text('强调色').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text(this.paletteName === PALETTE_BRAND ? '北理蓝'
+                : (this.paletteName === PALETTE_CLASSIC ? '朱' : '松绿'))
                 .fontSize(12).fontColor(this.p().textPlaceholder)
             }.width('100%').padding({ top: 12, bottom: 10 })
 
             Column() {
-              this.paletteChip('BIT101经典配色', PALETTE_BRAND, '（实验性）')
-              this.paletteChip('暖棕配色', PALETTE_CLASSIC, '')
-              this.paletteChip('清新青绿配色', PALETTE_WARM, '')
+              this.paletteChip('北理蓝', PALETTE_BRAND, '')
+              this.paletteChip('朱', PALETTE_CLASSIC, '')
+              this.paletteChip('松绿', PALETTE_WARM, '')
             }.width('100%').alignItems(HorizontalAlign.Start)
 
-            Text('BIT101经典配色为 1.12.0 起的默认配色（实验性深蓝）')
-              .fontSize(10).fontColor(this.p().textPlaceholder)
+            Text('只改变强调色（选中态、主按钮、下一班）；纸墨底色与细线三套共用。')
+              .fontSize(11).fontColor(this.p().textPlaceholder)
               .width('100%').padding({ top: 2 })
           }
-          .width('100%').padding(12)
-          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          .width('100%').padding(16)
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           if (this.toast.length > 0) {

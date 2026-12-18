@@ -87,13 +87,13 @@ export struct StudySpotCard {
           .backgroundColor(this.tk().primary)
           .margin({ right: 6 })
         Text('现在去哪儿自习')
-          .fontSize(13)
-          .fontColor(this.tk().onSecondaryContainer)
+          .fontSize(15).fontWeight(FontWeight.Medium)
+          .fontColor(this.tk().onSurface)
           .layoutWeight(1)
         if (this.spotPlan !== null && this.spotPlan.options.length > 0) {
           Text('看详情 ›')
-            .fontSize(12)
-            .fontColor(this.tk().onSecondaryContainer)
+            .fontSize(13).fontWeight(FontWeight.Medium)
+            .fontColor(this.tk().primary)
             .onClick(() => {
               this.go('pages/SpotDetailPage', '详情');
             })
@@ -109,16 +109,16 @@ export struct StudySpotCard {
 
       if (this.spotLoading) {
         Text('正在找空教室…')
-          .fontSize(12).fontColor(this.tk().onSecondaryContainer)
+          .fontSize(13).fontColor(this.tk().onSurfaceVariant)
           .width('100%').margin({ top: 10 })
       } else if (this.spotCard !== null) {
         Text(this.spotCard.title)
-          .fontSize(16).fontWeight(FontWeight.Medium)
-          .fontColor(this.tk().onSecondaryContainer)
+          .fontSize(17).fontWeight(FontWeight.Medium)
+          .fontColor(this.tk().onSurface)
           .width('100%').margin({ top: 10 })
         if (this.spotCard.detail !== null) {
           Text(this.spotCard.detail)
-            .fontSize(12).fontColor(this.tk().onSecondaryContainer)
+            .fontSize(13).fontColor(this.tk().onSurfaceVariant)
             .width('100%').margin({ top: 4 })
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
         }
@@ -132,7 +132,7 @@ export struct StudySpotCard {
           .fontSize(12).fontColor(this.tk().error).width('100%').margin({ top: 10 })
       } else {
         Text('点「算一下」看看现在能去哪个教室')
-          .fontSize(12).fontColor(this.tk().onSecondaryContainer)
+          .fontSize(13).fontColor(this.tk().onSurfaceVariant)
           .width('100%').margin({ top: 10 })
       }
 
@@ -141,11 +141,11 @@ export struct StudySpotCard {
         Text(this.spotPlan !== null && this.spotPlan.options.length > 0
           ? (this.spotIdx % this.spotPlan.options.length + 1) + '/' + this.spotPlan.options.length
           : this.spotMeta)
-          .fontSize(12).fontColor(this.tk().onSecondaryContainer)
+          .fontSize(12).fontColor(this.tk().textPlaceholder)
           .layoutWeight(1)
         if (this.spotCard === null) {
           Text(this.spotLoading ? '计算中…' : '算一下')
-            .fontSize(12).fontColor(this.tk().primary)
+            .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
             .onClick(() => {
               if (!this.spotLoading) {
                 this.computeSpot();
@@ -153,7 +153,7 @@ export struct StudySpotCard {
             })
         } else {
           Text('换一个')
-            .fontSize(12).fontColor(this.tk().primary)
+            .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
             .onClick(() => {
               if (this.spotLoading) {
                 return;
@@ -172,7 +172,7 @@ export struct StudySpotCard {
       // 会话失效 ⇒ 直接给登录入口
       if (this.spotErrorKind === 'nologin') {
         Text('去登录 ›')
-          .fontSize(12).fontColor(this.tk().primary)
+          .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
           .width('100%').margin({ top: 8 })
           .onClick(() => {
             this.go('pages/LoginPage', '登录');
@@ -180,9 +180,10 @@ export struct StudySpotCard {
       }
     }
     .width('100%')
-    .padding({ left: 14, right: 14, top: 12, bottom: 12 })
-    .borderRadius(10)
-    .backgroundColor(this.tk().secondaryContainer)
+    .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+    .borderRadius(12)
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
     .alignItems(HorizontalAlign.Start)
   }
 }

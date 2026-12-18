@@ -164,16 +164,17 @@ ok(bgIdx >= 0 && borderIdx > bgIdx, '块容器 backgroundColor / border 可定�
 const rootChain = lines.slice(bgIdx, borderIdx + 1).join('\n');
 ok(!/\.opacity\s*\(/.test(rootChain),
   '块容器链禁 .opacity()（会连带淡化文字与竖条）');
+// 2026-12-18 纸墨重设计：教室名不再用 .opacity(0.75) 淡化（9fp × 0.75 叠底可读性差），
+// 改实色 `onSurfaceVariant`；课名仍用 blockColors().ink（课程墨色）。
 const opacityLines = lines.filter(l => l.includes('.opacity('));
-eq(opacityLines.length, 1, 'courseBlock 仅保留教室名文本既有的一处 .opacity(0.75)');
-ok(opacityLines.length === 1 && opacityLines[0].includes('0.75'),
-  '既有 .opacity 只作用于教室名文本且值未改');
+eq(opacityLines.length, 0, '纸墨重设计：courseBlock 不再用 .opacity() 淡化任何文字');
 const fontLines = lines.filter(l => l.includes('.fontColor('));
 ok(fontLines.length >= 1, 'fontColor 行可定位');
 for (const line of fontLines) {
   const arg = line.slice(line.indexOf('.fontColor(') + '.fontColor('.length);
   ok(!arg.includes('withAlpha') && !/#[0-9A-Fa-f]{8}\b/.test(arg), 'fontColor 实参不带 alpha');
-  ok(arg.includes('this.blockColors(b, dayIndex).ink'), 'fontColor 实参 = blockColors().ink');
+  ok(arg.includes('this.blockColors(b, dayIndex).ink') || arg.includes('this.p().onSurfaceVariant'),
+    'fontColor 实参 = blockColors().ink（课名）或 onSurfaceVariant（教室名）');
 }
 const borderChunk = lines.slice(borderIdx, borderIdx + 8);
 const colorLine = borderChunk.find(l => l.trim().startsWith('color:'));

@@ -44,7 +44,6 @@ import { router } from '@kit.ArkUI';
 import { FabColumn, FabAction } from '../components/shell/FabColumn.ets';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
-import { mixHex } from '../core/theme/colorUtil.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { Context } from '@kit.AbilityKit';
 import { SchoolService, SchoolAuthError } from '../service/SchoolService.ts';
@@ -69,12 +68,8 @@ import { info, warn } from '../core/log/BitLog.ts';
 
 const DAY_LABELS: string[] = ['一', '二', '三', '四', '五', '六', '日'];
 const SECTIONS: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
-/** 卡片圆角（M3 shapes.medium = 12dp）。 */
-const CARD_RADIUS: number = 12;
-/** 页边距（校区卡左右）；教学楼/教室卡在此基础上按 25vp 一级缩进。 */
-const PAGE_GUTTER: number = 12;
-/** 层级缩进（原版 Column padding(start = 25.dp)，取 24vp 接近值）。 */
-const LEVEL_INDENT: number = 24;
+/** 页边距（纸墨重设计：16vp，对齐 8pt 栅格）。 */
+const PAGE_GUTTER: number = 16;
 
 @Entry
 @Component
@@ -358,36 +353,10 @@ export struct ClassroomPage {
     return parts.join(', ') + ' 节占用';
   }
 
-  // ── 配色（全部来自 GridTokens；派生色现算，不硬编码第二份）──
+  // ── 配色（全部来自 GridTokens）──
 
   private tk(): GridTokens {
     return gridTokens(this.isDark, getPalette(this.paletteName));
-  }
-
-  /** 校区卡底（原版 surfaceContainerHigh；warm 下与 surfaceVariant 同值）。 */
-  private campusCardBg(): string {
-    return this.tk().surfaceVariant;
-  }
-
-  /** 教学楼卡底 = mixColor(surface, primaryContainer, 0.25)（源码 + 实测 #FBE6D9）。 */
-  private buildingCardBg(): string {
-    const t: GridTokens = this.tk();
-    return mixHex(t.surface, t.primaryContainer, 0.25);
-  }
-
-  /** 教学楼卡内容色 = mixColor(onSurface, onPrimaryContainer, 0.25)。 */
-  private buildingCardInk(): string {
-    const t: GridTokens = this.tk();
-    return mixHex(t.onSurface, t.onPrimaryContainer, 0.25);
-  }
-
-  /** 教室卡底：空闲 secondaryContainer；占用 mix(errorContainer, secondaryContainer, 0.5)。 */
-  private roomCardBg(free: boolean): string {
-    const t: GridTokens = this.tk();
-    if (free) {
-      return t.secondaryContainer;
-    }
-    return mixHex(t.errorContainer, t.secondaryContainer, 0.5);
   }
 
   /** 「第 N 周 · 周二 · 2026-10-27 · 学期」——铁律 0.4：结果对应哪一天必须写在屏幕上。 */
@@ -397,15 +366,6 @@ export struct ClassroomPage {
       ' · 周' + DAY_LABELS[this.dayOfWeek - 1] +
       (this.dateStr.length > 0 ? ' · ' + this.dateStr : '') +
       (this.term.length > 0 ? ' · ' + this.term : '');
-  }
-
-  /** 教室卡内容色：空闲 onSecondaryContainer；占用混 on* 两个（0.5）。 */
-  private roomCardInk(free: boolean): string {
-    const t: GridTokens = this.tk();
-    if (free) {
-      return t.onSecondaryContainer;
-    }
-    return mixHex(t.onErrorContainer, t.onSecondaryContainer, 0.5);
   }
 
   /**
@@ -514,51 +474,50 @@ export struct ClassroomPage {
         // 加载提示条（原版 LoadingTip：secondaryContainer 底 + onSecondaryContainer 字）
         Row() {
           LoadingProgress().width(18).height(18).color(this.tk().primary)
-          Text('正在拉取教学楼列表…').fontSize(12).fontColor(this.tk().onSecondaryContainer)
+          Text('正在拉取教学楼列表…').fontSize(12).fontColor(this.tk().onSurfaceVariant)
             .margin({ left: 8 })
         }
         .width('100%').justifyContent(FlexAlign.Center)
       } else if (this.groups.length === 0) {
         // 对齐 BIT101-S FreeClassroomSearch.kt:484 原文（含 QwQ + 换行）
         Text('没有获取到教学楼QwQ\n(可以到设置里切换默认校区)')
-          .fontSize(12).fontColor(this.tk().onSecondaryContainer).textAlign(TextAlign.Center)
+          .fontSize(13).fontColor(this.tk().onSurfaceVariant).textAlign(TextAlign.Center)
           .width('100%').padding(12)
-          .backgroundColor(this.tk().secondaryContainer).borderRadius(CARD_RADIUS)
       } else {
         // 下拉刷新（原版 PullToRefreshContainer）：去掉「刷新」FAB 后，这是唯一刷新入口
         Refresh({ refreshing: this.refreshing }) {
         Scroll(this.scroller) {
           Column() {
             ForEach(this.groups, (g: CampusGroup) => {
-              // ── 校区卡（三级折叠最外层）──
+              // ── 校区行（56 高，无底色无圆角；底 1vp 细线）──
               Column() {
                 Row() {
-                  // 定位图标（原版 Icons.Outlined.Place 的极简还原：外点 + 内孔）
+                  // 定位点（原版 Icons.Outlined.Place 的极简还原：外点 + 内孔）
                   Stack() {
                     Circle().width(12).height(12).fill(this.tk().onSurface)
-                    Circle().width(4).height(4).fill(this.campusCardBg())
+                    Circle().width(4).height(4).fill(this.tk().background)
                   }
                   .width(12).height(12).margin({ right: 10 })
 
                   Column() {
                     Text(g.campusName)
-                      .fontSize(15).fontWeight(FontWeight.Bold)
+                      .fontSize(16).fontWeight(FontWeight.Bold)
                       .fontColor(this.tk().onSurface).maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                     Text(g.buildings.length + ' 栋教学楼' +
                       (g.isCurrent ? ' · 默认' : ''))
-                      .fontSize(11).fontColor(this.tk().onSurface).maxLines(1)
+                      .fontSize(12).fontColor(this.tk().onSurfaceVariant).maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
 
-                  // 箭头（展开时旋转 90°，对齐原版 animateFloatAsState 的形态）
-                  Text('›').fontSize(17).fontColor(this.tk().onSurface)
+                  // 箭头（展开时旋转 90°）
+                  Text('›').fontSize(17).fontColor(this.tk().textPlaceholder)
                     .rotate({ angle: this.campusOpen(g.campusCode) ? 90 : 0 })
                 }
                 .width('100%')
-                .padding({ left: 15, right: 15, top: 12, bottom: 12 })
+                .height(56)
                 // M11-6：箭头旋转读屏听不出来，展开/收起必须念出来
                 .accessibilityText(joinA11y([
                   g.campusName,
@@ -570,29 +529,22 @@ export struct ClassroomPage {
                   this.toggleCampus(g.campusCode);
                 })
 
-                // ── 教学楼卡（展开校区才显示，缩进一级）──
+                // ── 教学楼行（展开校区才显示，缩进一级；52 高 + 1vp 细线）──
                 if (this.campusOpen(g.campusCode)) {
                   Column() {
                     ForEach(g.buildings, (b: BuildingInfo) => {
                       Column() {
                         Row() {
-                          Column() {
-                            Text(b.buildingName.length > 0 ? b.buildingName : b.buildingIndex)
-                              .fontSize(15).fontWeight(FontWeight.Medium)
-                              .fontColor(this.buildingCardInk()).maxLines(1)
-                              .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          }
-                          .alignItems(HorizontalAlign.Start)
-                          .layoutWeight(1)
-                          Text('›').fontSize(17).fontColor(this.buildingCardInk())
+                          Text(b.buildingName.length > 0 ? b.buildingName : b.buildingIndex)
+                            .fontSize(15).fontWeight(FontWeight.Medium)
+                            .fontColor(this.tk().onSurface).maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                            .layoutWeight(1)
+                          Text('›').fontSize(17).fontColor(this.tk().textPlaceholder)
                             .rotate({ angle: this.openBuilding === b.buildingIndex ? 90 : 0 })
                         }
                         .width('100%')
-                        // ⚠️ 这里**不要再加 padding**：外层 Column（见下面 `.padding(…15…)`）
-                        // 已经给过内边距了，两层各 12 叠起来 → 卡片 70vp，比原版 ref-07 的
-                        // 54dp 高出一截（2026-10-27 真机 dumpLayout 实测 212px/3）。
-                        // 行高**显式钉 24vp**：不钉的话会被 17sp 的 › 撑高，密度随字体浮动。
-                        .height(24)
+                        .height(52)
                         .accessibilityText(joinA11y([
                           b.buildingName.length > 0 ? b.buildingName : b.buildingIndex,
                           this.openBuilding === b.buildingIndex ? '已展开' : '已收起'
@@ -601,83 +553,77 @@ export struct ClassroomPage {
                           this.toggleBuilding(b.buildingIndex);
                         })
 
-                        // ── 教室项（展开教学楼才显示，再缩进一级）──
+                        // ── 教室行（展开教学楼才显示，再缩进一级；无底色，1vp 细线）──
                         if (this.openBuilding === b.buildingIndex) {
                           if (this.roomsLoading) {
                             Row() {
                               LoadingProgress().width(16).height(16).color(this.tk().primary)
                               Text('正在获取教室列表…').fontSize(12)
-                                .fontColor(this.tk().onSecondaryContainer).margin({ left: 8 })
+                                .fontColor(this.tk().onSurfaceVariant).margin({ left: 8 })
                             }
-                            .width('100%').justifyContent(FlexAlign.Center)
+                            .width('100%').height(48).justifyContent(FlexAlign.Center)
                           } else if (this.roomsError.length > 0) {
                             Text(this.roomsError)
                               .fontSize(12).fontColor(this.tk().error).width('100%')
-                              .margin({ top: 6 })
+                              .padding({ top: 8, bottom: 8 })
                           } else if (this.hideBusy && this.rooms.length > 0 &&
                             this.visibleRooms().length === 0) {
                             // 有教室但全被「隐藏不空闲」过滤掉：说清楚是整栋在课，不是加载失败
-                            // （对齐 A:FreeClassroomSearch.kt:576-585 的空态口径）。
                             Text('这栋楼现在都有课（已隐藏当前不空闲的教室）')
-                              .fontSize(12).fontColor(this.tk().onSecondaryContainer)
-                              .width('100%').margin({ top: 6 })
+                              .fontSize(13).fontColor(this.tk().onSurfaceVariant)
+                              .width('100%').padding({ top: 10, bottom: 10 })
                           } else {
                             Text('共 ' + this.visibleRooms().length + ' 间教室' +
                               (this.hideBusy ? '（已隐藏占用中）' : '') + ' · 现在空闲 ' +
                               this.freeNowCount() + ' 间')
-                              .fontSize(11).fontColor(this.tk().textPlaceholder)
-                              .width('100%').margin({ top: 6, bottom: 4 })
+                              .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                              .width('100%').padding({ top: 10, bottom: 4 })
                             ForEach(this.visibleRooms(), (r: ClassroomRow) => {
-                              Column() {
-                                Row() {
-                                  Column() {
-                                    Text(r.JASMC.length > 0 ? r.JASMC : '（未命名）')
-                                      .fontSize(15).fontWeight(FontWeight.Medium)
-                                      .fontColor(this.roomCardInk(this.roomFree(r)))
-                                      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-                                    Text((r.JASLXDM_DISPLAY.length > 0 ? r.JASLXDM_DISPLAY : '教室') +
-                                      (r.SKZWS.length > 0 ? ' · ' + r.SKZWS + ' 座' : ''))
-                                      .fontSize(11).fontColor(this.roomCardInk(this.roomFree(r)))
-                                      .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-                                  }
-                                  .alignItems(HorizontalAlign.Start)
-                                  .layoutWeight(1)
-                                  Text(this.busySummary(r))
-                                    .fontSize(11)
-                                    .fontColor(this.roomCardInk(this.roomFree(r)))
-                                    .maxLines(1)
-                                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                                    .width('46%')
-                                    .textAlign(TextAlign.End)
+                              Row() {
+                                // 左 3vp 竖条：空闲 = success 绿；占用 = 透明（忙 ≠ 错误，不染红）
+                                Row()
+                                  .width(3)
+                                  .height(34)
+                                  .borderRadius(2)
+                                  .backgroundColor(this.roomFree(r) ? this.tk().success : Color.Transparent)
+                                  .margin({ right: 9 })
+                                Column() {
+                                  Text(r.JASMC.length > 0 ? r.JASMC : '（未命名）')
+                                    .fontSize(15).fontWeight(FontWeight.Medium)
+                                    .fontColor(this.tk().onSurface)
+                                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                                  Text((r.JASLXDM_DISPLAY.length > 0 ? r.JASLXDM_DISPLAY : '教室') +
+                                    (r.SKZWS.length > 0 ? ' · ' + r.SKZWS + ' 座' : ''))
+                                    .fontSize(11).fontColor(this.tk().textPlaceholder)
+                                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                                 }
-                                .width('100%')
+                                .alignItems(HorizontalAlign.Start)
+                                .layoutWeight(1)
+                                Text(this.busySummary(r))
+                                  .fontSize(13)
+                                  .fontColor(this.roomFree(r) ? this.tk().onSurfaceVariant : this.tk().textPlaceholder)
+                                  .maxLines(1)
+                                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                                  .width('42%')
+                                  .textAlign(TextAlign.End)
                               }
                               .width('100%')
-                              .padding({ left: 15, right: 12, top: 10, bottom: 10 })
-                              .backgroundColor(this.roomCardBg(this.roomFree(r)))
-                              .borderRadius(CARD_RADIUS)
-                              .margin({ bottom: 6 })
+                              .height(52)
+                              .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
                             }, (r: ClassroomRow) => 'r_' + b.buildingIndex + '_' + r.JASMC)
                           }
                         }
                       }
                       .width('100%')
-                      // 行高对齐原版 ref-07：卡 54dp / 间距 10dp（15+24+15 = 54，行高显式钉在 Row 上）
-                      .padding({ left: 15, right: 15, top: 15, bottom: 15 })
-                      .backgroundColor(this.buildingCardBg())
-                      .borderRadius(CARD_RADIUS)
-                      .margin({ bottom: 10 })
                     }, (b: BuildingInfo) => 'b_' + g.campusCode + '_' + b.buildingIndex)
                   }
                   .width('100%')
-                  .margin({ left: LEVEL_INDENT })
+                  .padding({ left: 16 })
                 }
               }
               .width('100%')
-              .padding({ left: 15, right: 15, top: 12, bottom: 12 })
-              .backgroundColor(this.campusCardBg())
-              .borderRadius(CARD_RADIUS)
-              .margin({ left: PAGE_GUTTER, right: PAGE_GUTTER, bottom: 8 })
+              .padding({ left: PAGE_GUTTER, right: PAGE_GUTTER })
+              .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
             }, (g: CampusGroup) => 'g_' + g.campusCode)
           }
           .width('100%')
