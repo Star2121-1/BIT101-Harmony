@@ -29,11 +29,11 @@ export struct GridChip {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
 
-  label: string = '';
-  selected: boolean = false;
-  isEnabled: boolean = true;
+  @Prop label: string = '';
+  @Prop selected: boolean = false;
+  @Prop isEnabled: boolean = true;
   /** 前置图标（未选中且没有勾选时显示）。 */
-  iconText: string = '';
+  @Prop iconText: string = '';
   onTap: () => void = () => {};
 
   /** Chip 状态 → 配色（原版 GridFilterChip §5.3 判定）。 */

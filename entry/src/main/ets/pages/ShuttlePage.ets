@@ -42,8 +42,10 @@ struct ShuttleChip {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
 
-  label: string = '';
-  selected: boolean = false;
+  /** ⚠️ 必须 @Prop：普通成员只在创建时取一次父组件值，父组件后续变化不同步 ——
+   *  实测症状：点 chip 切换站点/版本后，下方时刻表变了，但 chip 高亮不变。 */
+  @Prop label: string = '';
+  @Prop selected: boolean = false;
   marginLeft: number = 0;
   onTap: () => void = () => {};
 
@@ -346,8 +348,21 @@ export struct ShuttlePage {
           .alignItems(HorizontalAlign.Start)
 
           // ── 今日班次（按小时分组 —— 跟站牌上的排法一致，比竖着列 39 行好扫） ──
-          this.sectionLabel('今日班次（' + dayTypeLabel(this.effectiveDayType()) +
-            ' · 共 ' + this.totalCount + ' 班）', 14)
+          // ⚠️ 不能用 this.sectionLabel('今日班次（' + 状态 + '）')：@Builder 的按值参数
+          //    在 ArkUI 里不随状态刷新 —— 实测切「周末及节假日」后 chip 高亮与下方班次都变了，
+          //    标题仍停在「工作日 · 共 39 班」。动态文案必须内联（或读状态的 Builder）。
+          Column() {
+            Text('今日班次（' + dayTypeLabel(this.effectiveDayType()) +
+              ' · 共 ' + this.totalCount + ' 班）')
+              .fontSize(12)
+              .fontColor(this.p().onSurfaceVariant)
+              .fontWeight(FontWeight.Medium)
+              .width('100%')
+              .textAlign(TextAlign.Start)
+              .padding({ bottom: 6 })
+          }
+          .width('100%')
+          .margin({ top: 14 })
           ForEach(this.hourGroups, (g: HourGroup) => {
             Row() {
               Text(g.hour + ' 时')

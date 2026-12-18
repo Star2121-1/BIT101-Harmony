@@ -35,11 +35,11 @@ export struct GridCard {
   @BuilderParam content: () => void;
 
   /** 多选模式选中态。 */
-  selected: boolean = false;
+  @Prop selected: boolean = false;
   /** 禁用态（第二编码：禁用不得仅靠颜色，组件已配合 disabledBg / 无按压 / 竖条降饱和）。 */
-  isDisabled: boolean = false;
+  @Prop isDisabled: boolean = false;
   /** 课程色号 0..11；-1 表示无竖条（借阅行、纯文字行）。 */
-  courseColorIndex: number = -1;
+  @Prop courseColorIndex: number = -1;
   /** 点击事件；传 null 则卡片不可点（无按压反馈）。 */
   onTap: (() => void) | null = null;
 

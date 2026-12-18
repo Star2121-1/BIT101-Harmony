@@ -680,8 +680,9 @@ struct SeatMapChip {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
 
-  label: string = '';
-  selected: boolean = false;
+  /** ⚠️ 必须 @Prop：普通成员只在创建时取一次父组件值（空闲数/区域名会变）。 */
+  @Prop label: string = '';
+  @Prop selected: boolean = false;
 
   private tk() {
     return gridTokens(this.isDark, getPalette(this.paletteName));

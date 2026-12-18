@@ -28,6 +28,10 @@
         "name": "EntryAbility",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
         "description": "$string:EntryAbility_desc",
+        // 跟随传感器自动旋转（四向），受系统「旋转锁定」开关控制。
+        // 不配时默认 unspecified = 不自动旋转，手机横过来屏幕不会转，
+        // 四边 inset 的 avoidAreaChange 监听也就永远触发不了。
+        "orientation": "auto_rotation_restricted",
         "icon": "$media:layered_image",
         "label": "$string:EntryAbility_label",
         "startWindowIcon": "$media:startIcon",

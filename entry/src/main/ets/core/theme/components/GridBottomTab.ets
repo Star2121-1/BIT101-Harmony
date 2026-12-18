@@ -38,10 +38,10 @@ export interface GridTabItem {
 struct GridBottomTabItemView {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
-  label: string = '';
-  iconText: string = '';
-  selected: boolean = false;
-  isEnabled: boolean = true;
+  @Prop label: string = '';
+  @Prop iconText: string = '';
+  @Prop selected: boolean = false;
+  @Prop isEnabled: boolean = true;
   itemOnClick: (() => void) | null = null;
 
   /** 当前配色 token（行内取）。 */

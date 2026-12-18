@@ -1,10 +1,24 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2026-12-18 alpha.80（versionCode 79→80）子组件响应式修复：chip 高亮不跟随 + `@Builder` 值参数不刷新（全仓排查，真机验）**：
+> - 症状：交通页点「发车站点 / 时刻表版本」chip、座位页点 tab/日期/校区/楼层/区域 chip，内容切了但**按钮高亮不变**。
+> - 根因①：子组件 `@Component` 用**普通成员**（无 `@Prop`）收父组件动态值 —— ArkUI 只在创建时取一次。修 `ShuttleChip` / `SeatChip` / `SeatMapChip` 的 `selected` / `label` 为 `@Prop`；`FabColumn.actions` 同样问题（空教室页「回到顶部」滚动后永远不出现）改 `@Prop`（回调保留，真机点齿轮 FAB 进设置页验过）；未用的 `GridChip/GridButton/GridCard/GridBottomTab` 一并补 `@Prop` 防复发。
+> - 根因②（同族）：`@Builder` **按值传参**不随状态刷新 —— 交通页「今日班次（… · 共 N 班）」切周末后标题仍「工作日 · 共 39 班」、DDL 页「已完成 · N」勾选后不更新；两处改内联 `Text`。
+> - 守卫：新增 `tools/test-propbind.mjs`（自检可证伪 + 全仓扫描 + 点名回归，已登记）；全测 **120/120 套件 6602 断言**；BUILD SUCCESSFUL。
+> - 真机（alpha.80）：chip 背景 `#FFDEE4EE ↔ #FFF7F9FC` 正确切换；标题变「周末及节假日 · 共 50 班」；座位 tab 切换；空教室滚动后 FAB 1→2。证据 `evidence/propbind-20261218/`。
+
+> **2026-12-18 alpha.76~79（versionCode 75→79）横屏旋转适配收口（真机验）**：
+> - **alpha.76** 课程表设置页「考试色块」标题被长说明挤成竖排（40px 宽）→ 说明移到下一行（真机标题恢复 1049px）。
+> - **alpha.77** `module.json5` 加 `"orientation": "auto_rotation_restricted"` —— 不配时默认 `unspecified` 不跟传感器，手机横过来屏幕不动（真机复现）。
+> - **alpha.78** 横屏三键导航变右侧浮动导航条：`TYPE_FLOAT_NAVIGATION` 默认关闭，须 `setFloatNavigationAvoidAreaEnabled(true)` 才读得到（right=30vp）；`Index` 内容区补左右 inset（内嵌页 `safePadding()` 返回 0，须外壳避让）→ FAB 不再被导航键压住。
+> - **alpha.79** 横屏下 `navInd.bottomRect=28` 残留导致底栏多垫 28vp（底栏 81.5→56vp）；侧边浮动导航时底部只认 floatNav。真机日志：竖屏 `top=45 bottom=30 left=0 right=0`；横屏 `top=0 bottom=0 left=0 right=30`；转回竖屏恢复。
+> - 另验：alpha.74 深色模式（外观设置 / 课程表设置两个无根背景页）无白条；其余 45 页未逐页截图；折叠形态直板机无法验。证据 `evidence/safe-area-20261211/ROTATION-REPORT.md`。
+
 > **2026-12-15 alpha.75（versionCode 74→75）旋转/折叠屏避让区动态跟随（真机待验）**：
 > - 四边 inset：新增 `STORAGE_LEFT_INSET` / `STORAGE_RIGHT_INSET`，47 子页 `safePadding()` 返回四边（横屏/折叠展开时挖孔与导航栏落到左右两侧，只处理上下会漏侧边遮挡）；`BottomNavBar` 右侧也让位。
 > - 动态跟随：`EntryAbility` 监听 `avoidAreaChange` + `windowSizeChange` 重算并重新发布四边 inset；`onWindowStageDestroy` 用保存的回调引用 `off` 取消监听。
 > - 门：全测 119/119 套件 6590 断言、BUILD SUCCESSFUL 0 编译错误。
-> - ⚠️ **真机未验**：装包时设备离线（`hdc list targets` 空），竖屏四边实测值 / 横屏旋转跟随 / 折叠形态（该机为直板机，折叠仅靠代码逻辑）均未采集。
+> - ⚠️ **真机未验（2026-12-18 已随 alpha.78/79 补验：竖屏 45/30/0/0、横屏 0/0/0/30 均实测；折叠形态该直板机仍无法验）**：装包时设备离线（`hdc list targets` 空），竖屏四边实测值 / 横屏旋转跟随 / 折叠形态（该机为直板机，折叠仅靠代码逻辑）均未采集。
 
 > **2026-12-11 alpha.74（versionCode 73→74）系统栏遮挡修复：47 子页顶/底避让 + 底栏铺到导航栏下（已验 2 页）**：
 > - 根因：全屏窗口下 49 个 `@Entry` 页仅 `Index` 做了顶部避让（`STORAGE_TOP_INSET`），48 子页无；且全仓无底部避让（`publishTopInset` 只读 `topRect`）。

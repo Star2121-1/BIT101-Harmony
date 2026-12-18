@@ -20,7 +20,8 @@
 import { router } from '@kit.ArkUI';
 import { gridTokens } from '../core/theme/GridTokens.ts';
 import { info, warn } from '../core/log/BitLog.ts';
-import { STORAGE_DARK, STORAGE_PALETTE, STORAGE_TOP_INSET, getPalette } from '../data/ThemeStore.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, STORAGE_TOP_INSET,
+  STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET, getPalette } from '../data/ThemeStore.ts';
 import {
   NAV_MODULES,
   SCHEDULE_TABS,
@@ -63,6 +64,10 @@ struct Index {
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
   /** 顶部安全区（状态栏/前摄），内容下压避让、背景由 expandSafeArea 延伸。 */
   @StorageLink(STORAGE_TOP_INSET) topInset: number = 0;
+  /** 左右安全区：横屏时三键导航以浮动导航条落在右侧（挖孔也可能在侧边），
+   *  内嵌页的 safePadding() 返回 0，必须由外壳统一避让，否则 FAB 被导航键压住。 */
+  @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
+  @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
   /** G07-04：课表教室点「在地图查看」写 'map'，这里切模块后清空（一次性）。 */
   @StorageLink(STORAGE_MAP_NAV) @Watch('onMapNav') mapNav: string = '';
 
@@ -388,6 +393,8 @@ struct Index {
       .width('100%')
       .layoutWeight(1)
       .backgroundColor(this.tk().background)
+      // 横屏左右避让（见 leftInset 注释）：只作用于内容区，底栏自己已避让右侧。
+      .padding({ left: this.leftInset, right: this.rightInset })
 
       // ── 底部 6 模块 ──
       BottomNavBar({

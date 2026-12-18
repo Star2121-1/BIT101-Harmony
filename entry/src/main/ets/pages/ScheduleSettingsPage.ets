@@ -314,12 +314,14 @@ struct ScheduleSettingsPage {
 
             Row() {
               Text('考试色块').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
-              Text('本周考试画成色块；关掉不影响「考试」页列表，默认开')
-                .fontSize(11).fontColor(this.p().textPlaceholder)
               Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showExamInfo })
                 .accessibilityText(switchA11y('考试色块', this.displayFlags.showExamInfo))
                 .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_EXAM_INFO, on); })
             }.width('100%').padding({ top: 10 })
+            // 说明文字单独一行：与「显示周六」行同写法。若留在 Row 里，长文案会把标题
+            // 挤成一字一行的竖排（实测 40px 宽，标题被压成 4 行）。
+            Text('本周考试画成色块；关掉不影响「考试」页列表，默认开')
+              .fontSize(11).fontColor(this.p().textPlaceholder).width('100%').padding({ top: 2 })
 
             Row() {
               Text('课程配色').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)

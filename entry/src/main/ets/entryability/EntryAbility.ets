@@ -205,6 +205,14 @@ export default class EntryAbility extends UIAbility {
             statusBarColor: '#00000000',
             statusBarContentColor: '#FFFFFFFF',
           });
+          // 横屏时系统把三键导航变成右侧的浮动导航条（FloatingNavigation 窗口），
+          // 它的避让区（TYPE_FLOAT_NAVIGATION）默认关闭、读出来恒为 0 ⇒ 必须显式开启。
+          // API 26 起可用；旧设备/不支持时 catch 忽略（退化为只避让上下）。
+          try {
+            await win.setFloatNavigationAvoidAreaEnabled(true);
+          } catch (e) {
+            hilog.warn(DOMAIN, 'testTag', 'float nav avoid area unsupported: %{public}s', JSON.stringify(e));
+          }
           this.publishInsets(win);
           // 旋转 / 折叠屏展开收起都会改避让区与窗口尺寸：必须动态跟随，
           // 否则横屏时挖孔与导航栏落到左右两侧，页面只避让上下会被侧边压住。
@@ -238,18 +246,33 @@ export default class EntryAbility extends UIAbility {
       const sysIgn = win.getWindowAvoidAreaIgnoringVisibility(window.AvoidAreaType.TYPE_SYSTEM);
       const navInd = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
       const navIgn = win.getWindowAvoidAreaIgnoringVisibility(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      // 横屏三键导航在右侧以浮动导航条呈现：必须读 TYPE_FLOAT_NAVIGATION，
+      // 否则 right 恒为 0，FAB 会被右侧导航键压住（已真机复现）。
+      const floatNav = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_FLOAT_NAVIGATION);
+      // 浮动导航在侧边（横屏）时，navInd 仍会返回 bottom=28 的残留值——但底部并没有系统栏，
+      // 留着会让底栏多垫 28vp 空白、挤压课表（已真机复现）。此时底部只认 floatNav。
+      const floatLeftPx: number = floatNav.leftRect.width;
+      const floatRightPx: number = floatNav.rightRect.width;
+      const sideFloatNav: boolean = floatLeftPx > 0 || floatRightPx > 0;
+      const navBottom: number = sideFloatNav
+        ? px2vp(floatNav.bottomRect.height)
+        : Math.max(px2vp(navInd.bottomRect.height), px2vp(navIgn.bottomRect.height));
 
       const top: number = Math.max(px2vp(sys.topRect.height),
-        cutout.visible ? px2vp(cutout.topRect.height) : 0);
+        cutout.visible ? px2vp(cutout.topRect.height) : 0,
+        px2vp(floatNav.topRect.height));
       const bottom: number = Math.max(px2vp(sys.bottomRect.height), px2vp(sysIgn.bottomRect.height),
-        px2vp(navInd.bottomRect.height), px2vp(navIgn.bottomRect.height),
-        cutout.visible ? px2vp(cutout.bottomRect.height) : 0);
+        navBottom,
+        cutout.visible ? px2vp(cutout.bottomRect.height) : 0,
+        px2vp(floatNav.bottomRect.height));
       const left: number = Math.max(px2vp(sys.leftRect.width), px2vp(sysIgn.leftRect.width),
         px2vp(navInd.leftRect.width), px2vp(navIgn.leftRect.width),
-        cutout.visible ? px2vp(cutout.leftRect.width) : 0);
+        cutout.visible ? px2vp(cutout.leftRect.width) : 0,
+        px2vp(floatNav.leftRect.width));
       const right: number = Math.max(px2vp(sys.rightRect.width), px2vp(sysIgn.rightRect.width),
         px2vp(navInd.rightRect.width), px2vp(navIgn.rightRect.width),
-        cutout.visible ? px2vp(cutout.rightRect.width) : 0);
+        cutout.visible ? px2vp(cutout.rightRect.width) : 0,
+        px2vp(floatNav.rightRect.width));
 
       AppStorage.setOrCreate<number>(STORAGE_TOP_INSET, top);
       AppStorage.setOrCreate<number>(STORAGE_BOTTOM_INSET, bottom);
@@ -257,6 +280,14 @@ export default class EntryAbility extends UIAbility {
       AppStorage.setOrCreate<number>(STORAGE_RIGHT_INSET, right);
       hilog.info(DOMAIN, 'testTag', 'insets top=%{public}d bottom=%{public}d left=%{public}d right=%{public}d',
         Math.round(top), Math.round(bottom), Math.round(left), Math.round(right));
+      hilog.info(DOMAIN, 'testTag', 'floatNav L=%{public}d R=%{public}d T=%{public}d B=%{public}d vis=%{public}d',
+        Math.round(px2vp(floatNav.leftRect.width)), Math.round(px2vp(floatNav.rightRect.width)),
+        Math.round(px2vp(floatNav.topRect.height)), Math.round(px2vp(floatNav.bottomRect.height)),
+        floatNav.visible ? 1 : 0);
+      hilog.info(DOMAIN, 'testTag', 'raw sysB=%{public}d sysR=%{public}d navIndB=%{public}d navIndR=%{public}d cutVis=%{public}d cutL=%{public}d cutR=%{public}d',
+        Math.round(px2vp(sys.bottomRect.height)), Math.round(px2vp(sys.rightRect.width)),
+        Math.round(px2vp(navInd.bottomRect.height)), Math.round(px2vp(navInd.rightRect.width)),
+        cutout.visible ? 1 : 0, Math.round(px2vp(cutout.leftRect.width)), Math.round(px2vp(cutout.rightRect.width)));
     } catch (e) {
       // 拿不到避让区就退回 0：各页 padding 为 0，至少不崩（不会比改之前更差）
       AppStorage.setOrCreate<number>(STORAGE_TOP_INSET, 0);

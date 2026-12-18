@@ -1819,8 +1819,10 @@ struct SeatChip {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
 
-  label: string = '';
-  selected: boolean = false;
+  /** ⚠️ 必须 @Prop：普通成员只在创建时取一次父组件值，父组件后续变化不同步 ——
+   *  实测症状：点 chip 切换 tab/日期/校区/楼层/区域后，内容变了但 chip 高亮不变。 */
+  @Prop label: string = '';
+  @Prop selected: boolean = false;
   onTap: () => void = () => {};
 
   private tk() {

@@ -427,7 +427,13 @@ export struct DdlPage {
             }
             // 已完成区（原版：分区标题 + 截止倒序条目）
             if (this.done().length > 0) {
-              this.sectionTitle('已完成 · ' + this.done().length, this.pending().length > 0 ? 8 : 0)
+              // ⚠️ 内联而非 @Builder 按值传参：Builder 值参数不随状态刷新，
+              //    勾掉/取消一条后「已完成 · N」会停在旧数字（与交通页同类，2026-12-18）。
+              Text('已完成 · ' + this.done().length)
+                .fontSize(14).fontWeight(FontWeight.Medium)
+                .fontColor(this.tk().onSurfaceVariant)
+                .width('100%').textAlign(TextAlign.Start)
+                .padding({ top: this.pending().length > 0 ? 8 : 0, bottom: 2 })
               ForEach(this.done(), (e: DdlEntry) => {
                 this.ddlCard(e)
               }, (e: DdlEntry) => e.uid)
@@ -546,15 +552,6 @@ export struct DdlPage {
     .width('100%').height('100%')
     .backgroundColor('#66000000')
     .justifyContent(FlexAlign.Center)
-  }
-
-  @Builder
-  sectionTitle(text: string, topMargin: number) {
-    Text(text)
-      .fontSize(14).fontWeight(FontWeight.Medium)
-      .fontColor(this.tk().onSurfaceVariant)
-      .width('100%').textAlign(TextAlign.Start)
-      .padding({ top: topMargin, bottom: 2 })
   }
 
   /**

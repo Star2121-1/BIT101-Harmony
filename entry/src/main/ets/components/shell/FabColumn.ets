@@ -36,8 +36,12 @@ export struct FabColumn {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) private paletteName: string = 'brand';
 
-  /** 自下而上排布（原版 Column 的书写顺序即视觉顺序，从上到下）。 */
-  actions: FabAction[] = [];
+  /**
+   * 自下而上排布（原版 Column 的书写顺序即视觉顺序，从上到下）。
+   * ⚠️ 必须 @Prop：空教室页的 actions 依赖 showBackTop（滚过一段才多出「回到顶部」），
+   *    普通成员只在创建时取一次，后加的按钮永远不会出现。
+   */
+  @Prop actions: FabAction[] = [];
 
   private tk() {
     return gridTokens(this.isDark, getPalette(this.paletteName));

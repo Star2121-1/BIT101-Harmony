@@ -32,11 +32,11 @@ export struct GridButton {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
   @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
 
-  label: string = '';
-  variant: string = 'filled';
-  isEnabled: boolean = true;
-  selected: boolean = false;
-  loading: boolean = false;
+  @Prop label: string = '';
+  @Prop variant: string = 'filled';
+  @Prop isEnabled: boolean = true;
+  @Prop selected: boolean = false;
+  @Prop loading: boolean = false;
   onTap: () => void = () => {};
 
   /** 当前配色 token（行内取）。 */
