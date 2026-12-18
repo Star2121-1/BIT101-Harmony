@@ -51,36 +51,27 @@ struct ShuttleChip {
   }
 
   build() {
-    Stack({ alignContent: Alignment.Bottom }) {
-      Column() {
-        Text(this.label)
-          .fontSize(14)
-          .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Normal)
-          .fontColor(this.selected ? this.p().onSurface : this.p().textPlaceholder)
-          .maxLines(1)
-      }
-      .height(48)
-      .justifyContent(FlexAlign.Center)
-      .padding({ left: 2, right: 2 })
-
-      Row()
-        .width('100%')
-        .height(2)
-        .borderRadius(1)
-        .backgroundColor(this.selected ? this.p().primary : Color.Transparent)
-    }
-    .margin({ left: this.marginLeft })
-    .stateStyles({
-      pressed: {
-        .opacity(0.6)
-      }
-    })
-    .animation({ duration: 80, curve: Curve.EaseOut })
-    // 选中态只说颜色读屏听不出来，必须念出来
-    .accessibilityText(joinA11y([this.label, this.selected ? '已选中' : '未选中']))
-    .onClick(() => {
-      this.onTap();
-    })
+    // 下划线用 Text 自己的底边（border bottom 2vp）——宽度天然等于文字宽，
+    // 不用百分比宽（在自适应宽度的 Stack 里 '100%' 可能撑满整行）。
+    Text(this.label)
+      .fontSize(14)
+      .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Normal)
+      .fontColor(this.selected ? this.p().onSurface : this.p().textPlaceholder)
+      .maxLines(1)
+      .padding({ left: 2, right: 2, top: 14, bottom: 12 })
+      .border({ width: { bottom: 2 }, color: this.selected ? this.p().primary : Color.Transparent })
+      .margin({ left: this.marginLeft })
+      .stateStyles({
+        pressed: {
+          .opacity(0.6)
+        }
+      })
+      .animation({ duration: 80, curve: Curve.EaseOut })
+      // 选中态只说颜色读屏听不出来，必须念出来
+      .accessibilityText(joinA11y([this.label, this.selected ? '已选中' : '未选中']))
+      .onClick(() => {
+        this.onTap();
+      })
   }
 }
 
