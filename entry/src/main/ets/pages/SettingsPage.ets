@@ -67,19 +67,26 @@ struct SettingsPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2026-12-19）：返回 ‹ 24 号 primary 放 44×44 热区；
+      // 标题 24/700 左对齐（不再 16 居中），去掉右侧占位 Text。
       Row() {
-        Text('‹ 返回')
-          .fontSize(14).fontColor(this.p().primary)
-          .onClick(() => {
-            router.back();
-          })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.p().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('设置')
-          .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
       }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 10, bottom: 4 })
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
@@ -88,14 +95,15 @@ struct SettingsPage {
               Row() {
                 Column() {
                   Text(card.title)
-                    .fontSize(14).fontColor(this.p().onSurface)
+                    .fontSize(15).lineHeight(22).fontWeight(FontWeight.Medium)
+                    .fontColor(this.p().onSurface)
                     .width('100%')
                   Text(card.subtitle)
-                    .fontSize(11).fontColor(this.p().textPlaceholder)
+                    .fontSize(12).fontColor(this.p().onSurfaceVariant)
                     .width('100%').margin({ top: 3 })
                   if (card.route === 'pages/AccountSettingsPage') {
                     Text(this.accountCardText)
-                      .fontSize(11).fontColor(this.p().onSurfaceVariant)
+                      .fontSize(12).fontColor(this.p().textPlaceholder)
                       .width('100%').margin({ top: 3 })
                   }
                 }
@@ -103,14 +111,15 @@ struct SettingsPage {
                 .alignItems(HorizontalAlign.Start)
 
                 Text('›')
-                  .fontSize(18).fontColor(this.p().textPlaceholder)
+                  .fontSize(13).fontColor(this.p().textPlaceholder)
               }
               .width('100%')
             }
             .width('100%')
-            .padding(12)
+            .padding(16)
             .margin({ bottom: 8 })
-            .backgroundColor(this.p().secondaryContainer)
+            .backgroundColor(this.p().surface)
+            .border({ width: 1, color: this.p().outlineVariant })
             .borderRadius(12)
             .alignItems(HorizontalAlign.Start)
             .onClick(() => {
@@ -127,7 +136,7 @@ struct SettingsPage {
           Text('')
             .height(24)
         }
-        .width('100%').padding({ left: 12, right: 12 })
+        .width('100%').padding({ left: 16, right: 16 })
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')

@@ -33,8 +33,7 @@ import { DEFAULT_DDL_SOURCE, noneEnabled, visibleEntries } from '../corelogic/Dd
 import { EclassSyncService } from '../service/EclassSyncService.ts';
 import { EclassService } from '../service/EclassService.ts';
 import { DdlEntry } from '../corelogic/DdlRules.ts';
-import { remainTime } from '../corelogic/DdlFormat.ts';
-import { cardColors } from '../corelogic/DdlListLogic.ts';
+import { diffMinutes, isOverdue, remainTime } from '../corelogic/DdlFormat.ts';
 import {
   DdlSortMode, DEFAULT_DDL_SORT, parseSortMode, sortPending, sortDone,
   sortLabel, nextSortMode
@@ -164,14 +163,37 @@ export struct DdlPage {
     this.refreshing = false;
   }
 
-  /** 卡片底色（现算：done ⇒ secondaryContainer@0.5；否则按紧急度混色）。 */
-  private cardBg(e: DdlEntry): string {
-    return cardColors(e, this.now(), this.tk()).bg;
+  /**
+   * 卡片左缘 3vp 紧急度竖条颜色（纸墨重设计 2026-12-19：替代原 `cardColors` 整卡染色）。
+   * 分档：已完成 → 淡墨；已截止或 ≤24h → error；≤72h → stateAttention；其余 → primary。
+   * ⚠️ `DdlListLogic.cardColors` 保留不动（有单测），只是本页不再用整卡染色。
+   */
+  private cardStripe(e: DdlEntry): string {
+    if (e.done) {
+      return this.tk().textDisabled;
+    }
+    const due: DateTime = { day: e.day, minutes: e.minutes };
+    const now: DateTime = this.now();
+    const diff: number = diffMinutes(due, now);
+    if (isOverdue(due, now) || diff <= 1440) {
+      return this.tk().error;
+    }
+    if (diff <= 4320) {
+      return this.tk().stateAttention;
+    }
+    return this.tk().primary;
   }
 
-  /** 卡片字色（与底色同源的 contentColor 口径）。 */
-  private cardFg(e: DdlEntry): string {
-    return cardColors(e, this.now(), this.tk()).fg;
+  /**
+   * 卡片描边：深链聚焦时整圈 2vp primary；否则只画左缘 3vp 紧急度竖条。 */
+  private cardBorder(e: DdlEntry): BorderOptions {
+    if (e.uid === this.focusedUid) {
+      return { width: 2, color: this.tk().primary };
+    }
+    return {
+      width: { left: 3 },
+      color: this.cardStripe(e)
+    };
   }
 
   aboutToAppear(): void {
@@ -270,38 +292,35 @@ export struct DdlPage {
     });
   }
 
+  /** 作业平台（延河课堂 Web 壳）—— 原 FAB 第 2 颗，现从页头 ⋯ 菜单进（功能可达性不变）。 */
+  private openEclassWeb(): void {
+    router.pushUrl({
+      url: 'pages/WebShellPage',
+      params: { url: 'https://zy-eclass.bit.edu.cn/' },
+    }).catch((e: Error) => {
+      warn('open eclass web fail: ' + JSON.stringify(e));
+    });
+  }
+
+  /** 设置页 —— 原 FAB 第 3 颗，现从页头 ⋯ 菜单进。 */
+  private openSettings(): void {
+    router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
+      warn('open settings fail: ' + JSON.stringify(e));
+    });
+  }
+
   /**
-   * 右下角悬浮按钮（原版 PageFab 规格）：**＋ 新增 / 学士帽 / ⚙** 三颗，与 ref-02 一致。
-   * 学士帽 = 作业平台（延河课堂），用 App 内 Web 壳打开，带登录会话。
+   * 悬浮按钮：纸墨规范每页最多 1 颗主 FAB ⇒ 只留「新增作业」。
+   * 原「作业平台 / 设置」两颗已挪到页头 ⋯ 菜单（见 `openEclassWeb` / `openSettings`），不丢功能。
    */
   private fabActions(): FabAction[] {
     const list: FabAction[] = [
       {
         icon: 'ic_add.svg',
         label: '新增作业',
+        primary: true,
         onTap: () => {
           this.openAdd();
-        },
-      },
-      {
-        icon: 'ic_school.svg',
-        label: '作业平台',
-        onTap: () => {
-          router.pushUrl({
-            url: 'pages/WebShellPage',
-            params: { url: 'https://zy-eclass.bit.edu.cn/' },
-          }).catch((e: Error) => {
-            warn('open eclass web fail: ' + JSON.stringify(e));
-          });
-        },
-      },
-      {
-        icon: 'ic_settings.svg',
-        label: '设置',
-        onTap: () => {
-          router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
-            warn('open settings fail: ' + JSON.stringify(e));
-          });
         },
       },
     ];
@@ -328,39 +347,68 @@ export struct DdlPage {
     // ⚠️ 不在 build() 根部声明任何局部变量：本编译器的 UI 描述只认「根节点起手」
     // （2026-10-21 编译失败两次，错误位置钉在声明行上）。派生列表走取值方法。
     Column() {
-      // ── 顶栏 ──
-      // ⚠️ 原版 ref-02 **没有页头**（页签即页头）：既没有「作业」标题，也没有「同步」按钮
-      //    （同步靠下拉刷新）。只有作为独立路由页打开时（`isEmbedded === false`）才需要
-      //    返回按钮，那时才渲染整行 —— 外壳里多这一行就是「最像另一个 App」的地方。
-      if (!this.isEmbedded) {
-        Row() {
-          Button('‹ 返回')
-            .height(32).fontSize(12)
-            .backgroundColor(Color.Transparent)
-            .fontColor(this.tk().primary)
-            .onClick(() => {
-              router.back();
-            })
-          Text('作业')
-            .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-            .layoutWeight(1).margin({ left: 10 })
-            .textAlign(TextAlign.Start)
-          Button('同步')
-            .height(32).fontSize(12)
-            .backgroundColor(Color.Transparent)
-            .fontColor(this.tk().primary)
-            .enabled(!this.busy)
-            .onClick(() => {
-              this.sync();
-            })
+      // ── 页头（纸墨重设计 2026-12-19）──
+      // 嵌入态：左侧大标题「作业」+ 右侧 ⋯ 菜单（原 FAB 的作业平台 / 设置挪进来，功能不丢）；
+      // 独立页：返回 ‹ 44×44 热区 + 24/700 左对齐标题 + 文字钮「同步」。
+      Row() {
+        if (!this.isEmbedded) {
+          Column() {
+            Text('‹')
+              .fontSize(24).fontColor(this.tk().primary)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('返回')
+          .onClick(() => {
+            router.back();
+          })
         }
-        .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 6 })
+        Text('作业')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: this.isEmbedded ? 0 : 2 })
+          .textAlign(TextAlign.Start)
+        if (!this.isEmbedded) {
+          Text('同步')
+            .fontSize(13).fontWeight(FontWeight.Medium)
+            .fontColor(this.busy ? this.tk().textDisabled : this.tk().primary)
+            .height(44).padding({ left: 10, right: 10 })
+            .textAlign(TextAlign.Center)
+            .accessibilityText('同步作业')
+            .onClick(() => {
+              if (!this.busy) {
+                this.sync();
+              }
+            })
+        } else {
+          Column() {
+            Text('⋯')
+              .fontSize(20).fontColor(this.tk().onSurfaceVariant)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('更多：作业平台、设置')
+          .bindMenu([
+            {
+              value: '作业平台',
+              action: () => {
+                this.openEclassWeb();
+              }
+            },
+            {
+              value: '设置',
+              action: () => {
+                this.openSettings();
+              }
+            }
+          ])
+        }
       }
+      .width('100%').height(56)
+      .padding({ left: 16, right: this.isEmbedded ? 4 : 8 })
+      .alignItems(VerticalAlign.Center)
 
       if (this.status.length > 0) {
         Text(this.status)
-          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding({ left: 12, right: 12, top: 2 })
+          .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+          .width('100%').padding({ left: 16, right: 16, top: 2 })
       }
 
       // ── 列表（分区结构，1:1 ref-02） ──
@@ -370,7 +418,7 @@ export struct DdlPage {
         Column() {
           if (this.entries.length === 0) {
             // 空态分两种：没会话（引导登录）vs 有会话没数据（引导同步）。
-            // 视觉对齐原版空态（secondaryContainer 卡），功能保持鸿蒙两分支。
+            // 纸墨重设计 2026-12-19：去掉整块 secondaryContainer 卡 → 透明 + 居中文字 + 主按钮。
             Column() {
               Text(this.noSource
                 ? '没有启用任何作业来源。去「设置 → 作业来源」打开延河课堂或本地新增。'
@@ -378,20 +426,20 @@ export struct DdlPage {
                   // 对齐 BIT101-S DDLSchedule.kt:158 空态原文
                   ? '怎么会有人没事儿了啊ヽ(｀Д´)ﾉ\n快去卷😭'
                   : '还没有作业数据。先在延河课堂登录，再同步。'))
-                .fontSize(12).fontColor(this.tk().onSecondaryContainer)
+                .fontSize(13).fontColor(this.tk().onSurfaceVariant)
                 .width('100%').textAlign(TextAlign.Center)
               if (this.noSource) {
                 Button('去设置')
-                  .fontSize(13).margin({ top: 8 })
+                  .fontSize(14).fontWeight(FontWeight.Medium).height(44)
+                  .borderRadius(10).margin({ top: 12 })
                   .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
                   .onClick(() => {
-                    router.pushUrl({ url: 'pages/SettingsPage' }).catch((e: Error) => {
-                      warn('ddl -> settings fail: ' + JSON.stringify(e));
-                    });
+                    this.openSettings();
                   })
               } else if (!this.hasSession) {
                 Button('去延河课堂登录')
-                  .fontSize(13).margin({ top: 8 })
+                  .fontSize(14).fontWeight(FontWeight.Medium).height(44)
+                  .borderRadius(10).margin({ top: 12 })
                   .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
                   .onClick(() => {
                     router.pushUrl({ url: 'pages/EclassLoginPage' }).catch((e: Error) => {
@@ -400,20 +448,20 @@ export struct DdlPage {
                   })
               }
             }
-            .width('100%').padding(16).margin({ top: 8 })
-            .backgroundColor(this.tk().secondaryContainer).borderRadius(12)
+            .width('100%').padding({ left: 16, right: 16, top: 40, bottom: 16 })
           } else {
             // 未完成区（原版：分区标题 + 条目；排序按用户选的档位）
             if (this.pending().length > 0) {
               Row() {
                 Text('未完成 · ' + this.pending().length)
-                  .fontSize(14).fontWeight(FontWeight.Medium)
-                  .fontColor(this.tk().onSurfaceVariant)
+                  .fontSize(11).fontColor(this.tk().textPlaceholder)
+                  .letterSpacing(0.6)
                   .layoutWeight(1).textAlign(TextAlign.Start)
+                // 排序改文字钮（高 44 热区，无底无边）
                 Text(sortLabel(this.sortMode))
-                  .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-                  .backgroundColor(this.tk().surface2).borderRadius(10)
-                  .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+                  .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+                  .height(44).padding({ left: 8, right: 4 })
+                  .textAlign(TextAlign.Center)
                   .accessibilityText('排序方式，' + sortLabel(this.sortMode) +
                     '，点按改为' + sortLabel(nextSortMode(this.sortMode)))
                   .onClick(() => {
@@ -421,6 +469,7 @@ export struct DdlPage {
                   })
               }
               .width('100%').padding({ top: 0, bottom: 2 })
+              .alignItems(VerticalAlign.Center)
               ForEach(this.pending(), (e: DdlEntry) => {
                 this.ddlCard(e)
               }, (e: DdlEntry) => e.uid)
@@ -430,8 +479,8 @@ export struct DdlPage {
               // ⚠️ 内联而非 @Builder 按值传参：Builder 值参数不随状态刷新，
               //    勾掉/取消一条后「已完成 · N」会停在旧数字（与交通页同类，2026-12-18）。
               Text('已完成 · ' + this.done().length)
-                .fontSize(14).fontWeight(FontWeight.Medium)
-                .fontColor(this.tk().onSurfaceVariant)
+                .fontSize(11).fontColor(this.tk().textPlaceholder)
+                .letterSpacing(0.6)
                 .width('100%').textAlign(TextAlign.Start)
                 .padding({ top: this.pending().length > 0 ? 8 : 0, bottom: 2 })
               ForEach(this.done(), (e: DdlEntry) => {
@@ -440,7 +489,7 @@ export struct DdlPage {
             }
           }
         }
-        .width('100%').padding({ left: 12, right: 12 })
+        .width('100%').padding({ left: 16, right: 16 })
       }
       .width('100%').height('100%')
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）
@@ -480,12 +529,13 @@ export struct DdlPage {
     Column() {
       Column() {
         Text('新增作业')
-          .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
           .width('100%')
 
+        // 输入框按 R6：surface2 底、r8、高 44、无边框、14 号
         TextInput({ placeholder: '标题（必填）', text: this.dTitle })
           .fontSize(14).fontColor(this.tk().onSurface)
-          .backgroundColor(this.tk().background)
+          .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
           .margin({ top: 12 })
           .onChange((v: string) => {
             this.dTitle = v;
@@ -493,7 +543,7 @@ export struct DdlPage {
 
         TextInput({ placeholder: '课程 / 说明（可选）', text: this.dText })
           .fontSize(14).fontColor(this.tk().onSurface)
-          .backgroundColor(this.tk().background)
+          .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
           .margin({ top: 8 })
           .onChange((v: string) => {
             this.dText = v;
@@ -502,14 +552,14 @@ export struct DdlPage {
         Row() {
           TextInput({ placeholder: 'YYYY-MM-DD', text: this.dDate })
             .fontSize(14).fontColor(this.tk().onSurface)
-            .backgroundColor(this.tk().background)
+            .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
             .layoutWeight(1)
             .onChange((v: string) => {
               this.dDate = v;
             })
           TextInput({ placeholder: 'HH:MM', text: this.dTime })
             .fontSize(14).fontColor(this.tk().onSurface)
-            .backgroundColor(this.tk().background)
+            .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
             .width(96).margin({ left: 8 })
             .onChange((v: string) => {
               this.dTime = v;
@@ -524,28 +574,32 @@ export struct DdlPage {
         }
 
         Row() {
-          Button('取消')
-            .height(34).fontSize(13)
-            .backgroundColor(this.tk().surface2)
+          // 取消 = 文字钮（R7）；保存 = 主按钮 44
+          Text('取消')
+            .fontSize(13).fontWeight(FontWeight.Medium)
             .fontColor(this.tk().onSurfaceVariant)
-            .layoutWeight(1)
+            .height(44).padding({ left: 12, right: 12 })
+            .textAlign(TextAlign.Center)
             .onClick(() => {
               this.addOpen = false;
             })
           Button('保存')
-            .height(34).fontSize(13)
+            .height(44).fontSize(14).fontWeight(FontWeight.Medium)
+            .borderRadius(10)
             .backgroundColor(this.tk().primary)
             .fontColor(this.tk().onPrimary)
-            .layoutWeight(1).margin({ left: 10 })
+            .layoutWeight(1).margin({ left: 8 })
             .onClick(() => {
               this.saveAdd();
             })
         }
         .width('100%').margin({ top: 14 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('88%')
       .padding(16)
       .backgroundColor(this.tk().surface)
+      .border({ width: 1, color: this.tk().outlineVariant })
       .borderRadius(16)
       .alignItems(HorizontalAlign.Start)
     }
@@ -555,27 +609,32 @@ export struct DdlPage {
   }
 
   /**
-   * DDL 条目卡（1:1 DDLScheduleItem）：
-   *  Row 内边距 15/15/5/15；左列 = 标题 + 副文本 + 倒计时（均 1 行截断）；
-   *  右端 M3 勾选框。点卡片 = 勾选/取消（鸿蒙 M4-3 判据 1）。
+   * DDL 条目卡（纸墨重设计 2026-12-19）：`surface` 底 + 1vp `outlineVariant` 边，
+   * **左缘 3vp 紧急度竖条**替代原整卡染色（`cardStripe`）；R8 字阶；
+   * 右端 M3 勾选框。点卡片 = 勾选/取消（鸿蒙 M4-3 判据 1）。
    */
   @Builder
   ddlCard(e: DdlEntry) {
     Row() {
       Column() {
         Text(e.title)
-          .fontSize(16).fontWeight(FontWeight.Medium)
-          .fontColor(this.cardFg(e))
+          .fontSize(15).fontWeight(FontWeight.Medium)
+          .fontColor(e.done ? this.tk().textPlaceholder : this.tk().onSurface)
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         Text(e.text)
           .fontSize(12)
-          .fontColor(this.cardFg(e))
+          .fontColor(this.tk().onSurfaceVariant)
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
         Text(remainTime({ day: e.day, minutes: e.minutes }, this.now()))
-          .fontSize(14)
-          .fontColor(this.cardFg(e))
+          .fontSize(13)
+          .fontFeature('tnum')
+          .fontColor(e.done
+            ? this.tk().textPlaceholder
+            : (isOverdue({ day: e.day, minutes: e.minutes }, this.now())
+              ? this.tk().error
+              : this.tk().onSurfaceVariant))
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%').margin({ top: 5 })
       }
@@ -600,12 +659,12 @@ export struct DdlPage {
         })
     }
     .width('100%')
-    .padding({ left: 15, right: 5, top: 15, bottom: 15 })
-    .margin({ top: 5, bottom: 5 })
-    .backgroundColor(this.cardBg(e))
+    .padding({ left: 14, right: 6, top: 14, bottom: 14 })
+    .margin({ top: 4, bottom: 4 })
+    .backgroundColor(this.tk().surface)
     .borderRadius(12)
-    // F03：卡片深链带来的条目用主色描边高亮（focusedUid 只由卡片深链写入，读完即清）
-    .border({ width: e.uid === this.focusedUid ? 2 : 0, color: this.tk().primary })
+    // 深链聚焦的条目整圈 2vp primary；其余只画左缘 3vp 紧急度竖条
+    .border(this.cardBorder(e))
     .alignItems(VerticalAlign.Center)
     // 无障碍：说清「哪门作业、什么时候交、完成没」，读屏只念标题等于没状态
     .accessibilityText(e.title + '，' + remainTime({ day: e.day, minutes: e.minutes }, this.now()) +

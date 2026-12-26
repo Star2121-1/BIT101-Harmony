@@ -14,7 +14,6 @@
 import { router } from '@kit.ArkUI';
 import { Context } from '@kit.AbilityKit';
 import { gridTokens } from '../core/theme/GridTokens.ts';
-import { withAlpha } from '../core/theme/colorUtil.ts';
 import type { GridTokens } from '../core/theme/GridTokens.ts';
 import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 import { CommunityService, COMMUNITY_MODES, CommunityListResult, ReportType } from '../service/CommunityService.ts';
@@ -333,22 +332,32 @@ export struct CommunityPage {
 
   build() {
     Column() {
+      // ── 顶栏（纸墨重设计 2026-12-19）：大标题「话廊」+ 右侧状态 + 文字钮（发帖 / 换号|登录）──
       Row() {
-        Text('话廊').fontSize(17).fontWeight(FontWeight.Bold).layoutWeight(1)
+        Text('话廊')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).textAlign(TextAlign.Start)
         Text(this.loggedIn ? '已登录' : '未登录')
           .fontSize(12).fontColor(this.loggedIn ? this.tk().success : this.tk().stateAttention)
         if (this.loggedIn) {
-          Button('发帖').fontSize(12).margin({ left: 8 })
+          Text('发帖')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+            .height(44).padding({ left: 8, right: 4 }).textAlign(TextAlign.Center)
             .onClick(() => {
               this.showCompose = !this.showCompose;
               this.actionMsg = '';
             })
         }
-        Button(this.loggedIn ? '换号' : '登录').fontSize(12).margin({ left: 8 })
+        Text(this.loggedIn ? '换号' : '登录')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 8, right: 2 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.showLogin = !this.showLogin;
           })
-      }.width('100%').padding({ left: 16, right: 16, top: 12, bottom: 8 })
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
 
       // 写操作反馈条（点赞/发帖/评论/举报的如实结果）
       if (this.actionMsg.length > 0) {
@@ -356,133 +365,188 @@ export struct CommunityPage {
           .width('100%').padding({ left: 16, right: 16, bottom: 4 })
       }
 
+      // 登录面板（纸墨面板：surface 底 + 1vp outlineVariant + r12 内距 16；输入框 R6；按钮 44）
       if (this.showLogin) {
-        Column({ space: 8 }) {
-          Text('学号与密码只用于本次社区登录，明文不保存')
-            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-          TextInput({ placeholder: '学号', text: this.inputSid })
-            .height(40).accessibilityText('社区学号输入框')
-            .onChange((v: string) => {
-              this.inputSid = v;
-            })
-          TextInput({ placeholder: '密码', text: this.inputPwd })
-            .type(InputType.Password).height(40).accessibilityText('社区密码输入框')
-            .onChange((v: string) => {
-              this.inputPwd = v;
-            })
-          Button(this.loginBusy ? '登录中…' : '登录社区')
-            .width('100%').height(40).enabled(!this.loginBusy)
-            .onClick(() => {
-              this.doCommunityLogin();
-            })
-          if (this.loginMsg.length > 0) {
-            Text(this.loginMsg).fontSize(11).fontColor(this.tk().error)
+        Column() {
+          Column({ space: 8 }) {
+            Text('学号与密码只用于本次社区登录，明文不保存')
+              .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+            TextInput({ placeholder: '学号', text: this.inputSid })
+              .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
+              .accessibilityText('社区学号输入框')
+              .onChange((v: string) => {
+                this.inputSid = v;
+              })
+            TextInput({ placeholder: '密码', text: this.inputPwd })
+              .type(InputType.Password).height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
+              .accessibilityText('社区密码输入框')
+              .onChange((v: string) => {
+                this.inputPwd = v;
+              })
+            Button(this.loginBusy ? '登录中…' : '登录社区')
+              .width('100%').height(44).borderRadius(10)
+              .fontSize(14).fontWeight(FontWeight.Medium)
+              .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
+              .enabled(!this.loginBusy)
+              .onClick(() => {
+                this.doCommunityLogin();
+              })
+            if (this.loginMsg.length > 0) {
+              Text(this.loginMsg).fontSize(11).fontColor(this.tk().error)
+            }
           }
+          .width('100%').padding(16)
+          .backgroundColor(this.tk().surface)
+          .border({ width: 1, color: this.tk().outlineVariant })
+          .borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
         }
         .width('100%').padding({ left: 16, right: 16, bottom: 8 })
       }
 
       // 发帖面板（纯文字帖；用户点「发帖」展开，提交按钮才触发写请求）
+      // 纸墨面板：surface 底 + 1vp outlineVariant + r12；输入框 R6；标签 chip 用 R4 筛选样式。
       if (this.showCompose) {
-        Column({ space: 8 }) {
-          Text('发纯文字帖（图片/H5 富文本暂不支持）')
-            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-          TextInput({ placeholder: '标题（可留空）', text: this.composeTitle })
-            .height(40).accessibilityText('发帖标题输入框')
-            .onChange((v: string) => {
-              this.composeTitle = v;
-            })
-          TextInput({ placeholder: '正文', text: this.composeText })
-            .height(60).accessibilityText('发帖正文输入框')
-            .onChange((v: string) => {
-              this.composeText = v;
-            })
-          Text('标签（可选，最多 5 个；去空/去重/限长 24）')
-            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-          Row() {
-            TextInput({ placeholder: '输入标签', text: this.composeTagInput })
-              .height(36).layoutWeight(1).accessibilityText('帖子标签输入框')
+        Column() {
+          Column({ space: 8 }) {
+            Text('发纯文字帖（图片/H5 富文本暂不支持）')
+              .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+            TextInput({ placeholder: '标题（可留空）', text: this.composeTitle })
+              .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
+              .accessibilityText('发帖标题输入框')
               .onChange((v: string) => {
-                this.composeTagInput = v;
+                this.composeTitle = v;
               })
-            Button('添加').fontSize(12).margin({ left: 8 })
+            TextInput({ placeholder: '正文', text: this.composeText })
+              .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
+              .accessibilityText('发帖正文输入框')
+              .onChange((v: string) => {
+                this.composeText = v;
+              })
+            Text('标签（可选，最多 5 个；去空/去重/限长 24）')
+              .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+            Row() {
+              TextInput({ placeholder: '输入标签', text: this.composeTagInput })
+                .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+                .fontSize(14).fontColor(this.tk().onSurface)
+                .layoutWeight(1).accessibilityText('帖子标签输入框')
+                .onChange((v: string) => {
+                  this.composeTagInput = v;
+                })
+              Text('添加')
+                .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+                .height(44).padding({ left: 10, right: 2 }).textAlign(TextAlign.Center)
+                .onClick(() => {
+                  this.addComposeTag();
+                })
+            }.width('100%').alignItems(VerticalAlign.Center)
+            Row() {
+              ForEach(this.composeTags, (tag: string, idx: number) => {
+                Row() {
+                  Text(tag).fontSize(12).fontColor(this.tk().onPrimary)
+                  Text(' ×').fontSize(12).fontColor(this.tk().onPrimary)
+                    .onClick(() => {
+                      const next: string[] = this.composeTags.slice();
+                      next.splice(idx, 1);
+                      this.composeTags = next;
+                    })
+                }
+                .height(32)
+                .padding({ left: 12, right: 12 })
+                .margin({ right: 6 })
+                .borderRadius(8)
+                .backgroundColor(this.tk().primary)
+                .alignItems(VerticalAlign.Center)
+              }, (tag: string, idx: number) => tag + '_' + idx)
+            }.width('100%').alignItems(VerticalAlign.Center)
+            Row() {
+              Text('匿名').fontSize(12).fontColor(this.tk().onSurfaceVariant).onClick(() => {
+                this.composeAnonymous = !this.composeAnonymous;
+              })
+              Toggle({ type: ToggleType.Checkbox, isOn: this.composeAnonymous })
+                .onChange((on: boolean) => {
+                  this.composeAnonymous = on;
+                })
+              Text('仅自己可见').fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                .margin({ left: 16 }).onClick(() => {
+                  this.composePublic = !this.composePublic;
+                })
+              Toggle({ type: ToggleType.Checkbox, isOn: this.composePublic })
+                .onChange((on: boolean) => {
+                  this.composePublic = on;
+                })
+            }.width('100%')
+            Button(this.composeBusy ? '发布中…' : '发布')
+              .width('100%').height(44).borderRadius(10)
+              .fontSize(14).fontWeight(FontWeight.Medium)
+              .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
+              .enabled(!this.composeBusy)
               .onClick(() => {
-                this.addComposeTag();
+                this.doCompose();
               })
-          }.width('100%')
-          Row() {
-            ForEach(this.composeTags, (tag: string, idx: number) => {
-              Row() {
-                Text(tag).fontSize(11).fontColor(this.tk().primary)
-                Text(' ×').fontSize(12).fontColor(this.tk().onSurfaceVariant)
-                  .onClick(() => {
-                    const next: string[] = this.composeTags.slice();
-                    next.splice(idx, 1);
-                    this.composeTags = next;
-                  })
-              }
-              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-              .margin({ right: 6 })
-              .borderRadius(10)
-              .backgroundColor(this.tk().surfaceElevated)
-            }, (tag: string, idx: number) => tag + '_' + idx)
-          }.width('100%')
-          Row() {
-            Text('匿名').fontSize(12).onClick(() => {
-              this.composeAnonymous = !this.composeAnonymous;
-            })
-            Toggle({ type: ToggleType.Checkbox, isOn: this.composeAnonymous })
-              .onChange((on: boolean) => {
-                this.composeAnonymous = on;
-              })
-            Text('仅自己可见').fontSize(12).margin({ left: 16 }).onClick(() => {
-              this.composePublic = !this.composePublic;
-            })
-            Toggle({ type: ToggleType.Checkbox, isOn: this.composePublic })
-              .onChange((on: boolean) => {
-                this.composePublic = on;
-              })
-          }.width('100%')
-          Button(this.composeBusy ? '发布中…' : '发布')
-            .width('100%').height(40).enabled(!this.composeBusy)
-            .onClick(() => {
-              this.doCompose();
-            })
+          }
+          .width('100%').padding(16)
+          .backgroundColor(this.tk().surface)
+          .border({ width: 1, color: this.tk().outlineVariant })
+          .borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
         }
         .width('100%').padding({ left: 16, right: 16, bottom: 8 })
       }
 
-      Row({ space: 6 }) {
+      // 模式 tab（纸墨重设计 2026-12-19）：下划线分段 —— 选中墨字 Medium + 底边 2vp primary，
+      // 未选淡墨字，高 44；逻辑仍是 COMMUNITY_MODES / modeIndex。
+      Row() {
         ForEach(COMMUNITY_MODES, (m: string, i: number) => {
           Text(m === 'recommend' ? '推荐' : (m === 'latest' ? '最新' : (m === 'hot' ? '最热' : '关注')))
-            .fontSize(12)
-            .fontColor(this.modeIndex === i ? this.tk().primary : this.tk().onSurfaceVariant)
-            .backgroundColor(this.modeIndex === i ? this.tk().surfaceElevated : this.tk().surface)
-            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-            .borderRadius(12)
+            .fontSize(14)
+            .fontWeight(this.modeIndex === i ? FontWeight.Medium : FontWeight.Normal)
+            .fontColor(this.modeIndex === i ? this.tk().onSurface : this.tk().textPlaceholder)
+            .height(44)
+            .padding({ left: 2, right: 2 })
+            .border({
+              width: { bottom: 2 },
+              color: this.modeIndex === i ? this.tk().primary : Color.Transparent
+            })
+            .margin({ right: 20 })
+            .textAlign(TextAlign.Center)
             .onClick(() => {
               this.modeIndex = i;
               this.load();
             })
         }, (m: string, i: number) => m + '_' + i)
-      }.width('100%').padding({ left: 16, right: 16, bottom: 6 })
+      }.width('100%').padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Bottom)
 
+      // 搜索行：输入框 R6（surface 底、r8、高 44、1vp outlineVariant 边）；搜索改文字钮
       Row() {
         TextInput({ placeholder: '搜索话廊', text: this.query })
-          .height(36).layoutWeight(1).accessibilityText('话廊搜索框')
+          .height(44).borderRadius(8)
+          .backgroundColor(this.tk().surface)
+          .border({ width: 1, color: this.tk().outlineVariant })
+          .fontSize(14).fontColor(this.tk().onSurface)
+          .layoutWeight(1).accessibilityText('话廊搜索框')
           .onChange((v: string) => {
             this.query = v;
           })
-        Button('搜索').fontSize(12).margin({ left: 8 }).onClick(() => {
-          this.load();
-        })
+        Text('搜索')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 2 }).textAlign(TextAlign.Center)
+          .onClick(() => {
+            this.load();
+          })
       }.width('100%').padding({ left: 16, right: 16, bottom: 8 })
+      .alignItems(VerticalAlign.Center)
 
       if (this.loading) {
         Text('正在加载…').fontSize(13).fontColor(this.tk().onSurfaceVariant).padding(16)
       } else if (this.stateKind === 'needLogin') {
         Column() {
-          Text('社区会话已失效或尚未登录').fontSize(14)
+          Text('社区会话已失效或尚未登录').fontSize(13).fontColor(this.tk().onSurfaceVariant)
           Text('点右上角「登录」，用学号密码换社区票据').fontSize(12)
             .fontColor(this.tk().onSurfaceVariant).margin({ top: 6 })
         }.padding(16)
@@ -498,9 +562,10 @@ export struct CommunityPage {
               Column({ space: 4 }) {
                 // 详情入口只挂文字区（打开 Web 壳），与下面的写操作按钮隔离，避免误触
                 Column({ space: 4 }) {
-                  Text(p.title.length > 0 ? p.title : '(无标题)').fontSize(14).fontWeight(FontWeight.Medium)
+                  Text(p.title.length > 0 ? p.title : '(无标题)')
+                    .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
                   Text(p.text.length > 80 ? p.text.substring(0, 80) + '…' : p.text)
-                    .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                    .fontSize(13).fontColor(this.tk().onSurfaceVariant)
                 }
                 .width('100%')
                 .onClick(() => {
@@ -512,16 +577,16 @@ export struct CommunityPage {
                 })
 
                 Row() {
-                  Text(posterSubtitle(p)).fontSize(11).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
+                  Text(posterSubtitle(p)).fontSize(11).fontColor(this.tk().textPlaceholder).layoutWeight(1)
                   // 点赞：用户点按钮才触发；显示用服务端返回的操作后状态覆盖列表原值
                   Text(this.likeLabel(p))
                     .fontSize(11)
-                    .fontColor(this.likeIsOn(p) ? this.tk().error : this.tk().onSurfaceVariant)
+                    .fontColor(this.likeIsOn(p) ? this.tk().primary : this.tk().textPlaceholder)
                     .padding({ left: 8, right: 8 })
                     .onClick(() => {
                       this.doLike(p);
                     })
-                  Text('评 ' + p.commentCount).fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                  Text('评 ' + p.commentCount).fontSize(11).fontColor(this.tk().textPlaceholder)
                     .padding({ left: 4, right: 4 })
                     .onClick(() => {
                       if (!this.loggedIn) {
@@ -532,7 +597,7 @@ export struct CommunityPage {
                       this.commentText = '';
                       this.actionMsg = '';
                     })
-                  Text('举报').fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                  Text('举报').fontSize(11).fontColor(this.tk().textPlaceholder)
                     .padding({ left: 4 })
                     .onClick(async () => {
                       if (!this.loggedIn) {
@@ -562,8 +627,8 @@ export struct CommunityPage {
         .onReachEnd(() => {
           this.loadMore();
         })
-        // 原版 PostersTabPage.kt L113-119：每帖后 0.5dp 分隔线 onSurface@0.08
-        .divider({ strokeWidth: 0.5, color: withAlpha(this.tk().onSurface, 0.08) })
+        // 原版 PostersTabPage.kt L113-119：每帖后 0.5dp 分隔线（纸墨：直接用 outlineVariant，不再叠 alpha）
+        .divider({ strokeWidth: 0.5, color: this.tk().outlineVariant })
       }
       if (this.loadingMore) {
         Text('正在加载下一页…').fontSize(11).fontColor(this.tk().onSurfaceVariant)
@@ -573,67 +638,96 @@ export struct CommunityPage {
           .width('100%').textAlign(TextAlign.Center).padding(6)
       }
 
-      // 评论弹层（仅 loggedIn + 用户点「评」后出现；发送按钮才触发写请求）
+      // 评论面板（仅 loggedIn + 用户点「评」后出现；发送按钮才触发写请求）
+      // 纸墨面板：surface 底 + 1vp outlineVariant + r12；输入框 R6；取消=文字钮，发送=主按钮 44。
       if (this.showCommentFor > 0) {
-        Column({ space: 8 }) {
-          Text('评论帖子 #' + this.showCommentFor).fontSize(13).fontWeight(FontWeight.Medium)
-          TextInput({ placeholder: '说点什么…', text: this.commentText })
-            .height(48).accessibilityText('评论内容输入框')
-            .onChange((v: string) => {
-              this.commentText = v;
-            })
-          Row({ space: 8 }) {
-            Button('取消').fontSize(12).backgroundColor(this.tk().surfaceElevated)
-              .fontColor(this.tk().onSurfaceVariant)
-              .onClick(() => {
-                this.showCommentFor = 0;
-                this.commentText = '';
+        Column() {
+          Column({ space: 8 }) {
+            Text('评论帖子 #' + this.showCommentFor)
+              .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
+            TextInput({ placeholder: '说点什么…', text: this.commentText })
+              .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
+              .accessibilityText('评论内容输入框')
+              .onChange((v: string) => {
+                this.commentText = v;
               })
-            Button('发送评论').fontSize(12).layoutWeight(1)
-              .onClick(() => {
-                this.doComment();
-              })
-          }.width('100%')
+            Row({ space: 8 }) {
+              Text('取消')
+                .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+                .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
+                .onClick(() => {
+                  this.showCommentFor = 0;
+                  this.commentText = '';
+                })
+              Button('发送评论')
+                .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10)
+                .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
+                .layoutWeight(1)
+                .onClick(() => {
+                  this.doComment();
+                })
+            }.width('100%').alignItems(VerticalAlign.Center)
+          }
+          .width('100%').padding(16)
+          .backgroundColor(this.tk().surface)
+          .border({ width: 1, color: this.tk().outlineVariant })
+          .borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
         }
-        .width('100%').padding(16)
-        .backgroundColor(this.tk().surfaceElevated)
+        .width('100%').padding({ left: 16, right: 16, bottom: 8 })
       }
 
-      // 举报弹层（类型来自服务端 /manage/report_types，不猜 typeId）
+      // 举报面板（类型来自服务端 /manage/report_types，不猜 typeId）
       if (this.showReportFor > 0) {
-        Column({ space: 8 }) {
-          Text('举报帖子 #' + this.showReportFor).fontSize(13).fontWeight(FontWeight.Medium)
-          Row({ space: 6 }) {
-            ForEach(this.reportTypes, (t: ReportType) => {
-              Text(t.text).fontSize(11)
-                .fontColor(this.reportTypeId === t.id ? this.tk().primary : this.tk().onSurfaceVariant)
-                .backgroundColor(this.reportTypeId === t.id ? this.tk().surfaceElevated : this.tk().surface)
-                .padding({ left: 8, right: 8, top: 5, bottom: 5 }).borderRadius(10)
+        Column() {
+          Column({ space: 8 }) {
+            Text('举报帖子 #' + this.showReportFor)
+              .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
+            Row({ space: 6 }) {
+              ForEach(this.reportTypes, (t: ReportType) => {
+                // R4 筛选 chip：选中 primary 底 onPrimary 字；未选 surface2 底 onSurfaceVariant 字；r8 高 32
+                Text(t.text).fontSize(12)
+                  .fontColor(this.reportTypeId === t.id ? this.tk().onPrimary : this.tk().onSurfaceVariant)
+                  .backgroundColor(this.reportTypeId === t.id ? this.tk().primary : this.tk().surface2)
+                  .height(32).padding({ left: 12, right: 12 }).borderRadius(8)
+                  .textAlign(TextAlign.Center)
+                  .onClick(() => {
+                    this.reportTypeId = t.id;
+                  })
+              }, (t: ReportType) => t.id.toString())
+            }.width('100%')
+            TextInput({ placeholder: '补充说明（可留空）', text: this.reportText })
+              .height(44).borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
+              .accessibilityText('举报说明输入框')
+              .onChange((v: string) => {
+                this.reportText = v;
+              })
+            Row({ space: 8 }) {
+              Text('取消')
+                .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+                .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
                 .onClick(() => {
-                  this.reportTypeId = t.id;
+                  this.showReportFor = 0;
+                  this.reportText = '';
                 })
-            }, (t: ReportType) => t.id.toString())
-          }.width('100%')
-          TextInput({ placeholder: '补充说明（可留空）', text: this.reportText })
-            .height(44).accessibilityText('举报说明输入框')
-            .onChange((v: string) => {
-              this.reportText = v;
-            })
-          Row({ space: 8 }) {
-            Button('取消').fontSize(12).backgroundColor(this.tk().surfaceElevated)
-              .fontColor(this.tk().onSurfaceVariant)
-              .onClick(() => {
-                this.showReportFor = 0;
-                this.reportText = '';
-              })
-            Button('提交举报').fontSize(12).layoutWeight(1)
-              .onClick(() => {
-                this.doReport();
-              })
-          }.width('100%')
+              Button('提交举报')
+                .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10)
+                .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
+                .layoutWeight(1)
+                .onClick(() => {
+                  this.doReport();
+                })
+            }.width('100%').alignItems(VerticalAlign.Center)
+          }
+          .width('100%').padding(16)
+          .backgroundColor(this.tk().surface)
+          .border({ width: 1, color: this.tk().outlineVariant })
+          .borderRadius(12)
+          .alignItems(HorizontalAlign.Start)
         }
-        .width('100%').padding(16)
-        .backgroundColor(this.tk().surfaceElevated)
+        .width('100%').padding({ left: 16, right: 16, bottom: 8 })
       }
     }
     .width('100%').height('100%')

@@ -419,21 +419,23 @@ struct SeatMapPage {
 
   build() {
     Column() {
-      // 顶栏（对齐 Android 40dp 蓝条：primary 底 + onPrimary 字 + 返回）
+      // ── 页头（纸墨重设计 2026-12-19）：不再用旧版「对齐 Android 40dp」的 primary 整条蓝底，
+      //    与其它独立页统一 —— 不设底（即纸面 background）+ 24/700 左对齐标题 + ‹ 44×44 热区 ──
       Row() {
-        Text('←')
-          .fontSize(22).fontColor(this.tk().onPrimary)
-          .width(40).height(40).textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => { router.back(); })
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => { router.back(); })
         Text(mapTitle(this.mode))
-          .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onPrimary)
-          .layoutWeight(1).textAlign(TextAlign.Start)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 }).textAlign(TextAlign.Start)
         Text(this.areaName.length > 0 ? this.areaName : ('区域 ' + this.areaId))
-          .fontSize(11).fontColor(this.tk().onPrimary).margin({ right: 12 })
+          .fontSize(12).fontColor(this.tk().onSurfaceVariant).margin({ right: 0 })
       }
-      .width('100%').height(44).padding({ left: 4 })
-      .backgroundColor(this.tk().primary).alignItems(VerticalAlign.Center)
+      .width('100%').height(56).padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       if (this.loading) {
         Column() {
@@ -445,7 +447,7 @@ struct SeatMapPage {
           Text(this.errText.length > 0 ? this.errText : '座位系统授权已失效')
             .fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').textAlign(TextAlign.Center)
           Button(this.authorizing ? '恢复中…' : '去授权')
-            .height(36).fontSize(13).margin({ top: 14 })
+            .height(44).fontSize(14).fontWeight(FontWeight.Medium).borderRadius(10).margin({ top: 14 })
             .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
             .enabled(!this.authorizing)
             .onClick(() => { void this.authorize(); })
@@ -458,7 +460,8 @@ struct SeatMapPage {
         Column() {
           Text('加载失败').fontSize(14).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
           Text(this.errText).fontSize(12).fontColor(this.tk().onSurfaceVariant).margin({ top: 6 })
-          Button('重试').height(34).fontSize(12).margin({ top: 14 })
+          Button('重试').height(44).fontSize(14).fontWeight(FontWeight.Medium)
+            .borderRadius(10).margin({ top: 14 })
             .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
             .onClick(() => { void this.reload(); })
         }
@@ -521,7 +524,7 @@ struct SeatMapPage {
         if (this.images.free.length > 0) {
           Image(this.images.free).width('100%').height('100%').objectFit(ImageFit.Contain)
         } else {
-          Row().width('100%').height('100%').backgroundColor(this.tk().surfaceVariant)
+          Row().width('100%').height('100%').backgroundColor(this.tk().surface2)
         }
         ForEach(this.points(), (pm: MapPointVM) => {
           this.mapPoint(pm)
@@ -624,12 +627,15 @@ struct SeatMapPage {
       }
       .width('100%').alignItems(VerticalAlign.Center)
       Button(pickerConfirmLabel(this.mode, this.pickedIds.length))
-        .width('100%').height(40).fontSize(13).margin({ top: 8 })
+        .width('100%').height(44).fontSize(14).fontWeight(FontWeight.Medium)
+        .borderRadius(10).margin({ top: 8 })
         .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
         .onClick(() => { this.confirmPick(); })
     }
-    .width('100%').padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.tk().surfaceVariant)
+    .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .backgroundColor(this.tk().surface)
+    .border({ width: { top: 1 }, color: this.tk().outlineVariant })
+    .borderRadius({ topLeft: 16, topRight: 16 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -656,7 +662,8 @@ struct SeatMapPage {
       }
       .width('100%').alignItems(VerticalAlign.Center)
       Button(this.bottomButtonLabel())
-        .width('100%').height(40).fontSize(13).margin({ top: 8 })
+        .width('100%').height(44).fontSize(14).fontWeight(FontWeight.Medium)
+        .borderRadius(10).margin({ top: 8 })
         .backgroundColor(this.cancelTarget !== null ? this.tk().error : this.tk().primary)
         .fontColor(this.cancelTarget !== null ? this.tk().onError : this.tk().onPrimary)
         .enabled(!this.busy)
@@ -668,13 +675,16 @@ struct SeatMapPage {
           }
         })
     }
-    .width('100%').padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.tk().surfaceVariant)
+    .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .backgroundColor(this.tk().surface)
+    .border({ width: { top: 1 }, color: this.tk().outlineVariant })
+    .borderRadius({ topLeft: 16, topRight: 16 })
     .alignItems(HorizontalAlign.Start)
   }
 }
 
-/** 信息条 chip（与 SeatPage 的 SeatChip 同款：实底、无描边、高 32）。 */
+/** 座位图信息条 chip（纸墨重设计 2026-12-19：R4 **筛选 chip** —— 选中 primary 底 onPrimary 字，
+ *  未选 surface2 底 onSurfaceVariant 字；r8 高 32；与 SeatPage 的 SeatChip（下划线分段，同级切换）区分）。 */
 @Component
 struct SeatMapChip {
   @StorageLink(STORAGE_DARK) private isDark: boolean = false;
@@ -691,10 +701,12 @@ struct SeatMapChip {
   build() {
     Text(this.label)
       .fontSize(12)
-      .fontColor(this.selected ? this.tk().onPrimaryContainer : this.tk().onSurfaceVariant)
-      .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+      .fontColor(this.selected ? this.tk().onPrimary : this.tk().onSurfaceVariant)
+      .height(32)
+      .padding({ left: 12, right: 12 })
       .borderRadius(8)
-      .backgroundColor(this.selected ? this.tk().primaryContainer : this.tk().surfaceVariant)
+      .backgroundColor(this.selected ? this.tk().primary : this.tk().surface2)
+      .textAlign(TextAlign.Center)
       .margin({ right: 8, bottom: 4 })
   }
 }

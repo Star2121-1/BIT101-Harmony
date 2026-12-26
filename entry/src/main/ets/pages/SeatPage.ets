@@ -898,20 +898,28 @@ export struct SeatPage {
 
   build() {
     Column() {
-      // 顶栏
+      // ── 页头（纸墨重设计 2026-12-19）：‹ 24 号放 44×44 热区（替换默认 Button('‹ 返回')）；
+      //    「座位预约」24/700 左对齐；nowText 12 textPlaceholder ──
       Row() {
         if (!this.isEmbedded) {
-          Button('‹ 返回')
-            .onClick(() => {
-              router.back();
-            })
+          Column() {
+            Text('‹').fontSize(24).fontColor(this.tk().primary)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('返回')
+          .onClick(() => {
+            router.back();
+          })
         }
-        Text('座位预约').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .fontColor(this.tk().onSurface)
-          .textAlign(TextAlign.Center)
-        Text(this.nowText).fontSize(11).fontColor(this.tk().onSurfaceVariant)
+        Text('座位预约')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: this.isEmbedded ? 0 : 2 })
+          .textAlign(TextAlign.Start)
+        Text(this.nowText).fontSize(12).fontColor(this.tk().textPlaceholder)
       }
-      .width('100%').padding(12)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       // 「预约 / 列表」双 chip（对齐原版顶部双 tab）
       Row() {
@@ -934,7 +942,7 @@ export struct SeatPage {
         })
           .margin({ left: 8 })
       }
-      .width('100%').padding({ left: 12, right: 12, bottom: 4 })
+      .width('100%').padding({ left: 16, right: 16, bottom: 4 })
 
       if (this.seatTab === 'book') {
         Scroll() {
@@ -950,7 +958,7 @@ export struct SeatPage {
               this.cancelBlock()
             }
           }
-          .width('100%').padding({ left: 12, right: 12, bottom: 24 })
+          .width('100%').padding({ left: 16, right: 16, bottom: 24 })
         }
         .layoutWeight(1)
         // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）
@@ -965,7 +973,7 @@ export struct SeatPage {
                 Text(this.seatReserveMsg)
                   .fontSize(12).fontColor(this.tk().stateAttention).width('100%')
                   .padding(10).margin({ bottom: 8 })
-                  .backgroundColor(this.tk().secondaryContainer).borderRadius(8)
+                  .backgroundColor(this.tk().surface2).borderRadius(8)
               }
               this.myReservationSection()
               this.renCard()
@@ -1040,12 +1048,14 @@ export struct SeatPage {
         .fontSize(12).fontColor(this.tk().stateAttention).width('100%')
       if (this.quickReserveTarget !== null) {
         Row() {
-          Button('放弃').fontSize(12).height(32)
-            .backgroundColor(this.tk().surface2).fontColor(this.tk().onSurface)
+          Text('放弃')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+            .height(40).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
             .onClick(() => {
               this.clearQuickReserve();
             })
-          Button(this.reserveBusy ? '确认中…' : '确认预约').fontSize(12).height(32)
+          Button(this.reserveBusy ? '确认中…' : '确认预约')
+            .fontSize(14).fontWeight(FontWeight.Medium).height(40).borderRadius(8)
             .margin({ left: 8 }).layoutWeight(1)
             .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
             .enabled(!this.reserveBusy)
@@ -1053,11 +1063,11 @@ export struct SeatPage {
               this.confirmQuickReserve();
             })
         }
-        .width('100%').margin({ top: 8 })
+        .width('100%').margin({ top: 8 }).alignItems(VerticalAlign.Center)
       }
     }
-    .width('100%').padding(12).margin({ bottom: 8 })
-    .backgroundColor(this.tk().secondaryContainer).borderRadius(8)
+    .width('100%').padding(14).margin({ bottom: 8 })
+    .backgroundColor(this.tk().surface2).borderRadius(8)
   }
 
   /** 底部固定预约栏（对齐 Android ReserveBottomBar，铁律 0.6）：
@@ -1102,7 +1112,7 @@ export struct SeatPage {
           Text('座位会话已过期，需要你本人重新授权')
             .fontSize(11).fontColor(this.tk().stateAttention).layoutWeight(1)
           Button(this.seatAuthorizing ? '恢复中…' : '去授权')
-            .height(28).fontSize(11)
+            .height(36).fontSize(13).fontWeight(FontWeight.Medium).borderRadius(8)
             .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
             .enabled(!this.seatAuthorizing)
             .onClick(() => {
@@ -1112,9 +1122,10 @@ export struct SeatPage {
         .width('100%').margin({ top: 8 }).alignItems(VerticalAlign.Center)
       }
     }
-    .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 10 })
-    .backgroundColor(this.tk().surfaceVariant)
-    .borderRadius({ topLeft: 12, topRight: 12 })
+    .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .backgroundColor(this.tk().surface)
+    .border({ width: { top: 1 }, color: this.tk().outlineVariant })
+    .borderRadius({ topLeft: 16, topRight: 16 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1138,15 +1149,15 @@ export struct SeatPage {
               .fontSize(11).fontColor(this.tk().onSurfaceVariant).margin({ top: 6 })
           } else {
             Button('授权座位系统')
-              .fontSize(13).height(34).margin({ top: 8 })
+              .fontSize(14).fontWeight(FontWeight.Medium).height(40).borderRadius(8).margin({ top: 8 })
               .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 this.authorizeSeat();
               })
           }
         }
-        .width('100%').padding(10).margin({ top: 10 })
-        .backgroundColor(this.tk().secondaryContainer).borderRadius(10)
+        .width('100%').padding(12).margin({ top: 10 })
+        .backgroundColor(this.tk().surface2).borderRadius(8)
       }
 
       // ── 模式选择（对齐 Android ModeSelector）──
@@ -1259,8 +1270,10 @@ export struct SeatPage {
           Text(this.campusNameOf(this.selCampus) + ' - ' + this.floorNameOf(this.selFloor) + ' - ' + this.areaNameOf(this.selArea))
             .fontSize(14).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface).width('100%').margin({ top: 4 })
         }
-        .width('100%').padding(12).margin({ top: 14 })
-        .backgroundColor(this.tk().secondaryContainer).borderRadius(12)
+        .width('100%').padding(14).margin({ top: 14 })
+        .backgroundColor(this.tk().surface)
+        .border({ width: 1, color: this.tk().outlineVariant })
+        .borderRadius(12)
       }
 
       // ── 目标/偏好座位区（非单次模式，对齐 Android PickedSeatRow）──
@@ -1280,14 +1293,16 @@ export struct SeatPage {
           }
           .width('100%')
           Button(pickButtonLabel(this.formMode))
-            .height(34).fontSize(12).margin({ top: 8 })
+            .height(40).fontSize(14).fontWeight(FontWeight.Medium).borderRadius(8).margin({ top: 8 })
             .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
             .onClick(() => {
               this.openSeatMap(this.formMode);
             })
         }
-        .width('100%').padding(12).margin({ top: 14 })
-        .backgroundColor(this.tk().surfaceVariant).borderRadius(12)
+        .width('100%').padding(14).margin({ top: 14 })
+        .backgroundColor(this.tk().surface)
+        .border({ width: 1, color: this.tk().outlineVariant })
+        .borderRadius(12)
         .alignItems(HorizontalAlign.Start)
       }
 
@@ -1301,8 +1316,8 @@ export struct SeatPage {
 
       // ── 底部主按钮（对齐 Android：选择座位 / 创建任务）──
       Button(primaryButtonLabel(this.formMode))
-        .width('100%').height(44).fontSize(14).fontWeight(FontWeight.Bold)
-        .margin({ top: 16 })
+        .width('100%').height(44).fontSize(14).fontWeight(FontWeight.Medium)
+        .borderRadius(10).margin({ top: 16 })
         .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
         .onClick(() => {
           this.pickHint = '';
@@ -1386,7 +1401,7 @@ export struct SeatPage {
       if (this.mapPoints().length === 0) {
         Text('该区域没有带坐标的座位，无法点位定位')
           .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').padding(12)
-          .backgroundColor(this.tk().surfaceVariant).borderRadius(8)
+          .backgroundColor(this.tk().surface2).borderRadius(8)
       } else {
         Stack({ alignContent: Alignment.TopStart }) {
           // ① 底图：有 free 图铺真图，没有就露中性底（回落到纯色点位）
@@ -1397,7 +1412,7 @@ export struct SeatPage {
           } else {
             Row() {}
               .width('100%').height('100%')
-              .backgroundColor(this.tk().surfaceVariant)
+              .backgroundColor(this.tk().surface2)
           }
           // ② 逐座位裁片
           ForEach(this.mapPoints(), (pm: MapPointVM) => {
@@ -1470,7 +1485,7 @@ export struct SeatPage {
     Column() {
       Row() {
         Text('我的预约（' + this.myCount + '）')
-          .fontSize(13).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface).layoutWeight(1)
+          .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface).layoutWeight(1)
         Text('刷新')
           .fontSize(11).fontColor(this.tk().primary)
           .onClick(() => {
@@ -1500,8 +1515,10 @@ export struct SeatPage {
         this.myBlock()
       }
     }
-    .width('100%').padding(12).margin({ bottom: 10 })
-    .backgroundColor(this.tk().surfaceVariant).borderRadius(12)
+    .width('100%').padding(16).margin({ bottom: 10 })
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
+    .borderRadius(12)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1518,24 +1535,25 @@ export struct SeatPage {
         .fontSize(10).fontColor(m.isActive ? this.tk().success : this.tk().onSurfaceVariant)
       if (m.isActive && this.cancelTarget === m.id) {
         Button('确认取消')
-          .height(26).fontSize(11).margin({ left: 8 })
+          .height(36).fontSize(13).fontWeight(FontWeight.Medium).borderRadius(8).margin({ left: 8 })
           .backgroundColor(this.tk().error).fontColor(this.tk().onError)
           .enabled(!this.cancelBusy)
           .onClick(() => {
             this.confirmCancel();
           })
       } else if (m.isActive) {
-        Button('取消')
-          .height(26).fontSize(11).margin({ left: 8 })
-          .backgroundColor('#00000000').fontColor(this.tk().primary)
-          .border({ width: 1, color: this.tk().primary })
+        Text('取消')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(36).padding({ left: 10, right: 2 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.requestCancel(m.id);
           })
       }
     }
-    .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 10 }).margin({ top: 6 })
-    .backgroundColor(this.tk().surface).borderRadius(12)
+    .width('100%').padding({ left: 12, right: 10, top: 10, bottom: 10 }).margin({ top: 6 })
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
+    .borderRadius(12)
     .alignItems(VerticalAlign.Center)
   }
 
@@ -1551,18 +1569,18 @@ export struct SeatPage {
         Text(this.cancelResult).fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 4 })
       }
     }
-    .width('100%').padding(10).margin({ top: 8 })
-    .backgroundColor(this.tk().surfaceVariant).borderRadius(12)
+    .width('100%').padding(12).margin({ top: 8 })
+    .backgroundColor(this.tk().surface2).borderRadius(8)
   }
 
-  /** 违约卡（列表视图；对齐原版 ref-05：surfaceVariant 底 + 0/5 + 规则文案 + 刷新）。
+  /** 违约卡（列表视图；对齐原版 ref-05：纸墨 surface 底 + 1vp outlineVariant + 0/5 + 规则文案 + 刷新）。
    *  「5」是原版规则口径（累计 5 次暂停预约 7 天），写死不改。 */
   @Builder
   renCard() {
     Column() {
       Row() {
         Text('违约 ' + this.reneges.length + '/5')
-          .fontSize(14).fontWeight(FontWeight.Bold)
+          .fontSize(15).fontWeight(FontWeight.Medium)
           .fontColor(this.tk().onSurface).layoutWeight(1)
         Text('刷新')
           .fontSize(12).fontColor(this.tk().primary)
@@ -1588,7 +1606,9 @@ export struct SeatPage {
       }
     }
     .width('100%').padding(16).margin({ top: 10 })
-    .backgroundColor(this.tk().surfaceVariant).borderRadius(12)
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
+    .borderRadius(12)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1661,7 +1681,7 @@ export struct SeatPage {
         Text('研讨间要按「整间 + 时段 + 参与成员」提交申请，App 内还没做这一步；先用网页预约，约好后点刷新即可在这里查看和取消。')
           .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 4 })
         Button('去图书馆网页预约')
-          .height(32).fontSize(12).margin({ top: 10 })
+          .height(44).fontSize(14).fontWeight(FontWeight.Medium).borderRadius(10).margin({ top: 10 })
           .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
           .onClick(() => {
             router.pushUrl({
@@ -1676,7 +1696,9 @@ export struct SeatPage {
       }
     }
     .width('100%').padding(16).margin({ top: 10 })
-    .backgroundColor(this.tk().surfaceVariant).borderRadius(12)
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
+    .borderRadius(12)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1687,7 +1709,7 @@ export struct SeatPage {
     Column() {
       Row() {
         Text('预约任务')
-          .fontSize(14).fontWeight(FontWeight.Bold)
+          .fontSize(15).fontWeight(FontWeight.Medium)
           .fontColor(this.tk().onSurface).layoutWeight(1)
         Text('已结束 ' + this.finishedTaskCount())
           .fontSize(11).fontColor(this.tk().onSurfaceVariant).margin({ right: 10 })
@@ -1721,7 +1743,9 @@ export struct SeatPage {
         .onClick(() => { router.pushUrl({ url: 'pages/SeatMonitorPage' }); })
     }
     .width('100%').padding(16).margin({ top: 10 })
-    .backgroundColor(this.tk().surfaceVariant).borderRadius(12)
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
+    .borderRadius(12)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1781,15 +1805,18 @@ export struct SeatPage {
         }
         .width('100%').layoutWeight(1).align(Alignment.Top)
         Button('知道了')
-          .width('100%').height(36).fontSize(13).margin({ top: 12 })
+          .width('100%').height(44).fontSize(14).fontWeight(FontWeight.Medium)
+          .borderRadius(10).margin({ top: 12 })
           .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
           .onClick(() => { this.showRules = false; })
       }
       .width('86%').height('62%').padding(16)
-      .backgroundColor(this.tk().surface).borderRadius(12)
+      .backgroundColor(this.tk().surface)
+      .border({ width: 1, color: this.tk().outlineVariant })
+      .borderRadius(16)
     }
     .width('100%').height('100%')
-    .backgroundColor('#99000000')
+    .backgroundColor('#66000000')
     .justifyContent(FlexAlign.Center)
     .onClick(() => { this.showRules = false; })
   }
@@ -1808,11 +1835,12 @@ export struct SeatPage {
 }
 
 /**
- * SeatChip —— 座位页筛选 chip（ref-05 实测口径，与 #86 交通页 ShuttleChip **不同**：
- * 原版交通页 chip 是透明底+描边款，座位页是实底款——以各自页面实测为准）：
- * 选中 = primaryContainer #F9DECC 底 + onPrimaryContainer 字；
- * 未选 = surfaceVariant #F4EFE8 底 + onSurfaceVariant 字；均无描边。
- * 高 32、圆角 8、左右内边距 16。
+ * SeatChip —— 座位页「预约 / 列表」同级切换（纸墨重设计 2026-12-19）：
+ * 改 **下划线分段**（R4 第一种，对齐 ShuttlePage 的 ShuttleChip）：
+ *  - 选中：墨字 Medium + 文字底边 2vp 强调色；
+ *  - 未选：淡墨字，无底无框；
+ *  - 高 44（整块可点，触控 ≥44），宽度随文字。
+ * ⚠️ `@Prop` 与 `accessibilityText` 保留（普通成员不随父组件刷新，实测会「内容变了 chip 不变」）。
  */
 @Component
 struct SeatChip {
@@ -1831,11 +1859,13 @@ struct SeatChip {
 
   build() {
     Text(this.label)
-      .fontSize(12)
-      .fontColor(this.selected ? this.tk().onPrimaryContainer : this.tk().onSurfaceVariant)
-      .padding({ left: 16, right: 16, top: 6, bottom: 6 })
-      .borderRadius(8)
-      .backgroundColor(this.selected ? this.tk().primaryContainer : this.tk().surfaceVariant)
+      .fontSize(14)
+      .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Normal)
+      .fontColor(this.selected ? this.tk().onSurface : this.tk().textPlaceholder)
+      .height(44)
+      .padding({ left: 2, right: 2 })
+      .border({ width: { bottom: 2 }, color: this.selected ? this.tk().primary : Color.Transparent })
+      .textAlign(TextAlign.Center)
       .accessibilityText(joinA11y([this.label, this.selected ? '已选中' : '未选中']))
       .onClick(() => {
         this.onTap();

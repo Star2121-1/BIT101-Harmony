@@ -241,6 +241,23 @@ export struct ScorePage {
     return '本地缓存于 ' + fmtCheckTime(this.cachedAt) + '（30 分钟内不重复登录）';
   }
 
+  /** 展示用：这门课是否不及格（只决定分数颜色，不改数据、不改排序、不参与 GPA）。 */
+  private isFailScore(e: ScoreEntry): boolean {
+    const s: string | null = e.score;
+    if (s === null) {
+      return false;
+    }
+    const t: string = s.trim();
+    if (t.length === 0) {
+      return false;
+    }
+    const n: number = Number(t);
+    if (!Number.isNaN(n)) {
+      return n < 60;
+    }
+    return t.indexOf('不及格') >= 0;
+  }
+
   /** 学号打码：只露头 4 尾 2（与设置页同口径）。 */
   private maskedUser(): string {
     const s: string = this.savedUser;
@@ -387,33 +404,40 @@ export struct ScorePage {
 
   build() {
     Column() {
-      // ── 顶栏 ──
+      // ── 页头（纸墨重设计 2026-12-19）：‹ 44×44 热区 + 24/700 左对齐标题 + 文字钮 ──
       Row() {
-        Text('‹ 返回')
-          .fontSize(14).fontColor(this.tk().primary)
-          .onClick(() => {
-            router.back();
-          })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('成绩')
-          .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
         Text('口径')
-          .fontSize(14).fontColor(this.tk().primary)
-          .margin({ right: 12 })
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.showGpaRule = !this.showGpaRule;
           })
         Text(this.busy ? '查询中' : '刷新')
-          .fontSize(14)
-          .fontColor(this.busy ? this.tk().onSurfaceVariant : this.tk().primary)
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.busy ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 10, right: 6 }).textAlign(TextAlign.Center)
           .onClick(() => {
             if (!this.busy && this.hasCred) {
               this.runCheck(true);
             }
           })
       }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 10, bottom: 4 })
+      .width('100%').height(56)
+      .padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
 
       Refresh({ refreshing: this.refreshing }) {
         Scroll() {
@@ -428,21 +452,25 @@ export struct ScorePage {
                     .fontSize(13).fontColor(this.tk().onSurface).layoutWeight(1)
                   Text('忘记')
                     .fontSize(12).fontColor(this.tk().primary)
+                    .height(44).padding({ left: 10, right: 2 }).textAlign(TextAlign.Center)
                     .onClick(() => {
                       this.forgetCred();
                     })
                 }
                 .width('100%')
                 Button(this.busy ? '查询中…' : '立即查询')
-                  .height(34).fontSize(13).width('100%').margin({ top: 10 })
+                  .height(44).fontSize(14).fontWeight(FontWeight.Medium).width('100%')
+                  .borderRadius(10).margin({ top: 8 })
                   .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
                   .enabled(!this.busy)
                   .onClick(() => {
                     this.runCheck(true);
                   })
               }
-              .width('100%').padding(12).margin({ top: 6 })
-              .backgroundColor(this.tk().surface).borderRadius(12)
+              .width('100%').padding(16).margin({ top: 6 })
+              .backgroundColor(this.tk().surface)
+              .border({ width: 1, color: this.tk().outlineVariant })
+              .borderRadius(12)
               .alignItems(HorizontalAlign.Start)
             }
 
@@ -471,32 +499,34 @@ export struct ScorePage {
                 .width('100%').margin({ top: 2 })
             }
 
-            // ── 空态 ──
+            // ── 空态（R9：不再铺 secondaryContainer 卡，居中 13 号 onSurfaceVariant）──
             if (this.entries.length === 0) {
               Column() {
                 Text(this.hasCred
                   ? '还没有成绩数据。点「立即查询」取一次。'
                   : '填入学号与密码后可查询。登录即加密存入本机密钥库，用于会话过期自动续期。')
-                  .fontSize(12).fontColor(this.tk().onSecondaryContainer)
+                  .fontSize(13).fontColor(this.tk().onSurfaceVariant)
                   .width('100%').textAlign(TextAlign.Center)
               }
-              .width('100%').padding(16).margin({ top: 10 })
-              .backgroundColor(this.tk().secondaryContainer).borderRadius(12)
+              .width('100%').padding({ left: 16, right: 16, top: 32, bottom: 8 })
             }
 
             // ── 学期分组列表 ──
             // G-03：计算口径弹窗（顶栏「口径」可开可关）
+            // 纸墨重设计 2026-12-19：去 secondaryContainer 染色 → surface2 r8 轻底 + 上下 1vp 细线
             if (this.showGpaRule) {
               Column() {
-                Text('GPA 计算口径').fontSize(13).fontWeight(FontWeight.Bold)
+                Text('GPA 计算口径').fontSize(13).fontWeight(FontWeight.Medium)
                   .fontColor(this.tk().onSurface).width('100%')
                 Text('按教〔2022〕16号：百分制绩点 = 4 - 3×(100-X)²/1600，逐课 half-up 到 0.1 后加权；不及格记 0 分但学分照常进分母。')
-                  .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 4 })
+                  .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 4 })
                 Text('校公选课不及格不计入；缺考/旷考/作弊记 0 分；缓考/免修不计；重修只取最高成绩。与 BIT101 网页版口径有意不同（网页版剔除所有不及格且不逐课舍入）。')
-                  .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 4 })
+                  .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 4 })
               }
-              .width('100%').padding(10).margin({ top: 8 })
-              .backgroundColor(this.tk().secondaryContainer).borderRadius(10)
+              .width('100%').padding(12).margin({ top: 8 })
+              .backgroundColor(this.tk().surface2)
+              .border({ width: { top: 1, bottom: 1 }, color: this.tk().outlineVariant })
+              .borderRadius(8)
             }
             // 学分 / GPA / 分档（没有对应列时整行不显示）
             if (this.creditText().length > 0) {
@@ -515,16 +545,17 @@ export struct ScorePage {
                 .width('100%').margin({ top: 2 })
             }
             if (this.entries.length > 0) {
-              Text('导出 CSV').fontSize(12).fontColor(this.tk().primary)
-                .width('100%').margin({ top: 6 })
+              Text('导出 CSV').fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+                .width('100%').height(44).margin({ top: 4 })
                 .onClick(() => { this.exportCsv(); })
             }
 
             if (this.entries.length > 0) {
+              // 输入框 R6：surface2 底、r8、高 44、无边框、14 号
               TextInput({ placeholder: '按课名/课程编号筛选', text: this.filter })
-                .fontSize(13).fontColor(this.tk().onSurface)
-                .backgroundColor(this.tk().surface)
-                .height(38).margin({ top: 12 })
+                .fontSize(14).fontColor(this.tk().onSurface)
+                .backgroundColor(this.tk().surface2)
+                .height(44).borderRadius(8).margin({ top: 8 })
                 .onChange((v: string) => {
                   this.filter = v;
                 })
@@ -552,7 +583,7 @@ export struct ScorePage {
             Text('')
               .height(24)
           }
-          .width('100%').padding({ left: 12, right: 12 })
+          .width('100%').padding({ left: 16, right: 16 })
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%').height('100%')
@@ -583,40 +614,45 @@ export struct ScorePage {
     Column() {
       // 学期 chip（只有 >1 个学期或已选中时才画，避免空筛选条）
       if (this.filterTermOptions().length > 1 || this.selTerms.length > 0) {
-        Text('学期').fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%')
+        Text('学期').fontSize(11).fontColor(this.tk().textPlaceholder)
+          .letterSpacing(0.6).width('100%')
         Row() {
           ForEach(this.filterTermOptions(), (t: string) => {
+            // R4 筛选 chip：选中 primary 底 onPrimary 字；未选 surface2 底 onSurfaceVariant 字；r8 高 32
             Text(t)
-              .fontSize(11)
+              .fontSize(12)
               .fontColor(this.selTerms.indexOf(t) >= 0 ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.selTerms.indexOf(t) >= 0 ? this.tk().primary : this.tk().surface2)
-              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-              .borderRadius(12)
-              .margin({ right: 6 })
+              .height(32).padding({ left: 12, right: 12 })
+              .borderRadius(8)
+              .margin({ right: 6, top: 4 })
+              .textAlign(TextAlign.Center)
               .onClick(() => { this.toggleTerm(t); })
           }, (t: string) => 'ft_' + t)
-        }.width('100%').margin({ top: 4 })
+        }.width('100%').margin({ top: 2 })
       }
       // 课程性质 chip
       if (this.filterCatOptions().length > 1 || this.selCats.length > 0) {
-        Text('性质').fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 8 })
+        Text('性质').fontSize(11).fontColor(this.tk().textPlaceholder)
+          .letterSpacing(0.6).width('100%').margin({ top: 10 })
         Row() {
           ForEach(this.filterCatOptions(), (c: string) => {
             Text(c)
-              .fontSize(11)
+              .fontSize(12)
               .fontColor(this.selCats.indexOf(c) >= 0 ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.selCats.indexOf(c) >= 0 ? this.tk().primary : this.tk().surface2)
-              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-              .borderRadius(12)
-              .margin({ right: 6 })
+              .height(32).padding({ left: 12, right: 12 })
+              .borderRadius(8)
+              .margin({ right: 6, top: 4 })
+              .textAlign(TextAlign.Center)
               .onClick(() => { this.toggleCat(c); })
           }, (c: string) => 'fc_' + c)
-        }.width('100%').margin({ top: 4 })
+        }.width('100%').margin({ top: 2 })
       }
       // 清空筛选（与统计门数解耦：筛到 0 门也要留入口，防 Android 那个坑）
       if (this.hasFilter()) {
-        Text('清空筛选').fontSize(12).fontColor(this.tk().primary)
-          .width('100%').margin({ top: 10 })
+        Text('清空筛选').fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .width('100%').height(44).margin({ top: 4 })
           .onClick(() => { this.clearFilters(); })
       }
     }
@@ -628,12 +664,13 @@ export struct ScorePage {
   credForm() {
     Column() {
       Text('登录成功后学号密码会加密存入本机系统密钥库，会话过期时自动续期（对齐 Android 端）。')
-        .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+        .fontSize(12).fontColor(this.tk().onSurfaceVariant)
         .width('100%')
 
       TextInput({ placeholder: '学号', text: this.inputUser })
         .fontSize(14).fontColor(this.tk().onSurface)
-        .backgroundColor(this.tk().background)
+        .backgroundColor(this.tk().surface2)
+        .height(44).borderRadius(8)
         .margin({ top: 10 })
         .onChange((v: string) => {
           this.inputUser = v;
@@ -642,7 +679,8 @@ export struct ScorePage {
       TextInput({ placeholder: '密码', text: this.inputPwd })
         .type(InputType.Password)
         .fontSize(14).fontColor(this.tk().onSurface)
-        .backgroundColor(this.tk().background)
+        .backgroundColor(this.tk().surface2)
+        .height(44).borderRadius(8)
         .margin({ top: 8 })
         .onChange((v: string) => {
           this.inputPwd = v;
@@ -669,15 +707,18 @@ export struct ScorePage {
       }
 
       Button(this.busy ? '查询中…' : '查询')
-        .height(34).fontSize(13).width('100%').margin({ top: 10 })
+        .height(44).fontSize(14).fontWeight(FontWeight.Medium).width('100%')
+        .borderRadius(10).margin({ top: 10 })
         .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
         .enabled(!this.busy)
         .onClick(() => {
           this.queryWithInput();
         })
     }
-    .width('100%').padding(12).margin({ top: 6 })
-    .backgroundColor(this.tk().surface).borderRadius(12)
+    .width('100%').padding(16).margin({ top: 6 })
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
+    .borderRadius(12)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -687,18 +728,18 @@ export struct ScorePage {
     Column() {
       Row() {
         Text(g.label)
-          .fontSize(13).fontWeight(FontWeight.Medium)
-          .fontColor(this.tk().onSurfaceVariant)
+          .fontSize(15).fontWeight(FontWeight.Medium)
+          .fontColor(this.tk().onSurface)
           .layoutWeight(1)
         if (this.termCreditText(g.term).length > 0) {
           Text(this.termCreditText(g.term))
-            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+            .fontSize(11).fontColor(this.tk().textPlaceholder)
             .margin({ right: 8 })
         }
         Text(g.entries.length + ' 门')
-          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .fontSize(11).fontColor(this.tk().textPlaceholder)
         Text(this.isCollapsed(g.term) ? ' ▸' : ' ▾')
-          .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+          .fontSize(11).fontColor(this.tk().textPlaceholder)
           .margin({ left: 4 })
       }
       .width('100%')
@@ -723,7 +764,11 @@ export struct ScorePage {
               .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(hasScore(e) ? (e.score as string) : '未出分')
               .fontSize(15).fontWeight(FontWeight.Medium)
-              .fontColor(hasScore(e) ? this.tk().primary : this.tk().onSurfaceVariant)
+              .fontFeature('tnum')
+              // 纸墨重设计：不及格 error，其余 onSurface（有分就念数字本身，不再整列 primary）
+              .fontColor(!hasScore(e)
+                ? this.tk().onSurfaceVariant
+                : (this.isFailScore(e) ? this.tk().error : this.tk().onSurface))
               .margin({ left: 10 })
           }
           .width('100%')
@@ -736,8 +781,10 @@ export struct ScorePage {
           ))
         }, (e: ScoreEntry) => g.term + '|' + e.course + '|' + (e.score === null ? '' : e.score))
       }
-      .width('100%').padding({ left: 12, right: 12 })
-      .backgroundColor(this.tk().surface).borderRadius(12)
+      .width('100%').padding(16)
+      .backgroundColor(this.tk().surface)
+      .border({ width: 1, color: this.tk().outlineVariant })
+      .borderRadius(12)
       }
     }
     .width('100%')
