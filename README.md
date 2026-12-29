@@ -186,7 +186,7 @@ Android 版是用 WebView 承载学校 CAS 登录页的，在 HarmonyOS 上这�
 ## 技术栈与结构
 
 - **语言**：ArkTS / ArkUI（声明式 UI，Stage 模型）
-- **SDK**：`targetSdkVersion` / `compatibleSdkVersion` = 26.0.0（HarmonyOS NEXT）
+- **SDK**：`targetSdkVersion` / `compatibleSdkVersion` = 26.0.0（HarmonyOS 7 · API 26）
 - **网络**：`@kit.RemoteCommunicationKit`（rcp）+ 注入 TLS 中间证书 + 按域隔离的 cookie 罐
 - **存储**：`Preferences`（会话、缓存、偏好），缓存键**按学期**分键
 - **测试**：纯 Node 跑真源码（`--experimental-transform-types` 直接吃 `.ts`），不依赖 SDK 与设备
