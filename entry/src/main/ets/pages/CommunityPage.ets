@@ -557,43 +557,43 @@ export struct CommunityPage {
         Text('暂无帖子').fontSize(13).fontColor(this.tk().onSurfaceVariant).padding(16)
       } else {
         List() {
-          ForEach(this.posts, (p: CommunityPost) => {
+          Repeat<CommunityPost>(this.posts).each((row: RepeatItem<CommunityPost>) => {
             ListItem() {
               Column({ space: 4 }) {
                 // 详情入口只挂文字区（打开 Web 壳），与下面的写操作按钮隔离，避免误触
                 Column({ space: 4 }) {
-                  Text(p.title.length > 0 ? p.title : '(无标题)')
+                  Text(row.item.title.length > 0 ? row.item.title : '(无标题)')
                     .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
-                  Text(p.text.length > 80 ? p.text.substring(0, 80) + '…' : p.text)
+                  Text(row.item.text.length > 80 ? row.item.text.substring(0, 80) + '…' : row.item.text)
                     .fontSize(13).fontColor(this.tk().onSurfaceVariant)
                 }
                 .width('100%')
                 .onClick(() => {
                   // 详情走 Web 壳（社区是 H5），不在原生页解析 plugins
-                  router.pushUrl({ url: 'pages/WebShellPage', params: { url: 'https://bit101.flwfdd.xyz/posters/' + p.id } })
+                  router.pushUrl({ url: 'pages/WebShellPage', params: { url: 'https://bit101.flwfdd.xyz/posters/' + row.item.id } })
                     .catch((e: Error) => {
                       warn('community open detail fail: ' + JSON.stringify(e));
                     });
                 })
 
                 Row() {
-                  Text(posterSubtitle(p)).fontSize(11).fontColor(this.tk().textPlaceholder).layoutWeight(1)
+                  Text(posterSubtitle(row.item)).fontSize(11).fontColor(this.tk().textPlaceholder).layoutWeight(1)
                   // 点赞：用户点按钮才触发；显示用服务端返回的操作后状态覆盖列表原值
-                  Text(this.likeLabel(p))
+                  Text(this.likeLabel(row.item))
                     .fontSize(11)
-                    .fontColor(this.likeIsOn(p) ? this.tk().primary : this.tk().textPlaceholder)
+                    .fontColor(this.likeIsOn(row.item) ? this.tk().primary : this.tk().textPlaceholder)
                     .padding({ left: 8, right: 8 })
                     .onClick(() => {
-                      this.doLike(p);
+                      this.doLike(row.item);
                     })
-                  Text('评 ' + p.commentCount).fontSize(11).fontColor(this.tk().textPlaceholder)
+                  Text('评 ' + row.item.commentCount).fontSize(11).fontColor(this.tk().textPlaceholder)
                     .padding({ left: 4, right: 4 })
                     .onClick(() => {
                       if (!this.loggedIn) {
                         this.actionMsg = '请先登录再评论';
                         return;
                       }
-                      this.showCommentFor = p.id;
+                      this.showCommentFor = row.item.id;
                       this.commentText = '';
                       this.actionMsg = '';
                     })
@@ -604,6 +604,8 @@ export struct CommunityPage {
                         this.actionMsg = '请先登录再举报';
                         return;
                       }
+                      // 等待期间列表项可能被复用，先保存点击时的帖子 ID。
+                      const postId: number = row.item.id;
                       // 真实类型列表才开弹层——拿不到就不猜 typeId
                       const ctx: Context = getContext(this) as Context;
                       const types: ReportType[] = await CommunityService.reportTypes(ctx);
@@ -613,7 +615,7 @@ export struct CommunityPage {
                       }
                       this.reportTypes = types;
                       this.reportTypeId = types[0].id;
-                      this.showReportFor = p.id;
+                      this.showReportFor = postId;
                       this.reportText = '';
                       this.actionMsg = '';
                     })
@@ -621,7 +623,9 @@ export struct CommunityPage {
               }
               .width('100%').padding({ left: 16, right: 16, top: 10, bottom: 10 })
             }
-          }, (p: CommunityPost) => p.id.toString())
+          })
+          .key((p: CommunityPost, index: number) => p.id + '_' + index)
+          .virtualScroll()
         }.layoutWeight(1)
         // G06-P2-6：触底翻页；门闩与页号推进都在 loadMore 里
         .onReachEnd(() => {
