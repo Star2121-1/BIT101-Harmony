@@ -148,7 +148,7 @@ export struct SmsChallengeDialog {
       }
       .width('88%')
       .padding(18)
-      .backgroundColor(this.tk().surfaceElevated)
+      .backgroundColor(this.tk().surface)
       .borderRadius(16)
       .shadow({ radius: 18, color: '#33000000', offsetX: 0, offsetY: 6 })
     }

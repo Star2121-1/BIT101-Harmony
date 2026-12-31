@@ -316,13 +316,19 @@ export struct MessagePage {
   build() {
     Column() {
       // 顶栏：标题 + 未读总数徽标 + 返回 + 刷新（纯本地取数，无写）
+      // ── 页头（纸墨重设计 2027-01-01）：‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐；刷新改文字钮 ──
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(44)
-          .textAlign(TextAlign.Center).margin({ left: 8 })
-          .onClick(() => router.back())
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('消息')
-          .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .margin({ left: 2 })
         if (this.totalUnread() > 0) {
           Text(this.totalUnread() > 99 ? '99+' : this.totalUnread().toString())
             .fontSize(10).fontColor(this.tk().onError)
@@ -333,21 +339,27 @@ export struct MessagePage {
         }
         Text('').layoutWeight(1)
         Text('刷新')
-          .fontSize(14).fontColor(this.tk().primary)
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.loading ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 10, right: 6 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.refresh();
           })
-          .margin({ right: 12 })
       }
-      .width('100%').height(56).backgroundColor(this.tk().background)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
+      .backgroundColor(this.tk().background)
 
-      // 四个 tab：条件渲染（不用 Tabs 懒加载，避免冲掉已缓存的列表）
+      // 四个 tab（纸墨重设计 2027-01-01）：同级切换用下划线分段 —— 选中 onSurface + Medium + 底边 2vp primary，
+      // 未选 textPlaceholder；高 44 整块可点。条件渲染（不用 Tabs 懒加载，避免冲掉已缓存的列表）
       Row() {
         ForEach(MESSAGE_TYPES, (t: string) => {
           Row() {
             Text(this.tabText(t))
-              .fontSize(13)
-              .fontColor(t === this.activeType ? this.tk().onPrimary : this.tk().onSurfaceVariant)
+              .fontSize(14)
+              .fontWeight(t === this.activeType ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(t === this.activeType ? this.tk().onSurface : this.tk().textPlaceholder)
             if (this.unreadOf(t) > 0) {
               Text(this.unreadTextOf(t))
                 .fontSize(10).fontColor(this.tk().onError)
@@ -357,15 +369,16 @@ export struct MessagePage {
                 .accessibilityText(this.unreadOf(t).toString() + ' 条未读')
             }
           }
-          .backgroundColor(t === this.activeType ? this.tk().primary : this.tk().surface2)
-          .borderRadius(14).padding({ left: 12, right: 12, top: 6, bottom: 6 })
-          .margin({ right: 8 })
+          .layoutWeight(1).height(44)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+          .border({ width: { bottom: 2 }, color: t === this.activeType ? this.tk().primary : Color.Transparent })
           .onClick(() => {
             this.selectType(t);
           })
         }, (t: string) => t)
       }
-      .width('100%').padding({ left: 12, right: 12, top: 8, bottom: 8 })
+      .width('100%').padding({ left: 16, right: 16, top: 4 })
       .backgroundColor(this.tk().background)
 
       // 三态分离：加载中 / 需登录 / 失败 / 空 / 列表
@@ -392,7 +405,7 @@ export struct MessagePage {
               Column({ space: 4 }) {
                 Row() {
                   Text(m.fromUser.name.length > 0 ? m.fromUser.name : '用户')
-                    .fontSize(13).fontWeight(FontWeight.Medium)
+                    .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
                   Text(actionText(this.activeType))
                     .fontSize(12).fontColor(this.tk().onSurfaceVariant)
                     .margin({ left: 4 })
@@ -403,15 +416,15 @@ export struct MessagePage {
                 }.width('100%')
                 if (m.text.length > 0) {
                   Text(m.text.length > 120 ? m.text.substring(0, 120) + '…' : m.text)
-                    .fontSize(13).width('100%')
+                    .fontSize(13).fontColor(this.tk().onSurface).width('100%')
                 }
                 Row() {
                   Text(readableTime(m.updateTime))
-                    .fontSize(11).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
-                  Text('›').fontSize(16).fontColor(this.tk().onSurfaceVariant)
+                    .fontSize(11).fontColor(this.tk().textPlaceholder).layoutWeight(1)
+                  Text('›').fontSize(13).fontColor(this.tk().textPlaceholder)
                 }.width('100%')
               }
-              .width('100%').padding({ left: 16, right: 16, top: 10, bottom: 10 })
+              .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
               .onClick(() => {
                 this.openMessage(m);
               })
@@ -423,7 +436,7 @@ export struct MessagePage {
         .onReachEnd(() => {
           this.loadMore();
         })
-        .divider({ strokeWidth: 0.5, color: this.tk().outlineVariant })
+        .divider({ strokeWidth: 1, color: this.tk().outlineVariant })
       }
       if (this.loading && this.curList().length > 0) {
         Text('正在加载下一页…').fontSize(11).fontColor(this.tk().onSurfaceVariant)

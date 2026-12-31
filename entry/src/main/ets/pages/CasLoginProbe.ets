@@ -23,9 +23,12 @@
  * URL 1:1 对齐 Android：service = seatlib 的 cas 回调地址。
  */
 import { webview } from '@kit.ArkWeb';
+import { router } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { cookieNames, stripQuery } from '../corelogic/Redact.ts';
-import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 
 const DOMAIN: number = 0x00BB;
 const TAG: string = 'BIT101Cas';
@@ -330,6 +333,13 @@ struct CasLoginProbe {
   @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
   @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
   @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
+
+  /** 当前配色（语义色见 core/theme/GridTokens.ts）。 */
+  private tk(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
 
   /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
   private safePadding(): Padding {
@@ -339,10 +349,27 @@ struct CasLoginProbe {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2027-01-01 · 批次 D 补漏）：‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐；右侧「重探」默认胶囊 → 文字钮（13/500，高 44 热区）。
+      // ⚠️ 标题本身较长（24 号下会折行），这行不写死 56 高，改为上下留白让标题自然撑开，避免裁字。
+      // 探针的 JS 注入 / 帧探测 / 超时 / 结果展示逻辑一行不动。
       Row() {
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('CAS 登录页探针（R1 风险闸 · tab 证伪版）')
-          .fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-        Button('重探')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Text('重探')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.probeCount = 0;
             this.clickTrials = 0;
@@ -350,16 +377,18 @@ struct CasLoginProbe {
             this.detail = '';
             this.controller.refresh();
           })
-          .margin({ left: 8 })
-      }.width('100%').padding(12)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 4, top: 6, bottom: 6 })
+      .alignItems(VerticalAlign.Center)
 
       Row() {
-        Text(this.status).fontSize(13).layoutWeight(1)
-      }.width('100%').padding({ left: 12, right: 12 })
+        Text(this.status).fontSize(13).fontColor(this.tk().onSurface).layoutWeight(1)
+      }.width('100%').padding({ left: 16, right: 16 })
 
       Text(this.detail)
-        .fontSize(12).fontColor('#888888')
-        .padding({ left: 12, right: 12 }).layoutWeight(1)
+        .fontSize(12).fontColor(this.tk().textPlaceholder)
+        .padding({ left: 16, right: 16 }).layoutWeight(1)
 
       Web({
         src: CAS_LOGIN_URL,
@@ -388,6 +417,7 @@ struct CasLoginProbe {
         .layoutWeight(1)
     }
     .width('100%').height('100%')
+    .backgroundColor(this.tk().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

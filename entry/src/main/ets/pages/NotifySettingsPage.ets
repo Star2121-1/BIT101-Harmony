@@ -237,22 +237,31 @@ struct NotifySettingsPage {
 
   build() {
     Column() {
-      // 返回 + 标题
+      // ── 页头（纸墨重设计 2027-01-01）：‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐 ──
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(44)
-          .textAlign(TextAlign.Center).margin({ left: 8 })
-          .onClick(() => router.back())
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('提醒设置')
-          .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface).layoutWeight(1)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
       }
-      .width('100%').height(56).backgroundColor(this.tk().background)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
+      .backgroundColor(this.tk().background)
 
       Scroll() {
         Column() {
           // ── 总开关 ──
           Row() {
-            Text('总开关').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('总开关').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.notifyEnabled ? '开' : '关')
               .fontSize(13)
               .fontColor(this.notifyEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
@@ -260,21 +269,23 @@ struct NotifySettingsPage {
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 10, bottom: 10 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.notifyEnabled = !this.notifyEnabled;
             this.commit();
           })
 
           // ── 上课 ──
-          Text('上课提醒').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 14, bottom: 4 })
+          Text('上课提醒').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 16, bottom: 4 })
           Row() {
-            Text('上课提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('上课提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.classEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.classEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.classEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.classEnabled = !this.classEnabled;
             this.commit();
@@ -296,54 +307,58 @@ struct NotifySettingsPage {
           .width('100%').padding({ top: 2, bottom: 4 })
 
           // ── 作业（DDL）──
-          Text('作业（DDL）').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 14, bottom: 4 })
+          Text('作业（DDL）').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 16, bottom: 4 })
           Row() {
-            Text('作业提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('作业提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.ddlEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.ddlEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.ddlEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.ddlEnabled = !this.ddlEnabled;
             this.commit();
           })
           Row() {
-            Text('截止前一天提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('截止前一天提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.ddlDayEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.ddlDayEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.ddlDayEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.ddlDayEnabled = !this.ddlDayEnabled;
             this.commit();
           })
           Row() {
-            Text('截止前一小时提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('截止前一小时提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.ddlHourEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.ddlHourEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.ddlHourEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.ddlHourEnabled = !this.ddlHourEnabled;
             this.commit();
           })
 
           // ── 座位签到 ──
-          Text('座位签到').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 14, bottom: 4 })
+          Text('座位签到').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 16, bottom: 4 })
           Row() {
-            Text('签到提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('签到提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.seatEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.seatEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.seatEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.seatEnabled = !this.seatEnabled;
             this.commit();
@@ -365,15 +380,16 @@ struct NotifySettingsPage {
           .width('100%').padding({ top: 2, bottom: 4 })
 
           // ── 出分（M7-3：取数管道已接，需要先在「成绩」页保存学号密码）──
-          Text('出分提醒').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 14, bottom: 4 })
+          Text('出分提醒').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 16, bottom: 4 })
           Row() {
-            Text('出分提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('出分提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.scoreEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.scoreEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.scoreEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.scoreEnabled = !this.scoreEnabled;
             this.commit();
@@ -383,27 +399,29 @@ struct NotifySettingsPage {
             .width('100%').padding({ bottom: 4 })
 
           // ── 考试 ──
-          Text('考试').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 14, bottom: 4 })
+          Text('考试').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 16, bottom: 4 })
           Row() {
-            Text('考试提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('考试提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.examEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.examEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.examEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.examEnabled = !this.examEnabled;
             this.commit();
           })
           Row() {
-            Text('考前一天提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('考前一天提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.examDayEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.examDayEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.examDayEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.examDayEnabled = !this.examDayEnabled;
             this.commit();
@@ -425,15 +443,16 @@ struct NotifySettingsPage {
           .width('100%').padding({ top: 2, bottom: 4 })
 
           // ── 教学调整（只有开关）──
-          Text('教学调整（补课）').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 14, bottom: 4 })
+          Text('教学调整（补课）').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 16, bottom: 4 })
           Row() {
-            Text('补课提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('补课提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.adjustmentEnabled ? '开' : '关')
               .fontSize(13).fontColor(this.adjustmentEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
               .backgroundColor(this.adjustmentEnabled ? this.tk().primary : this.tk().surface2)
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .onClick(() => {
             this.adjustmentEnabled = !this.adjustmentEnabled;
             this.commit();
@@ -441,9 +460,9 @@ struct NotifySettingsPage {
 
           // ── 校园服务即时提醒（M14-A）──
           Text('校园服务（取到数据时提醒）')
-            .fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 18, bottom: 4 })
+            .fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 18, bottom: 4 })
           Row() {
-            Text('网费 / 流量提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('网费 / 流量提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.netAlertEnabled ? '开' : '关')
               .fontSize(13)
               .fontColor(this.netAlertEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
@@ -451,13 +470,14 @@ struct NotifySettingsPage {
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .accessibilityText('网费流量提醒，当前' + (this.netAlertEnabled ? '已开启' : '已关闭'))
           .onClick(() => {
             this.netAlertEnabled = !this.netAlertEnabled;
             this.commit(false);
           })
           Row() {
-            Text('图书馆借阅到期提醒').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('图书馆借阅到期提醒').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(this.libAlertEnabled ? '开' : '关')
               .fontSize(13)
               .fontColor(this.libAlertEnabled ? this.tk().onPrimary : this.tk().onSurfaceVariant)
@@ -465,6 +485,7 @@ struct NotifySettingsPage {
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .accessibilityText('图书馆借阅到期提醒，当前' + (this.libAlertEnabled ? '已开启' : '已关闭'))
           .onClick(() => {
             this.libAlertEnabled = !this.libAlertEnabled;
@@ -475,9 +496,9 @@ struct NotifySettingsPage {
             .width('100%').padding({ bottom: 4 })
 
           // ── 免打扰时段（M12-2）──
-          Text('免打扰').fontSize(13).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 18, bottom: 4 })
+          Text('免打扰').fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%').margin({ top: 18, bottom: 4 })
           Row() {
-            Text('免打扰时段').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+            Text('免打扰时段').fontSize(15).fontColor(this.tk().onSurface).layoutWeight(1)
             Text(quietSummary({ enabled: this.quietOn, startMinute: this.quietStart, endMinute: this.quietEnd }))
               .fontSize(12).fontColor(this.tk().onSurfaceVariant).margin({ right: 10 })
             Text(this.quietOn ? '开' : '关')
@@ -486,6 +507,7 @@ struct NotifySettingsPage {
               .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
           }
           .width('100%').padding({ top: 8, bottom: 4 })
+          .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
           .accessibilityText('免打扰时段，当前' +
             quietSummary({ enabled: this.quietOn, startMinute: this.quietStart, endMinute: this.quietEnd }) +
             '，' + (this.quietOn ? '已开启' : '已关闭'))
@@ -526,7 +548,8 @@ struct NotifySettingsPage {
           // 未授权时给一个**能点**的入口（否则用户只看到一句「通知未开」无从下手）
           if (this.needPerm) {
             Button('开启通知')
-              .height(38).fontSize(13).width('100%')
+              .height(44).fontSize(14).fontWeight(FontWeight.Medium).width('100%')
+              .borderRadius(10)
               .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .enabled(!this.busy)
               .accessibilityText('开启通知权限，点按后系统会询问是否允许本应用发送通知')
@@ -535,7 +558,7 @@ struct NotifySettingsPage {
               })
           }
         }
-        .width('100%').padding({ left: 12, right: 12, top: 8, bottom: 24 })
+        .width('100%').padding({ left: 16, right: 16, top: 8, bottom: 24 })
       }
       .width('100%').layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

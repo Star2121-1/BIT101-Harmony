@@ -5,9 +5,12 @@
  * - 原始响应落沙箱 `seatprobe-<name>.txt`，hdc file recv 拉回 evidence/。
  */
 import { Context } from '@kit.AbilityKit';
+import { router } from '@kit.ArkUI';
 import { SeatProbe, SeatProbeItem } from '../probe/SeatProbe.ts';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 
 const DOMAIN: number = 0x00CE;
 const TAG: string = 'BIT101SeatProbe';
@@ -41,6 +44,13 @@ struct SeatProbePage {
   @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
   @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
   @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
+
+  /** 当前配色（语义色见 core/theme/GridTokens.ts）。 */
+  private tk(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
 
   /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
   private safePadding(): Padding {
@@ -50,23 +60,41 @@ struct SeatProbePage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2027-01-01 · 批次 D 补漏）：‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐；右侧「跑座位探针」默认胶囊 → 文字钮（13/500，高 44 热区）。
+      // 探针的只读请求 / 结果条目 / 落盘逻辑一行不动。
       Row() {
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('座位 wire 探针')
-          .fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-        Button('跑座位探针')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Text('跑座位探针')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.runProbe();
           })
-          .margin({ left: 4 })
-      }.width('100%').padding(12)
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 4 })
+      .alignItems(VerticalAlign.Center)
 
       Text('红线：只读端点（tree/date/subscribe/reneges/seminar/map/seat-anon），' +
         '绝不触发预约/取消。未登录时 authed 端点预期 bizCode=10001，这本身也是结论。')
-        .fontSize(12).fontColor('#666666')
-        .padding({ left: 12, right: 12, bottom: 4 })
+        .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+        .padding({ left: 16, right: 16, bottom: 4 })
 
-      Text(this.status).fontSize(13)
-        .padding({ left: 12, right: 12, bottom: 4 })
+      Text(this.status).fontSize(13).fontColor(this.tk().onSurface)
+        .padding({ left: 16, right: 16, bottom: 4 })
 
       Scroll() {
         Column() {
@@ -76,18 +104,19 @@ struct SeatProbePage {
                 ' · code ' + item.bizCode + ' · ' + (item.ok ? '✅' : '❌'))
                 .fontSize(13).fontWeight(FontWeight.Medium)
               Text(item.note)
-                .fontSize(11).fontColor('#888888')
+                .fontSize(11).fontColor(this.tk().textPlaceholder)
             }.align(Alignment.Start)
-              .width('100%').padding({ left: 12, right: 12, top: 6, bottom: 6 })
+              .width('100%').padding({ left: 16, right: 16, top: 6, bottom: 6 })
           }, (item: SeatProbeItem) => item.name)
         }.align(Alignment.Top).width('100%')
       }.align(Alignment.Top).layoutWeight(1)
 
       Text('raw 全文：files 目录 seatprobe-<name>.txt（hdc file recv 拉回 evidence/）')
-        .fontSize(11).fontColor('#999999')
-        .padding({ left: 12, right: 12, bottom: 12 })
+        .fontSize(11).fontColor(this.tk().textPlaceholder)
+        .padding({ left: 16, right: 16, bottom: 12 })
     }
     .width('100%').height('100%')
+    .backgroundColor(this.tk().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

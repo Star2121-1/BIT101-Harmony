@@ -252,10 +252,15 @@ struct LoginPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2027-01-01 · 批次 D 补漏）：标题 24/700 onSurface 左对齐。
+      // 本页的「返回」在底部（下面那个 Text('返回')，兼作页头退出口），这里不另放 ‹。
       Row() {
         Text('登录北京理工大学统一身份认证')
-          .fontSize(17).fontWeight(FontWeight.Bold).layoutWeight(1)
-      }.width('100%').padding({ left: 16, right: 16, top: 16, bottom: 4 })
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).textAlign(TextAlign.Start)
+      }
+      .width('100%').padding({ left: 16, right: 16, top: 14, bottom: 4 })
+      .alignItems(VerticalAlign.Center)
 
       // F01-02（用户拍板 B，对齐 Android 无条件存）：登录成功即加密存凭据。
       // 说明文字如实告知，不再声称「默认不保存」。
@@ -273,6 +278,9 @@ struct LoginPage {
         TextInput({ placeholder: '学号', text: this.username })
           .type(InputType.Normal)
           .height(44)
+          // R6 输入框（纸墨）：surface2 底、r8、高 44、无边框、字号 14
+          .borderRadius(8).backgroundColor(this.tk().surface2)
+          .fontSize(14).fontColor(this.tk().onSurface)
           .enabled(!this.loading)
           // M11-6：placeholder 输入后就没了，读屏焦点回来时要还能听出是哪个框
           .accessibilityText('学号输入框')
@@ -283,14 +291,19 @@ struct LoginPage {
         TextInput({ placeholder: '密码', text: this.password })
           .type(InputType.Password)
           .height(44)
+          .borderRadius(8).backgroundColor(this.tk().surface2)
+          .fontSize(14).fontColor(this.tk().onSurface)
           .enabled(!this.loading)
           .accessibilityText('密码输入框，输入内容不显示')
           .onChange((v: string) => {
             this.password = v;
           })
 
+        // 主按钮（R7）：primary 底 onPrimary 字，高 44，r10，14/Medium
         Button(this.loading ? '登录中…' : '登录')
           .width('100%').height(44)
+          .borderRadius(10).fontSize(14).fontWeight(FontWeight.Medium)
+          .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
           .enabled(!this.loading)
           .onClick(() => {
             this.doLogin();
@@ -317,11 +330,14 @@ struct LoginPage {
           Text('学校要求短信验证')
             .fontSize(13).fontColor(this.tk().accentText)
             .width('100%')
+          // 短信验证码行：输入框（R6）+ 主按钮（R7）保持同一行，只换样式
           Row() {
             TextInput({ placeholder: '短信验证码', text: this.smsCode })
               .type(InputType.Number)
               .maxLength(8)
               .height(44)
+              .borderRadius(8).backgroundColor(this.tk().surface2)
+              .fontSize(14).fontColor(this.tk().onSurface)
               .layoutWeight(1)
               .accessibilityText('短信验证码输入框')
               .onChange((v: string) => {
@@ -329,6 +345,8 @@ struct LoginPage {
               })
             Button('提交')
               .height(44)
+              .borderRadius(10).fontSize(14).fontWeight(FontWeight.Medium)
+              .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .enabled(!this.loading)
               .onClick(() => {
                 this.doSubmitSms();
@@ -376,6 +394,7 @@ struct LoginPage {
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(this.tk().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

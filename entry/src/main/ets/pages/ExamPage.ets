@@ -111,36 +111,52 @@ struct ExamPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2027-01-01 · 批次 D 补漏）：‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐 + 学期 11 淡墨；右侧「刷新」默认胶囊 → 文字钮（13/500，44 高热区，loading 时不可点）。
       Row() {
-        Button('返回')
-          .height(32).fontSize(12)
-          .onClick(() => {
-            router.back();
-          })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Column() {
           Text('考试安排')
-            .fontSize(16).fontWeight(FontWeight.Bold)
+            .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
           Text(this.term.length > 0 ? this.term : '加载中…')
-            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+            .fontSize(11).fontColor(this.tk().textPlaceholder)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
-        .margin({ left: 10 })
-        Button('刷新')
-          .height(32).fontSize(12)
-          .enabled(!this.loading)
+        .margin({ left: 2 })
+        Text('刷新')
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.loading ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 12, right: 12 }).textAlign(TextAlign.Center)
           .onClick(() => {
-            this.load();
+            if (!this.loading) {
+              this.load();
+            }
           })
       }
-      .width('100%').padding({ left: 12, right: 12, top: 10, bottom: 6 })
+      .width('100%').height(56)
+      .padding({ left: 16, right: 4 })
+      .alignItems(VerticalAlign.Center)
 
       if (this.errorText.length > 0) {
         Column() {
           Text(this.errorText).fontSize(13).fontColor(this.tk().error).width('100%')
           if (this.needLogin) {
+            // 主按钮（R7）：primary 底 onPrimary 字，高 44，r10，14/Medium
             Button('去登录')
-              .height(40).margin({ top: 12 })
+              .fontSize(14).fontWeight(FontWeight.Medium)
+              .height(44).borderRadius(10)
+              .backgroundColor(this.tk().primary)
+              .fontColor(this.tk().onPrimary)
+              .margin({ top: 12 })
               .onClick(() => {
                 router.pushUrl({ url: 'pages/LoginPage' });
               })
@@ -152,12 +168,12 @@ struct ExamPage {
       if (this.loading) {
         Text('正在取考试安排（约 5~15 秒）…')
           .fontSize(13).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding(16)
+          .width('100%').padding(16).textAlign(TextAlign.Center)
       } else if (this.exams.length === 0 && this.errorText.length === 0) {
         // 取到了但确实没有考试 —— 这是事实，不能和「取不到」混为一谈
         Text('本学期没有考试安排')
           .fontSize(13).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding(16)
+          .width('100%').padding(16).textAlign(TextAlign.Center)
       } else {
         List() {
           ForEach(this.exams, (e: ExamRow) => {
@@ -165,7 +181,7 @@ struct ExamPage {
               Column() {
                 Row() {
                   Text(e.KCM.length > 0 ? e.KCM : '（未命名考试）')
-                    .fontSize(14).fontWeight(FontWeight.Medium).layoutWeight(1)
+                    .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface).layoutWeight(1)
                   if (e.KSMC.length > 0) {
                     Text(e.KSMC)
                       .fontSize(10).fontColor(this.tk().primary)
@@ -177,20 +193,20 @@ struct ExamPage {
                 Text((e.KSSJMS.length > 0 ? e.KSSJMS : this.dateOnly(e.KSRQ)) +
                   (e.JASMC.length > 0 ? ' · ' + e.JASMC : '') +
                   (e.ZWH.length > 0 ? ' · 座位 ' + e.ZWH : ''))
-                  .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                  .fontSize(12).fontColor(this.tk().onSurfaceVariant).fontFeature('tnum')
                   .width('100%').margin({ top: 4 })
                 if (e.ZJJSXM.length > 0 || e.KCH.length > 0) {
                   Text((e.ZJJSXM.length > 0 ? e.ZJJSXM : '') +
                     (e.KCH.length > 0 ? ' · ' + e.KCH : ''))
-                    .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                    .fontSize(11).fontColor(this.tk().textPlaceholder)
                     .width('100%').margin({ top: 2 })
                 }
               }
               .width('100%')
-              .padding(12)
+              .padding(14)
               .backgroundColor(this.tk().surface)
-              .borderRadius(8)
-              .border({ width: 0.5, color: this.tk().surface2 })
+              .borderRadius(12)
+              .border({ width: 1, color: this.tk().outlineVariant })
               // 读屏：科目 + 类型 + 时间 + 考场 + 座位 + 教师（空项自动跳过）
               .accessibilityText(joinA11y([
                 e.KCM.length > 0 ? e.KCM : '未命名考试',
@@ -206,17 +222,17 @@ struct ExamPage {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: 12, right: 12 })
+        .padding({ left: 16, right: 16 })
         .scrollBar(BarState.Auto)
       }
 
       Text('共 ' + this.exams.length + ' 场考试')
-        .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+        .fontSize(11).fontColor(this.tk().textPlaceholder).fontFeature('tnum')
         .width('100%')
-        .padding({ left: 12, right: 12, top: 4, bottom: 8 })
+        .padding({ left: 16, right: 16, top: 4, bottom: 8 })
     }
     .width('100%').height('100%')
-    .backgroundColor(this.tk().surface2)
+    .backgroundColor(this.tk().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

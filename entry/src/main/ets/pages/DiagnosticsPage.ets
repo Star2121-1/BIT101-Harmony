@@ -169,25 +169,33 @@ export struct DiagnosticsPage {
 
   build() {
     Column() {
+      // ── 页头（纸墨重设计 2027-01-01）：‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐；刷新改文字钮 ──
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(40)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => router.back())
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('诊断信息')
-          .fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
         Text('刷新')
-          .fontSize(13).fontColor(this.tk().primary)
-          .padding({ left: 10, right: 14 })
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.busy ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
           .onClick(() => {
             if (!this.busy) {
               this.collect();
             }
           })
       }
-      .width('100%').height(52)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
@@ -196,25 +204,35 @@ export struct DiagnosticsPage {
               .fontSize(13).fontColor(this.tk().onSurfaceVariant)
               .width('100%').padding(24)
           } else {
-            ForEach(this.lines, (l: DiagLine) => {
-              Row() {
-                Text(l.label)
-                  .fontSize(13).fontColor(this.tk().onSurfaceVariant)
-                  .width(96)
-                Text(l.value)
-                  .fontSize(13).fontColor(this.tk().onSurface)
-                  .layoutWeight(1)
-              }
-              .width('100%')
-              .padding({ top: 9, bottom: 9 })
-              .accessibilityText(l.label + '：' + l.value)
-            }, (l: DiagLine) => l.label)
+            // 诊断行（纸墨重设计 2027-01-01）：白卡 surface + 1vp outlineVariant 边 + r12；行间 1vp 细线（末行不留线）
+            Column() {
+              ForEach(this.lines, (l: DiagLine, idx: number) => {
+                Row() {
+                  Text(l.label)
+                    .fontSize(13).fontColor(this.tk().onSurfaceVariant)
+                    .width(96)
+                  Text(l.value)
+                    .fontSize(13).fontColor(this.tk().onSurface)
+                    .layoutWeight(1)
+                }
+                .width('100%')
+                .padding({ top: 11, bottom: 11 })
+                .border({ width: { bottom: idx < this.lines.length - 1 ? 1 : 0 }, color: this.tk().outlineVariant })
+                .accessibilityText(l.label + '：' + l.value)
+              }, (l: DiagLine) => l.label)
+            }
+            .width('100%').padding({ left: 14, right: 14 })
+            .backgroundColor(this.tk().surface)
+            .border({ width: 1, color: this.tk().outlineVariant })
+            .borderRadius(12)
+            .alignItems(HorizontalAlign.Start)
 
             Button(this.copied ? '已复制' : '复制诊断信息')
-              .width('100%').height(40).margin({ top: 18 })
+              .width('100%').height(44).margin({ top: 16 })
+              .borderRadius(10)
               .backgroundColor(this.tk().primary)
               .fontColor(this.tk().onPrimary)
-              .fontSize(14)
+              .fontSize(14).fontWeight(FontWeight.Medium)
               .onClick(() => this.copyAll())
 
             Text('学号已脱敏（' + maskStudent(this.input.studentId) + '）。'

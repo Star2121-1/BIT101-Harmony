@@ -174,13 +174,20 @@ struct NotifyListPage {
   build() {
     Column() {
       // 顶部：返回 + 标题 + 刷新
+      // ── 页头（纸墨重设计 2027-01-01）：‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐；
+      //    清空 / 刷新 改文字钮（13/500，高 44 热区）。徽标与 a11y 文案原样保留 ──
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(44)
-          .textAlign(TextAlign.Center).margin({ left: 8 })
-          .onClick(() => router.back())
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('通知')
-          .fontSize(18).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .margin({ left: 2 })
         if (this.unread > 0) {
           Text(badgeText(this.unread))
             .fontSize(10).fontColor(this.tk().onError)
@@ -193,34 +200,45 @@ struct NotifyListPage {
           .layoutWeight(1)
         if (this.records.length > 0) {
           Text('清空')
-            .fontSize(14).fontColor(this.tk().error)
-            .padding({ left: 8, right: 12 })
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().error)
+            .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
             .accessibilityText('清空提醒记录')
             .onClick(() => this.confirmClear())
         }
         Text('刷新')
-          .fontSize(14).fontColor(this.tk().primary)
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 6 }).textAlign(TextAlign.Center)
           .onClick(() => this.reload())
-          .margin({ right: 12 })
       }
-      .width('100%').height(56).backgroundColor(this.tk().background)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
+      .backgroundColor(this.tk().background)
 
-      // 类型 tab
-      Row() {
-        ForEach(this.tabs, (t: TabItem) => {
-          Text(t.label)
-            .fontSize(13)
-            .fontColor(this.activeTab === this.tabs.indexOf(t) ? this.tk().onPrimary : this.tk().onSurfaceVariant)
-            .backgroundColor(this.activeTab === this.tabs.indexOf(t) ? this.tk().primary : this.tk().surface2)
-            .borderRadius(14).padding({ left: 12, right: 12, top: 6, bottom: 6 })
-            .margin({ right: 8 })
-            .onClick(() => {
-              this.activeTab = this.tabs.indexOf(t);
-              this.reload();
-            })
-        }, (t: TabItem) => (t.kind === null ? 'all' : t.kind))
+      // 类型 tab（纸墨重设计 2027-01-01）：同级切换用下划线分段 —— 选中 onSurface + Medium + 底边 2vp primary，
+      // 未选 textPlaceholder，高 44 整块可点；各分类宽度不一，横向可滚不折行
+      Scroll() {
+        Row() {
+          ForEach(this.tabs, (t: TabItem) => {
+            Text(t.label)
+              .fontSize(14)
+              .fontWeight(this.activeTab === this.tabs.indexOf(t) ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(this.activeTab === this.tabs.indexOf(t) ? this.tk().onSurface : this.tk().textPlaceholder)
+              .height(44)
+              .padding({ left: 10, right: 10 })
+              .border({ width: { bottom: 2 }, color: this.activeTab === this.tabs.indexOf(t) ? this.tk().primary : Color.Transparent })
+              .onClick(() => {
+                this.activeTab = this.tabs.indexOf(t);
+                this.reload();
+              })
+          }, (t: TabItem) => (t.kind === null ? 'all' : t.kind))
+        }
+        .height(44)
       }
-      .width('100%').padding({ left: 12, right: 12, top: 8, bottom: 8 })
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .width('100%')
+      .padding({ left: 6, right: 6 })
       .backgroundColor(this.tk().background)
 
       // 列表
@@ -237,8 +255,8 @@ struct NotifyListPage {
           Column() {
             ForEach(this.spans, (span: GroupSpan) => {
               Text(span.label)
-                .fontSize(11).fontColor(this.tk().primary)
-                .width('100%').padding({ top: 10, bottom: 4 })
+                .fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6)
+                .width('100%').padding({ top: 12, bottom: 6 })
               ForEach(this.records.slice(span.start, span.end), (rec: NotifyRecord) => {
               Column() {
                 Row() {
@@ -248,7 +266,7 @@ struct NotifyListPage {
                     .backgroundColor(this.tk().primary)
                     .borderRadius(4).padding({ left: 6, right: 6, top: 2, bottom: 2 })
                   Text(rec.title)
-                    .fontSize(14).fontWeight(FontWeight.Medium)
+                    .fontSize(15).fontWeight(FontWeight.Medium)
                     .fontColor(this.tk().onSurface)
                     .margin({ left: 8 }).layoutWeight(1)
                     .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -256,30 +274,33 @@ struct NotifyListPage {
 
                 Text(rec.text)
                   .fontSize(13).fontColor(this.tk().onSurfaceVariant)
-                  .margin({ top: 4 }).width('100%')
+                  .margin({ top: 6 }).width('100%')
 
                 Row() {
                   Text(NotifyRecordStore.fmtAt(rec))
                     .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                    .fontFeature('tnum')
                   if (rec.firedMillis > 0) {
                     Text(' · 已发')
                       .fontSize(12).fontColor(this.tk().onSurfaceVariant)
                   } else {
                     Text(' · ' + this.remainText(rec, Date.now()))
                       .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+                      .fontFeature('tnum')
                   }
                 }
-                .width('100%').margin({ top: 4 })
+                .width('100%').margin({ top: 6 })
               }
-              .width('100%').padding(12)
-              .backgroundColor(this.tk().surface2)
-              .borderRadius(10).margin({ bottom: 8 })
+              .width('100%').padding(14)
+              .backgroundColor(this.tk().surface)
+              .border({ width: 1, color: this.tk().outlineVariant })
+              .borderRadius(12).margin({ bottom: 8 })
               .accessibilityText(kindLabel(rec.kind) + '，' + rec.title + '，' + rec.text +
                 (rec.firedMillis > 0 ? '，已发出' : '，' + this.remainText(rec, Date.now())))
               }, (rec: NotifyRecord) => rec.key)
             }, (span: GroupSpan) => span.label + '#' + span.start)
           }
-          .width('100%')
+          .width('100%').padding({ left: 16, right: 16 })
         }
         .width('100%').layoutWeight(1)
         // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

@@ -6,11 +6,14 @@
  * 凭据来自 `aa start --ps` 运行时参数（只进进程内存），页面只展示**脱敏**结果。
  */
 import { Context } from '@kit.AbilityKit';
+import { router } from '@kit.ArkUI';
 import {
   CasProbe, ProbeCreds, mask, getProbeCreds, clearProbeCreds, getSfPending, clearSfPending
 } from '../probe/CasProbe.ts';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 
 const DOMAIN: number = 0x00CC;
 const TAG: string = 'BIT101Probe';
@@ -115,6 +118,13 @@ struct CasProbePage {
   @StorageLink(STORAGE_BOTTOM_INSET) bottomInset: number = 0;
   @StorageLink(STORAGE_LEFT_INSET) leftInset: number = 0;
   @StorageLink(STORAGE_RIGHT_INSET) rightInset: number = 0;
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
+
+  /** 当前配色（语义色见 core/theme/GridTokens.ts）。 */
+  private tk(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
 
   /** 全屏沉浸：顶/底背景延伸到系统栏下，可交互内容用 inset 让位。 */
   private safePadding(): Padding {
@@ -124,30 +134,50 @@ struct CasProbePage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2027-01-01 · 批次 D 补漏）：‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐；右侧「跑阶段A / 跑阶段B」默认胶囊 → 文字钮（13/500，高 44 热区）。
+      // 探针的请求 / 日志 / 结果展示逻辑一行不动。
       Row() {
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('裸协议探针')
-          .fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-        Button('跑阶段A')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Text('跑阶段A')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.runStageA();
           })
-          .margin({ left: 4 })
-        Button('跑阶段B')
+        Text('跑阶段B')
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+          .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
           .onClick(() => {
             this.runStageB();
           })
-          .margin({ left: 8 })
-      }.width('100%').padding(12)
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 4 })
+      .alignItems(VerticalAlign.Center)
 
-      Text(this.hasCreds).fontSize(12).fontColor('#666666')
-        .padding({ left: 12, right: 12, bottom: 4 })
+      Text(this.hasCreds).fontSize(12).fontColor(this.tk().textPlaceholder)
+        .padding({ left: 16, right: 16, bottom: 4 })
 
       Row() {
-        Text(this.status).fontSize(13).layoutWeight(1)
-      }.width('100%').padding({ left: 12, right: 12 })
+        Text(this.status).fontSize(13).fontColor(this.tk().onSurface).layoutWeight(1)
+      }.width('100%').padding({ left: 16, right: 16 })
 
       // 阶段 C：短信验证码输入（仅当有待决二验时显示）
       if (getSfPending() !== null) {
+        // 输入框 R6（surface2 底 r8 高 44）+ 主按钮 R7（primary 底 onPrimary 字 44 r10），保持同一行
         Row() {
           TextInput({ placeholder: '输入短信验证码', text: this.smsCode })
             .type(InputType.Number)
@@ -156,20 +186,25 @@ struct CasProbePage {
               this.smsCode = v;
             })
             .layoutWeight(1)
-            .height(36)
+            .height(44)
+            .borderRadius(8).backgroundColor(this.tk().surface2)
+            .fontSize(14).fontColor(this.tk().onSurface)
           Button('提交验证码')
+            .height(44).borderRadius(10).fontSize(14).fontWeight(FontWeight.Medium)
+            .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
             .onClick(() => {
               this.submitCode();
             })
             .margin({ left: 8 })
-        }.width('100%').padding({ left: 12, right: 12, top: 6, bottom: 6 })
+        }.width('100%').padding({ left: 16, right: 16, top: 6, bottom: 6 })
       }
 
       Text(this.detail)
-        .fontSize(12).fontColor('#888888')
-        .padding({ left: 12, right: 12 }).layoutWeight(1)
+        .fontSize(12).fontColor(this.tk().textPlaceholder)
+        .padding({ left: 16, right: 16 }).layoutWeight(1)
     }
     .width('100%').height('100%')
+    .backgroundColor(this.tk().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

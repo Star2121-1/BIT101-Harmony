@@ -163,6 +163,15 @@ export struct CacheCleanPage {
     }
   }
 
+  /**
+   * 行间 1vp 细线（最后一行不留线）。
+   * ⚠️ 不能把它当 @Builder 的值参数传：test-propbind 禁「@Builder 按值传动态表达式」
+   *   （值参数不随状态刷新），所以在 builder 内用方法现算。
+   */
+  private hasRowDivider(u: CacheUsage): boolean {
+    return this.usages.indexOf(u) < this.usages.length - 1;
+  }
+
   @Builder
   row(u: CacheUsage) {
     Row() {
@@ -192,7 +201,7 @@ export struct CacheCleanPage {
       Column() {
         Row() {
           Text(u.spec.title)
-            .fontSize(14).fontColor(this.tk().onSurface)
+            .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
           if (u.spec.userData) {
             Text('含我的数据')
               .fontSize(9).fontColor(this.tk().onError)
@@ -204,6 +213,7 @@ export struct CacheCleanPage {
             .layoutWeight(1)
           Text(sizeText(u.bytes))
             .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+            .fontFeature('tnum')
         }
         .width('100%')
         Text(u.spec.note)
@@ -214,6 +224,7 @@ export struct CacheCleanPage {
     }
     .width('100%')
     .padding({ top: 12, bottom: 12 })
+    .border({ width: { bottom: this.hasRowDivider(u) ? 1 : 0 }, color: this.tk().outlineVariant })
     .alignItems(VerticalAlign.Top)
     .accessibilityText(u.spec.title + '，' + sizeText(u.bytes) + '，' + u.spec.note +
       (this.isChecked(u.spec.kind) ? '，已选中' : ''))
@@ -233,17 +244,24 @@ export struct CacheCleanPage {
 
   build() {
     Column() {
+      // ── 页头（纸墨重设计 2027-01-01）：‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐 ──
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(40)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => router.back())
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('存储与清理')
-          .fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
       }
-      .width('100%').height(52)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
@@ -263,17 +281,20 @@ export struct CacheCleanPage {
             }
             .width('100%').padding({ left: 14, right: 14 })
             .backgroundColor(this.tk().surface)
+            .border({ width: 1, color: this.tk().outlineVariant })
             .borderRadius(12)
 
             Text('已选 ' + String(this.checked.length) + ' 项 · ' + sizeText(this.selectedBytes()))
               .fontSize(12).fontColor(this.tk().onSurfaceVariant)
+              .fontFeature('tnum')
               .width('100%').margin({ top: 12 })
 
             Button('清理选中项')
-              .width('100%').height(40).margin({ top: 10 })
+              .width('100%').height(44).margin({ top: 10 })
+              .borderRadius(10)
               .backgroundColor(this.tk().primary)
               .fontColor(this.tk().onPrimary)
-              .fontSize(14)
+              .fontSize(14).fontWeight(FontWeight.Medium)
               .enabled(this.checked.length > 0)
               .onClick(() => this.confirmClear())
 
@@ -290,7 +311,7 @@ export struct CacheCleanPage {
           }
         }
         .width('100%')
-        .padding({ left: 14, right: 14 })
+        .padding({ left: 16, right: 16 })
       }
       .layoutWeight(1)
       .align(Alignment.Top)
