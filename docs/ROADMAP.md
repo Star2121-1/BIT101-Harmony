@@ -1,5 +1,18 @@
 # BIT101-S 鸿蒙版迁移路线图（唯一进度权威）
 
+> **2027-01-01 alpha.81~83（versionCode 80→83）UI 重设计「纸墨」：token 折叠、壳换皮、全 51 页收口（⚠️ 真机未验）**：
+> - 起因：用户「UI 就是堆砌、不太好看」→ 三位设计提案（拉姆斯 / 原研哉 / 当代系统化，`ui-review/redesign/{rams,muji,modern}`，对比页 `compare.html`）→ 用户选「C 为骨 + A/B 克制」。
+> - Token（`GridTokens.ts`，一次改全局）：三张 30 字段 palette → 一张纸墨中性表 + 三强调色（brand 北理蓝 `#1B4F9C` / classic 朱 `#B82E19` / warm 松绿 `#1E6B55`）；纸 `#F5F2EC` / 面 `#FFF` / 墨 `#1F1D1A` / 细线 `#E0DBD1` 三套共用；`secondaryContainer=surface2`、`surfaceElevated=surface`、`surfaceVariant=surface2`；亮色 `tertiaryContainer` `#F7E6C4`；`numMd` 28/36/700。**有意偏离 Android 逐值**，`test-gridtokens / test-gridcontrast / test-scheduletint / test-s06-shade` 基线按新契约重写（并解释原因）。
+> - 壳：`TopTabBar` 药丸→下划线页签（48 高，a11y「已选中」）；`BottomNavBar` 去胶囊→白面 + 顶 1vp 细线 + 选中 2vp 短条；`FabColumn` 次按钮 48 描边圆 / 主按钮 56 实心圆；`gridStyle` BUTTON_RADIUS 10 / CHIP_HEIGHT 36 / SNACKBAR_RADIUS 8。
+> - 第一轮主屏：课表（嵌入态周导航条 ‹ › ⋯ + 单颗主 FAB「改课表」；课块柔化 45% + 4vp 课程色条 + 墨字；今日列主色圆日期；去渐变带；时间线改 primary）；我（左对齐身份 + 48 热区图标 + 无底色双栏大数字 + 细线行；自习卡白面细线）；交通（纸面 hero 44 号墨字 + 下划线分段 + 时刻表固定列宽 + 已发车改实色修 2.4:1）；空教室（三层色卡 → 缩进行 + 1vp 细线 + 空闲 3vp 绿条）；外观设置「配色方案」→「强调色」（北理蓝/朱/松绿）。
+> - 第二轮 6 页：DDL（卡片左缘 3vp 紧急度竖条 `cardStripe` + 3 FAB→1 主 FAB + ⋯ 菜单）、设置、话廊（模式 tab 下划线）、成绩（不及格 error + GPA 口径块去染色）、座位（SeatChip 下划线 / SeatMapChip 实心）、座位图页顶栏。
+> - 第三轮长尾 36 页（`ROUND3-SPEC.md`）：独立页全部 R1 页头（‹ 24 号 primary 放 44×44 热区 + a11y「返回」+ 24/700 左对齐标题，替换 `Button('‹ 返回')` 与 28 号返回 + 17/18 粗标题两种旧式）；整块染色卡 → `surface` + 1vp `outlineVariant` + r12；默认 `Button` → 主按钮 44 r10 或文字钮；选中态两套（分段下划线 / 筛选 chip 实心）；探针 3 页补返回与取色函数；`SmsChallengeDialog` `surfaceElevated`→`surface`。
+> - 守卫修正：`tools/check-settings-split.mjs` G-6 由 `body.includes('‹ 返回')` 改为 `Text('‹') && accessibilityText('返回')`（旧断言钉旧文案，被「往注释里写旧文案」绕过）。
+> - 坑：Windows 上 Python 文本模式写文件 → 22 个页面变 CRLF（仓库 `eol=lf`），`test-p1batch` / `test-weektext` 静态断言匹配 `\n` 假红；统一回 LF 后恢复。**以后写仓库文件用二进制或 `newline='\n'`**。
+> - 提交：`e8827f9` alpha.81 + `319cb2b` 班车下划线改 Text 底边 + `4d2ca26` 第二轮 + `8089c4a` 第三轮 + `e8ab449` 第三轮补漏 + `d2c3f07` README 标 HarmonyOS 7 · API 26。
+> - 门：全测 **120/120 套件 6525 断言**、hvigor BUILD SUCCESSFUL；QA 两轮独立验收 PASS；静态扫描 pages（剥注释）`secondaryContainer / surfaceElevated / withAlpha( / '‹ 返回'` = 0，`surfaceVariant` 仅 `SchedulePage:1087`（放假列底色混色，有意保留）。
+> - ⚠️ **真机未验**：设备全程未接入（`hdc list targets` 空），alpha.81~83 无一张截图；R1 观感、44 热区手感、窄屏下划线分段与徽标并排、对比度实测均待上机。落地记录 `ui-review/redesign/IMPLEMENTED.md`。
+
 > **2026-12-18 alpha.80（versionCode 79→80）子组件响应式修复：chip 高亮不跟随 + `@Builder` 值参数不刷新（全仓排查，真机验）**：
 > - 症状：交通页点「发车站点 / 时刻表版本」chip、座位页点 tab/日期/校区/楼层/区域 chip，内容切了但**按钮高亮不变**。
 > - 根因①：子组件 `@Component` 用**普通成员**（无 `@Prop`）收父组件动态值 —— ArkUI 只在创建时取一次。修 `ShuttleChip` / `SeatChip` / `SeatMapChip` 的 `selected` / `label` 为 `@Prop`；`FabColumn.actions` 同样问题（空教室页「回到顶部」滚动后永远不出现）改 `@Prop`（回调保留，真机点齿轮 FAB 进设置页验过）；未用的 `GridChip/GridButton/GridCard/GridBottomTab` 一并补 `@Prop` 防复发。
