@@ -112,25 +112,37 @@ struct CardPage {
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
     Column() {
+      // ── 页头（纸墨重设计 2026-12-19）：‹ 24 号放 44×44 热区 + 24/700 左对齐标题 + 文字钮 ──
       Row() {
-        Button('‹ 返回')
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('一卡通').fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Text('刷新')
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.busy ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 10, right: 6 }).textAlign(TextAlign.Center)
           .onClick(() => {
-            router.back();
+            if (!this.busy) {
+              this.refresh();
+            }
           })
-        Text('一卡通').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Button('刷新').fontSize(13)
-          .enabled(!this.busy)
-          .onClick(() => {
-            this.refresh();
-          })
-      }.width('100%').padding(12)
+      }.width('100%').height(56).padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
           // ── 余额大数 ──
           Text(this.balanceLine())
             .fontSize(28).fontWeight(FontWeight.Bold)
+            .fontFeature('tnum')
             .fontColor(this.stateKind() === 'ok' ? this.tk().onSurface : this.tk().onSurfaceVariant)
             .width('100%').padding({ left: 16, right: 16, top: 8 })
 
@@ -144,7 +156,9 @@ struct CardPage {
             // 取不到：如实说取不到，给重试
             Text('⚠️ 暂时取不到一卡通数据（网络或接口问题）')
               .fontSize(12).fontColor(this.tk().error).width('100%').padding(16)
-            Button('重试').fontSize(13).margin({ top: 8 })
+            Button('重试')
+              .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 8 })
+              .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 this.refresh();
               })
@@ -153,7 +167,7 @@ struct CardPage {
             Text('一卡通会话未建立。登录后即可查看余额。')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').padding(16)
             Button('去一卡通登录')
-              .fontSize(13).margin({ top: 8 })
+              .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 8 })
               .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 router.pushUrl({ url: 'pages/CardLoginPage' }).catch((e: Error) => {
@@ -174,27 +188,30 @@ struct CardPage {
                   Text(entry.label)
                     .fontSize(13).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
                   Text('¥' + entry.value)
-                    .fontSize(13).fontColor(this.tk().onSurface)
+                    .fontSize(13).fontColor(this.tk().onSurface).fontFeature('tnum')
                 }
-                .width('100%').padding(12).margin({ top: 8 })
+                .width('100%').padding(14).margin({ top: 8 })
                 .backgroundColor(this.tk().surface)
-                .borderRadius(10)
+                .border({ width: 1, color: this.tk().outlineVariant })
+                .borderRadius(12)
               }, (entry: CardEntry) => entry.label + '=' + entry.value)
           }
 
           // ── 流水边界说明（#157：Android 探针已证 Web 端 302 到充值页，不伪造原生流水） ──
           Column() {
             Text('消费流水 / 明细')
-              .fontSize(12).fontColor(this.tk().onSurface).width('100%')
+              .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface).width('100%')
             Text('学校的一卡通流水只在 i北理（钉钉）客户端提供，网页端会跳到充值页。这里只显示余额与趋势，不提供流水入口，也不伪造明细。')
               .fontSize(11).fontColor(this.tk().onSurfaceVariant)
               .width('100%').margin({ top: 4 })
           }
-          .width('100%').padding(12).margin({ top: 16 })
-          .backgroundColor(this.tk().surface).borderRadius(10)
+          .width('100%').padding(16).margin({ top: 16 })
+          .backgroundColor(this.tk().surface)
+          .border({ width: 1, color: this.tk().outlineVariant })
+          .borderRadius(12)
           .alignItems(HorizontalAlign.Start)
         }
-        .width('100%').padding({ left: 12, right: 12 })
+        .width('100%').padding({ left: 16, right: 16, bottom: 16 })
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

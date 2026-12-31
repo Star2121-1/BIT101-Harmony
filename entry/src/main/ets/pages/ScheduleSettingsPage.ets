@@ -178,16 +178,18 @@ struct ScheduleSettingsPage {
 
   @Builder
   groupTitle(text: string) {
-    Text(text).fontSize(11).fontColor(this.p().textPlaceholder)
+    Text(text).fontSize(11).fontColor(this.p().textPlaceholder).letterSpacing(0.6)
       .width('100%').padding({ left: 4, top: 18, bottom: 6 })
   }
 
   @Builder
   termChip(label: string, value: string) {
+    // 纸墨重设计 2026-12-26：筛选项 chip 按 R4（选中 primary 底 onPrimary 字 / 未选 surface2 底 onSurfaceVariant 字，
+    // r8 高 32 左右 12 无描边）。selected 判定与 changeTerm 回调原样不动。
     Text(label).fontSize(13)
       .fontColor(this.termOverride === value ? this.p().onPrimary : this.p().onSurfaceVariant)
-      .backgroundColor(this.termOverride === value ? this.p().primary : this.p().background)
-      .borderRadius(14).padding({ left: 14, right: 14, top: 6, bottom: 6 })
+      .backgroundColor(this.termOverride === value ? this.p().primary : this.p().surface2)
+      .borderRadius(8).height(32).padding({ left: 12, right: 12 })
       .margin({ right: 8, bottom: 8 })
       .onClick(() => { this.changeTerm(value); })
   }
@@ -205,21 +207,36 @@ struct ScheduleSettingsPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2026-12-26）：返回 ‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐（不再 16 居中），去掉右侧占位 Text。返回动作 router.back() 原样保留。
       Row() {
-        Text('‹ 返回').fontSize(14).fontColor(this.p().primary).onClick(() => { router.back(); })
-        Text('课程表设置').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
-      }.width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.p().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('课程表设置')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
           this.groupTitle('学期')
           Column() {
             Row() {
-              Text('当前学期').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('当前学期').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(this.termOverride.length > 0 ? this.termOverride : '跟随教务')
-                .fontSize(13).fontColor(this.p().onSurfaceVariant)
+                .fontSize(13).fontColor(this.p().textPlaceholder)
               if (this.termBusy) {
                 LoadingProgress().width(16).height(16)
                   .color(this.p().primary).margin({ left: 6 })
@@ -250,26 +267,30 @@ struct ScheduleSettingsPage {
                 .width('100%').padding({ top: 4 })
             }
             if (this.termList.length === 0 && !this.termBusy && this.termMsg.length === 0) {
-              Button('重新读取学期列表').fontSize(12).height(32).margin({ top: 6 })
-                .width('100%').backgroundColor(this.p().surface2)
-                .fontColor(this.p().onSurfaceVariant)
+              Button('重新读取学期列表').fontSize(14).fontWeight(FontWeight.Medium)
+                .height(44).margin({ top: 6 })
+                .width('100%').backgroundColor(this.p().primary)
+                .fontColor(this.p().onPrimary).borderRadius(10)
                 .onClick(() => { this.loadTermList(); })
             }
-          }.width('100%').padding(12)
-          .backgroundColor(this.p().surface2).borderRadius(12)
+          }.width('100%').padding(16)
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           this.groupTitle('课表显示')
           Column() {
             Row() {
-              Text('课程卡边框').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('课程卡边框').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('课程块四周细边框，默认关').fontSize(11).fontColor(this.p().textPlaceholder)
               Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showBorder })
                 .accessibilityText(switchA11y('课程卡边框', this.displayFlags.showBorder))
                 .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_BORDER, on); })
             }.width('100%').padding({ bottom: 10 })
             Row() {
-              Text('网格分隔线').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('网格分隔线').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('空格的横竖细线，默认开').fontSize(11).fontColor(this.p().textPlaceholder)
               Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showDivider })
                 .accessibilityText(switchA11y('网格分隔线', this.displayFlags.showDivider))
@@ -281,13 +302,15 @@ struct ScheduleSettingsPage {
             //    Android 数据语义分叉（用户在 Android 只关周日，鸿蒙读出来会被覆盖成两天都关）。
             Row() {
               Row() {
-                Text('显示周六').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+                Text('显示周六').fontSize(15).fontWeight(FontWeight.Medium)
+                  .fontColor(this.p().onSurface).layoutWeight(1)
                 Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showSaturday })
                   .accessibilityText(switchA11y('显示周六', this.displayFlags.showSaturday))
                   .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_SATURDAY, on); })
               }.layoutWeight(1)
               Row() {
-                Text('显示周日').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+                Text('显示周日').fontSize(15).fontWeight(FontWeight.Medium)
+                  .fontColor(this.p().onSurface).layoutWeight(1)
                 Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showSunday })
                   .accessibilityText(switchA11y('显示周日', this.displayFlags.showSunday))
                   .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_SUNDAY, on); })
@@ -297,7 +320,8 @@ struct ScheduleSettingsPage {
               .fontSize(11).fontColor(this.p().textPlaceholder).width('100%').padding({ top: 2 })
 
             Row() {
-              Text('高亮今天').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('高亮今天').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('今天那列加底色，默认开').fontSize(11).fontColor(this.p().textPlaceholder)
               Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showHighlightToday })
                 .accessibilityText(switchA11y('高亮今天', this.displayFlags.showHighlightToday))
@@ -305,7 +329,8 @@ struct ScheduleSettingsPage {
             }.width('100%').padding({ top: 10 })
 
             Row() {
-              Text('当前时间线').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('当前时间线').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('网格里一条横线标出现在上到哪儿，默认开').fontSize(11).fontColor(this.p().textPlaceholder)
               Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showCurrentTime })
                 .accessibilityText(switchA11y('当前时间线', this.displayFlags.showCurrentTime))
@@ -313,7 +338,8 @@ struct ScheduleSettingsPage {
             }.width('100%').padding({ top: 10 })
 
             Row() {
-              Text('考试色块').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('考试色块').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Toggle({ type: ToggleType.Checkbox, isOn: this.displayFlags.showExamInfo })
                 .accessibilityText(switchA11y('考试色块', this.displayFlags.showExamInfo))
                 .onChange((on: boolean) => { this.toggleDisplayFlag(KEY_SHOW_EXAM_INFO, on); })
@@ -324,7 +350,8 @@ struct ScheduleSettingsPage {
               .fontSize(11).fontColor(this.p().textPlaceholder).width('100%').padding({ top: 2 })
 
             Row() {
-              Text('课程配色').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('课程配色').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(courseFamilyLabel(this.courseFamily)).fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }.width('100%').padding({ top: 10 })
@@ -346,27 +373,31 @@ struct ScheduleSettingsPage {
                 }, (f: CourseColorFamily) => 'cf_' + f)
               }.width('100%').margin({ top: 8 })
             }
-          }.width('100%').padding(12)
-          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          }.width('100%').padding(16)
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           this.groupTitle('查找')
           Column() {
             Row() {
-              Text('作息时间').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('作息时间').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(this.ttCustom ? '自定义' : '学校官方').fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }.width('100%').padding({ bottom: 10 })
             .onClick(() => { this.push(PAGE_TIME_TABLE); })
 
             Row() {
-              Text('手动改课表').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('手动改课表').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('改 / 藏 / 新增').fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }.width('100%')
             .onClick(() => { this.push(PAGE_OVERLAY); })
-          }.width('100%').padding(12)
-          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          }.width('100%').padding(16)
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           if (this.toast.length > 0) {
@@ -374,7 +405,7 @@ struct ScheduleSettingsPage {
               .width('100%').padding({ top: 8 })
           }
           Text('').height(24)
-        }.width('100%').padding({ left: 12, right: 12 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16 }).alignItems(HorizontalAlign.Start)
       }.width('100%').layoutWeight(1).scrollBar(BarState.Off).align(Alignment.Top)
     }.width('100%').height('100%').backgroundColor(this.p().background)
     .padding(this.safePadding())

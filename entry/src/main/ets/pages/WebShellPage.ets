@@ -14,7 +14,9 @@ import { router, promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { shouldHandOff, isHttpUrl } from '../corelogic/WebNavPolicy.ts';
 import { warn } from '../core/log/BitLog.ts';
-import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import { STORAGE_DARK, STORAGE_PALETTE, getPalette, STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
 
 /** 默认页（拿不到入参时）：延河课堂首页。 */
 const FALLBACK_URL: string = 'https://zy-eclass.bit.edu.cn/';
@@ -22,9 +24,16 @@ const FALLBACK_URL: string = 'https://zy-eclass.bit.edu.cn/';
 @Entry
 @Component
 struct WebShellPage {
+  // 纸墨重设计：页头取色走 gridTokens（只影响壳的配色，Web 容器逻辑不变）。
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
   @State pageUrl: string = FALLBACK_URL;
   @State title: string = '';
   private controller: webview.WebviewController = new webview.WebviewController();
+
+  private tk(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
 
   aboutToAppear(): void {
     try {
@@ -70,18 +79,36 @@ struct WebShellPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 R1）：返回 ‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐、56 高、底 1vp 细线；
+      // 「刷新」改文字钮（13/500 primary、44 高热区），回调仍是 controller.refresh()，Web 容器逻辑一字未动。
       Row() {
-        Button('‹ 返回')
-          .onClick(() => {
-            router.back();
-          })
-        Text(this.title).fontSize(15).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-        Button('刷新').fontSize(13)
-          .onClick(() => {
-            this.controller.refresh();
-          })
-      }.width('100%').padding(12)
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text(this.title)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Column() {
+          Text('刷新')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+        }
+        .height(44).padding({ left: 12, right: 4 }).justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          this.controller.refresh();
+        })
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
+      .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
 
       Web({
         src: this.pageUrl,
@@ -95,6 +122,7 @@ struct WebShellPage {
         .layoutWeight(1)
     }
     .width('100%').height('100%')
+    .backgroundColor(this.tk().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

@@ -73,18 +73,20 @@ export struct WebServicesPage {
   build() {
     Column() {
       Row() {
-        Text('‹ 返回')
-          .fontSize(14).fontColor(this.tk().primary)
-          .onClick(() => {
-            router.back();
-          })
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('网页服务')
-          .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 }).textAlign(TextAlign.Start)
       }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 10, bottom: 4 })
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 }).alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {

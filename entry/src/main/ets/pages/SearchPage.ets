@@ -174,22 +174,23 @@ export struct SearchPage {
   @Builder
   groupTitle(kind: SearchKind, count: number) {
     Row() {
+      // 纸墨 R3 栏目名：11vp 淡墨 + letterSpacing 0.6（原 12 primary）。
       Text(kindLabel(kind))
-        .fontSize(12).fontWeight(FontWeight.Medium)
-        .fontColor(this.tk().primary)
+        .fontSize(11).fontWeight(FontWeight.Medium).letterSpacing(0.6)
+        .fontColor(this.tk().textPlaceholder)
       Text(String(count))
         .fontSize(11).fontColor(this.tk().onSurfaceVariant)
         .margin({ left: 6 })
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 14, bottom: 6 })
+    .padding({ left: 16, right: 16, top: 14, bottom: 6 })
   }
 
   @Builder
   hitRow(hit: SearchHit) {
     Column() {
       Text(hit.doc.title)
-        .fontSize(15).fontColor(this.tk().onSurface)
+        .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       if (hit.doc.subtitle.length > 0) {
@@ -200,8 +201,10 @@ export struct SearchPage {
       }
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
     .alignItems(HorizontalAlign.Start)
+    // 纸墨：结果行之间用 1vp 细线分隔（不再裸贴在纸面上）。
+    .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
     // 无障碍：整行可读（标题 + 副标题 + 类型），否则读屏只念标题
     .accessibilityText(hit.doc.title +
       (hit.doc.subtitle.length > 0 ? '，' + hit.doc.subtitle : '') +
@@ -222,26 +225,31 @@ export struct SearchPage {
 
   build() {
     Column() {
-      // 顶栏
+      // 页头（纸墨重设计 R1）：返回 ‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐、56 高、不设底。
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(40)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => router.back())
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => router.back())
         Text('搜索')
-          .fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
       }
-      .width('100%').height(52)
-      .backgroundColor(this.tk().background)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
-      // 搜索框
+      // 搜索框（纸墨 R6：surface2 底、r8、高 44、无边框）
       Search({ value: this.query, placeholder: '课程 / 作业 / 楼栋' })
         .width('100%')
-        .height(40)
-        .margin({ left: 12, right: 12 })
-        .backgroundColor(this.tk().surfaceVariant)
+        .height(44)
+        .margin({ left: 16, right: 16 })
+        .backgroundColor(this.tk().surface2)
+        .borderRadius(8)
         .placeholderColor(this.tk().onSurfaceVariant)
         .fontColor(this.tk().onSurface)
         .onChange((v: string) => this.onQuery(v))
@@ -272,7 +280,7 @@ export struct SearchPage {
       } else {
         Text(this.resultLine())
           .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding({ left: 12, right: 12, top: 8 })
+          .width('100%').padding({ left: 16, right: 16, top: 8 })
         Scroll() {
           Column() {
             ForEach(this.groups, (g: SearchGroup) => {

@@ -154,7 +154,7 @@ struct FreeClassroomSettingsPage {
 
   @Builder
   groupTitle(text: string) {
-    Text(text).fontSize(11).fontColor(this.p().textPlaceholder)
+    Text(text).fontSize(11).fontColor(this.p().textPlaceholder).letterSpacing(0.6)
       .width('100%').padding({ left: 4, top: 18, bottom: 6 })
   }
 
@@ -171,19 +171,34 @@ struct FreeClassroomSettingsPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2026-12-26）：返回 ‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐（不再 16 居中），去掉右侧占位 Text。返回动作 router.back() 原样保留。
       Row() {
-        Text('‹ 返回').fontSize(14).fontColor(this.p().primary).onClick(() => { router.back(); })
-        Text('空教室查询设置').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
-      }.width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.p().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('空教室查询设置')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
           this.groupTitle('空教室')
           Column() {
             Row() {
-              Text('空教室默认校区').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('空教室默认校区').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(this.campusName.length > 0 ? this.campusName : '未设置（默认良乡）')
                 .fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
@@ -215,7 +230,8 @@ struct FreeClassroomSettingsPage {
             }
 
             Row() {
-              Text('隐藏当前不空闲的教室').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('隐藏当前不空闲的教室').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Toggle({ type: ToggleType.Checkbox, isOn: this.hideBusyClassroom })
                 .accessibilityText(switchA11y('隐藏当前不空闲的教室', this.hideBusyClassroom))
                 .onChange((on: boolean) => { this.toggleHideBusy(on); })
@@ -223,7 +239,8 @@ struct FreeClassroomSettingsPage {
             .border({ width: { top: 0.5 }, color: this.p().outlineVariant })
 
             Row() {
-              Text('空闲时段阈值').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('空闲时段阈值').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(this.freeMinutes + ' 分钟').fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }.width('100%').padding({ top: 10 })
@@ -236,16 +253,21 @@ struct FreeClassroomSettingsPage {
               Row() {
                 Text('不大于此值的空闲时段将被忽略')
                   .fontSize(11).fontColor(this.p().onSurfaceVariant).layoutWeight(1)
-                TextInput({ text: this.minutesDraft }).width(64).height(32)
+                // 纸墨重设计 2026-12-26：输入框按 R6（surface2 底、r8、高 44、无边框、14 号）。
+                TextInput({ text: this.minutesDraft }).width(72).height(44).fontSize(14)
                   .type(InputType.Number)
+                  .backgroundColor(this.p().surface2).borderRadius(8)
                   .onChange((v: string) => { this.minutesDraft = v; })
-                Text('保存').fontSize(13).fontColor(this.p().primary)
-                  .padding({ left: 8 })
+                // 「保存」→ 文字钮（primary 13/Medium，44 高热区）；saveMinutes 回调原样不动。
+                Text('保存').fontSize(13).fontWeight(FontWeight.Medium)
+                  .fontColor(this.p().primary)
+                  .height(44).padding({ left: 12, right: 4 }).textAlign(TextAlign.Center)
                   .onClick(() => { this.saveMinutes(); })
               }.width('100%').padding({ top: 8 })
             }
-          }.width('100%').padding(12)
-          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          }.width('100%').padding(16)
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           if (this.toast.length > 0) {
@@ -253,7 +275,7 @@ struct FreeClassroomSettingsPage {
               .width('100%').padding({ top: 8 })
           }
           Text('').height(24)
-        }.width('100%').padding({ left: 12, right: 12 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16 }).alignItems(HorizontalAlign.Start)
       }.width('100%').layoutWeight(1).scrollBar(BarState.Off).align(Alignment.Top)
     }.width('100%').height('100%').backgroundColor(this.p().background)
     .padding(this.safePadding())

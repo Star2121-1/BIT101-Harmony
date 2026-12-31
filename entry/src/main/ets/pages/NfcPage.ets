@@ -567,37 +567,38 @@ struct NfcPage {
   /** ④ 区块的 5 个读卡模式按钮（顺序与文案真机验过，别动）。 */
   @Builder
   modeButtons() {
+    // 纸墨 R4 筛选 chip 样式：选中 primary 底 onPrimary 字；未选 surface2 底 onSurfaceVariant 字；r8、无描边。
     Column() {
       Row() {
         Button('快速读名片')
-          .fontSize(11).layoutWeight(1).height(36)
+          .fontSize(11).layoutWeight(1).height(40).borderRadius(8)
           .backgroundColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
             ? this.tk().primary : this.tk().surface2)
           .fontColor(!this.authMode && !this.deepMode && !this.classicMode && !this.firstRoundMode
-            ? this.tk().onPrimary : this.tk().onSurface)
+            ? this.tk().onPrimary : this.tk().onSurfaceVariant)
           .onClick(() => {
             this.authMode = false; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
           })
         Button('研究 6982')
-          .fontSize(11).layoutWeight(1).height(36).margin({ left: 4 })
+          .fontSize(11).layoutWeight(1).height(40).borderRadius(8).margin({ left: 4 })
           .backgroundColor(this.authMode ? this.tk().primary : this.tk().surface2)
-          .fontColor(this.authMode ? this.tk().onPrimary : this.tk().onSurface)
+          .fontColor(this.authMode ? this.tk().onPrimary : this.tk().onSurfaceVariant)
           .onClick(() => {
             this.authMode = true; this.deepMode = false; this.classicMode = false; this.firstRoundMode = false;
           })
       }.width('100%')
       Row() {
         Button('深度 dump')
-          .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
+          .fontSize(11).layoutWeight(1).height(40).borderRadius(8).margin({ top: 6 })
           .backgroundColor(this.deepMode ? this.tk().primary : this.tk().surface2)
-          .fontColor(this.deepMode ? this.tk().onPrimary : this.tk().onSurface)
+          .fontColor(this.deepMode ? this.tk().onPrimary : this.tk().onSurfaceVariant)
           .onClick(() => {
             this.deepMode = true; this.authMode = false; this.classicMode = false; this.firstRoundMode = false;
           })
         Button('Classic dump')
-          .fontSize(11).layoutWeight(1).height(36).margin({ top: 6, left: 4 })
+          .fontSize(11).layoutWeight(1).height(40).borderRadius(8).margin({ top: 6, left: 4 })
           .backgroundColor(this.classicMode ? this.tk().primary : this.tk().surface2)
-          .fontColor(this.classicMode ? this.tk().onPrimary : this.tk().onSurface)
+          .fontColor(this.classicMode ? this.tk().onPrimary : this.tk().onSurfaceVariant)
           .onClick(() => {
             this.classicMode = true; this.authMode = false; this.deepMode = false; this.firstRoundMode = false;
           })
@@ -605,9 +606,9 @@ struct NfcPage {
       Row() {
         // F05-04：独立基础轮按钮，绝不并入 quickScan 自动路径
         Button('基础轮（PSE/SFI）')
-          .fontSize(11).layoutWeight(1).height(36).margin({ top: 6 })
+          .fontSize(11).layoutWeight(1).height(40).borderRadius(8).margin({ top: 6 })
           .backgroundColor(this.firstRoundMode ? this.tk().primary : this.tk().surface2)
-          .fontColor(this.firstRoundMode ? this.tk().onPrimary : this.tk().onSurface)
+          .fontColor(this.firstRoundMode ? this.tk().onPrimary : this.tk().onSurfaceVariant)
           .onClick(() => {
             this.firstRoundMode = true; this.authMode = false; this.deepMode = false; this.classicMode = false;
           })
@@ -655,19 +656,36 @@ struct NfcPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 R1）：返回 ‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐、56 高；
+      // 「刷新」改文字钮（13/500 primary、44 高热区），回调（refreshCap + refreshTap）一字未动。
       Row() {
-        Button('‹ 返回')
-          .onClick(() => {
-            router.back();
-          })
-        Text('NFC 校园卡').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Button('刷新').fontSize(13)
-          .onClick(() => {
-            this.refreshCap();
-            this.refreshTap();
-          })
-      }.width('100%').padding(12)
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('NFC 校园卡')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Column() {
+          Text('刷新')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+        }
+        .height(44).padding({ left: 12, right: 4 }).justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          this.refreshCap();
+          this.refreshTap();
+        })
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
@@ -686,7 +704,8 @@ struct NfcPage {
               .fontSize(11).fontColor(this.tk().onSurfaceVariant)
           }
           .width('100%').padding(14)
-          .backgroundColor(this.tk().surface).borderRadius(10)
+          .backgroundColor(this.tk().surface).borderRadius(12)
+          .border({ width: 1, color: this.tk().outlineVariant })
           Text(this.capHint())
             .fontSize(12).fontColor(this.tk().onSurfaceVariant)
             .width('100%').padding({ top: 8 })
@@ -717,8 +736,10 @@ struct NfcPage {
                 .fontSize(10).fontColor(this.tk().textPlaceholder)
                 .width('100%').margin({ top: 6 })
             }
-            .width('100%').padding(12)
-            .backgroundColor(this.tk().secondaryContainer).borderRadius(10)
+            .width('100%').padding(14)
+            // 纸墨 R2：不再铺 secondaryContainer 整块染色 —— 已认下的卡 = 白卡 + 1vp 细线 + r12。
+            .backgroundColor(this.tk().surface).borderRadius(12)
+            .border({ width: 1, color: this.tk().outlineVariant })
           } else {
             Column() {
               Text('还没认下你的卡').fontSize(13).fontWeight(FontWeight.Medium)
@@ -727,8 +748,9 @@ struct NfcPage {
                 .fontSize(12).fontColor(this.tk().onSurfaceVariant)
                 .width('100%').margin({ top: 6 })
             }
-            .width('100%').padding(12)
-            .backgroundColor(this.tk().surface).borderRadius(10)
+            .width('100%').padding(14)
+            .backgroundColor(this.tk().surface).borderRadius(12)
+            .border({ width: 1, color: this.tk().outlineVariant })
             .alignItems(HorizontalAlign.Start)
           }
 
@@ -765,7 +787,8 @@ struct NfcPage {
               .fontSize(12).fontColor(this.tk().onSurfaceVariant)
               .width('100%').padding({ top: 6 })
             TextInput({ text: this.studentIdInput, placeholder: '如 2020241355' })
-              .fontSize(14).width('100%').height(40)
+              .fontSize(14).width('100%').height(44)
+              .backgroundColor(this.tk().surface2).borderRadius(8)
               .onChange((v: string) => {
                 this.onStudentIdChange(v);
               })
@@ -777,7 +800,7 @@ struct NfcPage {
             this.modeHints()
 
             Button(this.scanning ? '停止读卡' : '开始读卡')
-              .fontSize(14).width('100%').height(42).margin({ top: 14 })
+              .fontSize(14).fontWeight(FontWeight.Medium).width('100%').height(44).borderRadius(10).margin({ top: 14 })
               .backgroundColor(this.scanning ? this.tk().surface2 : this.tk().primary)
               .fontColor(this.scanning ? this.tk().onSurface : this.tk().onPrimary)
               .onClick(() => {
@@ -904,8 +927,9 @@ struct NfcPage {
                       .width('100%').padding({ top: 6 })
                   }
                 }
-                .width('100%').padding(12)
-                .backgroundColor(this.tk().surface).borderRadius(10).margin({ top: 8 })
+                .width('100%').padding(14)
+                .backgroundColor(this.tk().surface).borderRadius(12).margin({ top: 8 })
+                .border({ width: 1, color: this.tk().outlineVariant })
               } else if (!this.probing) {
                 Text('没认出姓名/学号。快速读只扫低区文件 0001~001F，换批次卡可能落在别处。')
                   .fontSize(11).fontColor(this.tk().onSurfaceVariant)
@@ -926,7 +950,8 @@ struct NfcPage {
                   }
                 }
                 .width('100%').padding(6)
-                .backgroundColor(this.tk().surface).borderRadius(6).margin({ top: 4 })
+                .backgroundColor(this.tk().surface).borderRadius(8).margin({ top: 4 })
+                .border({ width: 1, color: this.tk().outlineVariant })
               }, (l: ProbeLine, idx: number) => 'probe-' + idx + '-' + l.sw)
             }
 
@@ -953,7 +978,8 @@ struct NfcPage {
                     .fontSize(9).fontColor(this.tk().onSurfaceVariant).padding({ top: 2 })
                 }
                 .width('100%').padding(6)
-                .backgroundColor(this.tk().surface).borderRadius(6).margin({ top: 4 })
+                .backgroundColor(this.tk().surface).borderRadius(8).margin({ top: 4 })
+                .border({ width: 1, color: this.tk().outlineVariant })
               }, (l: ProbeLine, idx: number) => 'first-' + idx + '-' + l.sw)
             }
 
@@ -1018,7 +1044,8 @@ struct NfcPage {
                   }
                 }
                 .width('100%').padding(6)
-                .backgroundColor(this.tk().surface).borderRadius(6).margin({ top: 4 })
+                .backgroundColor(this.tk().surface).borderRadius(8).margin({ top: 4 })
+                .border({ width: 1, color: this.tk().outlineVariant })
               }, (l: DumpLine, idx: number) => 'deep-' + idx + '-' + l.sw)
               Text('只发只读命令；6982 认证门记录后跳过，不认证、不破密钥、不猜门后内容。')
                 .fontSize(11).fontColor(this.tk().onSurfaceVariant)
@@ -1058,7 +1085,8 @@ struct NfcPage {
                   }
                 }
                 .width('100%').padding(6)
-                .backgroundColor(this.tk().surface).borderRadius(6).margin({ top: 4 })
+                .backgroundColor(this.tk().surface).borderRadius(8).margin({ top: 4 })
+                .border({ width: 1, color: this.tk().outlineVariant })
               }, (l: ClassicLine, idx: number) => 'classic-' + idx + '-' + l.sector + '-' + l.block)
               Text('只用默认密钥 KeyA；认证失败跳过、不试其他密钥；只读块，不写块、不写 NDEF。')
                 .fontSize(11).fontColor(this.tk().onSurfaceVariant)
@@ -1082,7 +1110,7 @@ struct NfcPage {
             .fontSize(11).fontColor(this.tk().onSurfaceVariant)
             .width('100%').padding({ top: 22, bottom: 12 })
         }
-        .width('100%').padding({ left: 12, right: 12, top: 8 })
+        .width('100%').padding({ left: 16, right: 16, top: 8 })
       }
       .layoutWeight(1)
       .align(Alignment.Top)

@@ -211,8 +211,9 @@ export struct CampusMapPage {
       .fontSize(13)
       .fontColor(this.campus === name ? this.tk().onPrimary : this.tk().onSurfaceVariant)
       .backgroundColor(this.campus === name ? this.tk().primary : this.tk().surface2)
-      .borderRadius(14)
-      .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+      // 纸墨 R4 筛选 chip：r8、无描边、左右 12（选中 primary 底 onPrimary 字）。
+      .borderRadius(8)
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
       .margin({ right: 8 })
       .accessibilityText('校区 ' + name + (this.campus === name ? '，已选中' : ''))
       .onClick(() => {
@@ -222,11 +223,22 @@ export struct CampusMapPage {
       })
   }
 
+  /**
+   * 楼栋卡描边（纸墨重设计）：选中整圈 2vp `primary`（不再铺 `primaryContainer` 整卡染色）；
+   * 未选 1vp `outlineVariant` 细线。
+   */
+  private cardBorder(card: BuildingCard): BorderOptions {
+    if (this.selected !== null && this.selected.name === card.name) {
+      return { width: 2, color: this.tk().primary };
+    }
+    return { width: 1, color: this.tk().outlineVariant };
+  }
+
   @Builder
   buildingCard(card: BuildingCard) {
     Column() {
       Text(card.name)
-        .fontSize(14).fontColor(this.tk().onSurface)
+        .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
       Text(card.courses.length > 0 ? '本机课表 ' + String(card.courses.length) + ' 门' : '课表里没有这栋楼的课')
@@ -238,9 +250,9 @@ export struct CampusMapPage {
     .padding(12)
     .margin({ bottom: 10 })
     .alignItems(HorizontalAlign.Start)
-    .backgroundColor(this.selected !== null && this.selected.name === card.name
-      ? this.tk().primaryContainer : this.tk().surface)
+    .backgroundColor(this.tk().surface)
     .borderRadius(12)
+    .border(this.cardBorder(card))
     .accessibilityText(card.name + '，' + card.campus +
       (card.courses.length > 0 ? '，本机课表 ' + card.courses.length + ' 门课' : '，本机课表没有'))
     .onClick(() => {
@@ -262,32 +274,37 @@ export struct CampusMapPage {
 
   build() {
     Column() {
-      // 顶栏
+      // 页头（纸墨重设计 R1）：返回 ‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐、56 高、不设底。
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(40)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => router.back())
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => router.back())
         Text('校园楼栋')
-          .fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
         Text(String(this.cards.length) + ' 栋')
           .fontSize(12).fontColor(this.tk().onSurfaceVariant)
-          .margin({ right: 14 })
       }
-      .width('100%').height(52)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       // 说明（诚实：这不是地图）
       Text('楼栋索引（不是地图）：坐标来自 OpenStreetMap，精度约 31 米，同栋不同翼会重合，因此按目录列出。')
         .fontSize(11).fontColor(this.tk().textPlaceholder)
-        .width('100%').padding({ left: 14, right: 14, bottom: 6 })
+        .width('100%').padding({ left: 16, right: 16, bottom: 6 })
 
-      // 搜索
+      // 搜索（纸墨 R6：surface2 底、r8、高 44、无描边）
       Search({ value: this.query, placeholder: '搜楼栋（文萃 / 图书馆…）' })
-        .width('100%').height(38)
-        .margin({ left: 14, right: 14 })
-        .backgroundColor(this.tk().surfaceVariant)
+        .width('100%').height(44)
+        .margin({ left: 16, right: 16 })
+        .backgroundColor(this.tk().surface2)
+        .borderRadius(8)
         .placeholderColor(this.tk().onSurfaceVariant)
         .fontColor(this.tk().onSurface)
         .onChange((v: string) => {
@@ -302,12 +319,12 @@ export struct CampusMapPage {
         }, (c: CampusCenter) => c.name)
       }
       .width('100%')
-      .padding({ left: 14, right: 14, top: 10, bottom: 6 })
+      .padding({ left: 16, right: 16, top: 10, bottom: 6 })
 
       if (this.note.length > 0) {
         Text(this.note)
           .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding({ left: 14, right: 14, bottom: 6 })
+          .width('100%').padding({ left: 16, right: 16, bottom: 6 })
       }
 
       // 楼栋列表
@@ -324,7 +341,7 @@ export struct CampusMapPage {
                   .fontSize(12).fontColor(this.tk().onSurfaceVariant)
                   .width('100%').padding({ left: 24, right: 24, top: 8 })
                 Button('在系统地图查看校区')
-                  .fontSize(13).height(36).margin({ top: 14 })
+                  .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 14 })
                   .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
                   .onClick(() => this.openCampusInMap())
               }
@@ -362,23 +379,25 @@ export struct CampusMapPage {
               }
               Row() {
                 Button('在系统地图中打开')
-                  .height(34).fontSize(13)
+                  .height(44).fontSize(14).fontWeight(FontWeight.Medium).borderRadius(10)
                   .backgroundColor(this.tk().primary)
                   .fontColor(this.tk().onPrimary)
                   .onClick(() => this.openInSystemMap(this.selected!))
-                Button('关闭')
-                  .height(34).fontSize(13).margin({ left: 10 })
-                  .backgroundColor(this.tk().surface2)
-                  .fontColor(this.tk().onSurfaceVariant)
-                  .onClick(() => {
-                    this.selected = null;
-                  })
+                Column() {
+                  Text('关闭')
+                    .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+                }
+                .height(44).padding({ left: 12, right: 12 }).justifyContent(FlexAlign.Center)
+                .onClick(() => {
+                  this.selected = null;
+                })
               }
               .width('100%').margin({ top: 12 })
             }
-            .width('100%').padding(14).margin({ top: 10, bottom: 16 })
+            .width('100%').padding(16).margin({ top: 10, bottom: 16 })
             .alignItems(HorizontalAlign.Start)
-            .backgroundColor(this.tk().surfaceVariant)
+            .backgroundColor(this.tk().surface)
+            .border({ width: 1, color: this.tk().outlineVariant })
             .borderRadius(12)
           }
 
@@ -388,7 +407,7 @@ export struct CampusMapPage {
             .width('100%').padding({ top: 8, bottom: 24 })
         }
         .width('100%')
-        .padding({ left: 14, right: 14 })
+        .padding({ left: 16, right: 16 })
       }
       .layoutWeight(1)
       .align(Alignment.Top)

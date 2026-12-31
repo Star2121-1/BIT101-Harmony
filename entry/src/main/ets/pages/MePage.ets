@@ -320,11 +320,14 @@ export struct MePage {
       // 纸墨重设计：图标 19vp 无热区 → 每颗 48×48 命中区（无障碍硬线）。
       Row() {
         if (!this.isEmbedded) {
-          Text('‹ 返回')
-            .fontSize(14).fontColor(this.p().primary)
-            .onClick(() => {
-              router.back();
-            })
+          Column() {
+            Text('‹').fontSize(24).fontColor(this.p().primary)
+          }
+          .width(44).height(44).justifyContent(FlexAlign.Center)
+          .accessibilityText('返回')
+          .onClick(() => {
+            router.back();
+          })
         } else {
           Text('我')
             .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)

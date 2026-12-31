@@ -172,7 +172,7 @@ struct DdlSettingsPage {
 
   @Builder
   groupTitle(text: string) {
-    Text(text).fontSize(11).fontColor(this.p().textPlaceholder)
+    Text(text).fontSize(11).fontColor(this.p().textPlaceholder).letterSpacing(0.6)
       .width('100%').padding({ left: 4, top: 18, bottom: 6 })
   }
 
@@ -189,54 +189,76 @@ struct DdlSettingsPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2026-12-26）：返回 ‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐（不再 16 居中），去掉右侧占位 Text。返回动作 router.back() 原样保留。
       Row() {
-        Text('‹ 返回').fontSize(14).fontColor(this.p().primary).onClick(() => { router.back(); })
-        Text('作业与 DDL').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
-      }.width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.p().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('作业与 DDL')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
           this.groupTitle('作业来源')
           Column() {
             Row() {
-              Text('延河课堂').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('延河课堂').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(this.ddlEclass ? '开' : '关').fontSize(13)
                 .fontColor(this.ddlEclass ? this.p().onPrimary : this.p().onSurfaceVariant)
                 .backgroundColor(this.ddlEclass ? this.p().primary : this.p().surface2)
-                .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
+                .borderRadius(8).padding({ left: 12, right: 12, top: 6, bottom: 6 })
             }.width('100%').padding({ bottom: 8 })
             .onClick(() => { this.toggleDdlSource('eclass'); })
 
             Row() {
-              Text('本地新增').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('本地新增').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text(this.ddlLocal ? '开' : '关').fontSize(13)
                 .fontColor(this.ddlLocal ? this.p().onPrimary : this.p().onSurfaceVariant)
                 .backgroundColor(this.ddlLocal ? this.p().primary : this.p().surface2)
-                .borderRadius(10).padding({ left: 12, right: 12, top: 4, bottom: 4 })
+                .borderRadius(8).padding({ left: 12, right: 12, top: 6, bottom: 6 })
             }.width('100%').padding({ bottom: 8 })
             .onClick(() => { this.toggleDdlSource('local'); })
 
             Row() {
-              Text('乐学').fontSize(14).fontColor(this.p().onSurfaceVariant).layoutWeight(1)
-              Text('本版不提供（接口未验证）').fontSize(11).fontColor(this.p().onSurfaceVariant)
+              Text('乐学').fontSize(15).fontColor(this.p().onSurfaceVariant).layoutWeight(1)
+              Text('本版不提供（接口未验证）').fontSize(11).fontColor(this.p().textPlaceholder)
             }.width('100%').padding({ bottom: 4 })
-          }.width('100%').padding(12)
+          }.width('100%').padding(16)
           .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           this.groupTitle('延河课堂')
           Column() {
             Row() {
               Column() {
-                Text('重新拉取作业').fontSize(14).fontColor(this.p().onSurface)
+                Text('重新拉取作业').fontSize(15).fontWeight(FontWeight.Medium)
+                  .fontColor(this.p().onSurface)
                 Text(this.eclassSyncLine.length > 0 ? this.eclassSyncLine
                   : '从课程中心同步；已勾选的「已完成」会保留')
-                  .fontSize(11).fontColor(this.p().onSurfaceVariant)
+                  .fontSize(12).fontColor(this.p().onSurfaceVariant)
                   .width('100%').padding({ top: 2 })
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-              Button(this.eclassSyncBusy ? '拉取中…' : '拉取').height(28).fontSize(11)
+              // 纸墨重设计 2026-12-26：默认灰底胶囊按钮 → 文字钮（primary 13/Medium，44 高热区；busy 用 textDisabled）。
+              Button(this.eclassSyncBusy ? '拉取中…' : '拉取')
+                .fontSize(13).fontWeight(FontWeight.Medium).height(44)
+                .backgroundColor(Color.Transparent)
+                .fontColor(this.eclassSyncBusy ? this.p().textDisabled : this.p().primary)
                 .enabled(!this.eclassSyncBusy).margin({ left: 8 })
                 .onClick(() => { this.pullEclassDdl(); })
             }.width('100%').padding({ bottom: 10 })
@@ -245,19 +267,26 @@ struct DdlSettingsPage {
 
             Row() {
               Column() {
-                Text('会话状态').fontSize(14).fontColor(this.p().onSurface)
-                Text(this.eclassStateText()).fontSize(11).fontColor(this.p().onSurfaceVariant)
+                Text('会话状态').fontSize(15).fontWeight(FontWeight.Medium)
+                  .fontColor(this.p().onSurface)
+                Text(this.eclassStateText()).fontSize(12).fontColor(this.p().onSurfaceVariant)
                   .width('100%').padding({ top: 2 })
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-              Button('重新检查').height(28).fontSize(11)
+              Button('重新检查')
+                .fontSize(13).fontWeight(FontWeight.Medium).height(44)
+                .backgroundColor(Color.Transparent)
+                .fontColor(this.eclassChecking ? this.p().textDisabled : this.p().primary)
                 .enabled(!this.eclassChecking).margin({ left: 8 })
                 .onClick(() => {
                   this.eclassReturnNotice = '';
                   this.checkEclassSession();
                 })
               if (this.eclassState !== 1) {
-                Button('去登录').height(28).fontSize(11)
-                  .enabled(!this.eclassChecking).margin({ left: 8 })
+                Button('去登录')
+                  .fontSize(13).fontWeight(FontWeight.Medium).height(44)
+                  .backgroundColor(Color.Transparent)
+                  .fontColor(this.eclassChecking ? this.p().textDisabled : this.p().primary)
+                  .enabled(!this.eclassChecking).margin({ left: 4 })
                   .onClick(() => { this.openEclassLogin(); })
               }
             }.width('100%').padding({ top: 6 })
@@ -268,29 +297,33 @@ struct DdlSettingsPage {
                 .width('100%').padding({ top: 8 })
             }
             Text('状态来自真实请求：先同步 Web 里的会话，失败自动重试一次')
-              .fontSize(10).fontColor(this.p().textPlaceholder)
+              .fontSize(11).fontColor(this.p().textPlaceholder)
               .width('100%').padding({ top: 8 })
-          }.width('100%').padding(12)
+          }.width('100%').padding(16)
           .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           this.groupTitle('查找')
           Column() {
             Row() {
-              Text('作业（DDL）').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('作业（DDL）').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('延河课堂').fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }.width('100%').padding({ bottom: 10 })
             .onClick(() => { this.push(PAGE_DDL); })
 
             Row() {
-              Text('课程动态').fontSize(14).fontColor(this.p().onSurface).layoutWeight(1)
+              Text('课程动态').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.p().onSurface).layoutWeight(1)
               Text('延河课堂').fontSize(13).fontColor(this.p().textPlaceholder)
               Text(' ›').fontSize(13).fontColor(this.p().textPlaceholder)
             }.width('100%')
             .onClick(() => { this.push(PAGE_ECLASS_ACTIVITY); })
-          }.width('100%').padding(12)
-          .backgroundColor(this.p().secondaryContainer).borderRadius(12)
+          }.width('100%').padding(16)
+          .backgroundColor(this.p().surface).borderRadius(12)
+          .border({ width: 1, color: this.p().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           if (this.toast.length > 0) {
@@ -298,7 +331,7 @@ struct DdlSettingsPage {
               .width('100%').padding({ top: 8 })
           }
           Text('').height(24)
-        }.width('100%').padding({ left: 12, right: 12 }).alignItems(HorizontalAlign.Start)
+        }.width('100%').padding({ left: 16, right: 16 }).alignItems(HorizontalAlign.Start)
       }.width('100%').layoutWeight(1).scrollBar(BarState.Off).align(Alignment.Top)
     }.width('100%').height('100%').backgroundColor(this.p().background)
     .padding(this.safePadding())

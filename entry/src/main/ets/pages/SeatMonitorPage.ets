@@ -173,42 +173,65 @@ struct TaskMonitorCard {
       if (needsUserConfirm(this.task.status)) {
         Row() {
           Button('去预约')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .height(44)
+            .borderRadius(10)
             .backgroundColor(this.tk().primary)
             .fontColor(this.tk().onPrimary)
             .enabled(!this.busy)
             .onClick(() => this.onConfirm?.(this.task.id));
-          Button('取消')
+          Text('取消')
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
             .fontColor(this.tk().error)
-            .backgroundColor('#00000000')
+            .height(44)
+            .padding({ left: 10, right: 10 })
+            .textAlign(TextAlign.Center)
+            .margin({ left: 4 })
             .onClick(() => this.onCancel?.(this.task.id));
         }
         .width('100%')
         .justifyContent(FlexAlign.Start)
+        .alignItems(VerticalAlign.Center)
         .margin({ top: 10 });
       } else if (this.task.status === TaskStatus.RUNNING && !this.foreground) {
         Button('继续监控')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .height(44)
+          .borderRadius(10)
           .backgroundColor(this.tk().primary)
           .fontColor(this.tk().onPrimary)
           .enabled(!this.busy)
           .onClick(() => this.onResume?.(this.task.id))
           .margin({ top: 10 });
       } else if (isActiveStatus(this.task.status)) {
-        Button('取消监控')
+        Text('取消监控')
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
           .fontColor(this.tk().error)
-          .backgroundColor('#00000000')
-          .onClick(() => this.onCancel?.(this.task.id))
-          .margin({ top: 10 });
+          .height(44)
+          .padding({ left: 10, right: 10 })
+          .textAlign(TextAlign.Center)
+          .margin({ top: 10 })
+          .onClick(() => this.onCancel?.(this.task.id));
       } else {
-        Button('删除记录')
+        Text('删除记录')
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
           .fontColor(this.tk().onSurfaceVariant)
-          .backgroundColor('#00000000')
-          .onClick(() => this.onDelete?.(this.task.id))
-          .margin({ top: 10 });
+          .height(44)
+          .padding({ left: 10, right: 10 })
+          .textAlign(TextAlign.Center)
+          .margin({ top: 10 })
+          .onClick(() => this.onDelete?.(this.task.id));
       }
     }
     .width('100%')
     .padding(14)
     .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
     .borderRadius(12)
     .margin({ bottom: 10 });
   }
@@ -322,19 +345,26 @@ struct SeatMonitorPage {
 
   build() {
     Column() {
-      // 顶栏
+      // ── 页头（纸墨重设计 2026-12-19）：‹ 24 号放 44×44 热区 + 24/700 左对齐标题 ──
       Row() {
-        Button('‹ 返回')
-          .onClick(() => router.back());
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => router.back());
         Text('座位监控')
-          .fontSize(16)
+          .fontSize(24)
           .fontWeight(FontWeight.Bold)
+          .fontColor(this.tk().onSurface)
           .layoutWeight(1)
-          .textAlign(TextAlign.Center);
-        Text('').width(48);
+          .margin({ left: 2 })
+          .textAlign(TextAlign.Start);
       }
       .width('100%')
-      .padding(12);
+      .height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center);
 
       // 状态条（M9-8 验收点：明确提示前台监控 / 后台暂停）
       if (!this.foreground) {
@@ -365,8 +395,9 @@ struct SeatMonitorPage {
         }
         .width('100%')
         .padding(10)
-        .backgroundColor(this.tk().surfaceVariant)
-        .margin({ left: 12, right: 12, top: 4, bottom: 4 });
+        .backgroundColor(this.tk().surface2)
+        .borderRadius(8)
+        .margin({ left: 16, right: 16, top: 4, bottom: 4 });
       }
 
       Scroll() {
@@ -398,7 +429,7 @@ struct SeatMonitorPage {
           }
         }
         .width('100%')
-        .padding(12);
+        .padding({ left: 16, right: 16, bottom: 16 });
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

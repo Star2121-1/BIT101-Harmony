@@ -1304,10 +1304,10 @@ export struct SchedulePage {
             ForEach(this.terms, (t: string) => {
               Text(t)
                 .fontSize(12)
-                .fontColor(t === this.term ? this.p().onPrimaryContainer : this.p().onSurfaceVariant)
-                .backgroundColor(t === this.term ? this.p().primaryContainer : this.p().surfaceVariant)
-                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                .borderRadius(13)
+                .fontColor(t === this.term ? this.p().onPrimary : this.p().onSurfaceVariant)
+                .backgroundColor(t === this.term ? this.p().primary : this.p().surface2)
+                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                .borderRadius(8)
                 .margin({ right: 6 })
                 .onClick(() => {
                   this.switchTerm(t);

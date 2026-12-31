@@ -144,48 +144,58 @@ struct LibBorrowPage {
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
     Column() {
-      // ── 顶栏 ──
+      // ── 页头（纸墨重设计 2026-12-19）：‹ 24 号放 44×44 热区 + 24/700 左对齐标题 + 文字钮 ──
       Row() {
-        Button('‹ 返回')
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('图书馆').fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Text('刷新')
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.busy ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 10, right: 6 }).textAlign(TextAlign.Center)
           .onClick(() => {
-            router.back();
+            if (!this.busy) {
+              this.refresh();
+            }
           })
-        Text('图书馆').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Button('刷新').fontSize(13)
-          .enabled(!this.busy)
-          .onClick(() => {
-            this.refresh();
-          })
-      }.width('100%').padding(12)
+      }.width('100%').height(56).padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
 
-      // ── 两栏切换 ──
+      // ── 两栏切换（纸墨：同级切换用下划线分段，选中墨字 Medium + 底边 2vp primary，高 44）──
       Row() {
         Text('当前在借')
-          .fontSize(13).layoutWeight(1).textAlign(TextAlign.Center)
-          .fontColor(this.tab === 'current' ? this.tk().onPrimary : this.tk().onSurfaceVariant)
-          .backgroundColor(this.tab === 'current' ? this.tk().primary : this.tk().surface2)
-          .padding({ top: 8, bottom: 8 })
-          .borderRadius(8)
+          .fontSize(14).layoutWeight(1).textAlign(TextAlign.Center)
+          .fontWeight(this.tab === 'current' ? FontWeight.Medium : FontWeight.Normal)
+          .fontColor(this.tab === 'current' ? this.tk().onSurface : this.tk().textPlaceholder)
+          .height(44)
+          .border({ width: { bottom: 2 }, color: this.tab === 'current' ? this.tk().primary : Color.Transparent })
           .onClick(() => {
             this.tab = 'current';
           })
         Text('历史借阅')
-          .fontSize(13).layoutWeight(1).textAlign(TextAlign.Center)
-          .fontColor(this.tab === 'history' ? this.tk().onPrimary : this.tk().onSurfaceVariant)
-          .backgroundColor(this.tab === 'history' ? this.tk().primary : this.tk().surface2)
-          .padding({ top: 8, bottom: 8 })
-          .borderRadius(8)
+          .fontSize(14).layoutWeight(1).textAlign(TextAlign.Center)
+          .fontWeight(this.tab === 'history' ? FontWeight.Medium : FontWeight.Normal)
+          .fontColor(this.tab === 'history' ? this.tk().onSurface : this.tk().textPlaceholder)
+          .height(44)
+          .border({ width: { bottom: 2 }, color: this.tab === 'history' ? this.tk().primary : Color.Transparent })
           .margin({ left: 8 })
           .onClick(() => {
             this.tab = 'history';
           })
-      }.width('100%').padding({ left: 12, right: 12, top: 4 })
+      }.width('100%').padding({ left: 16, right: 16, top: 4 })
 
       if (this.summaryText().length > 0) {
         Text(this.summaryText())
           .fontSize(12).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding({ left: 12, right: 12, top: 8 })
+          .width('100%').padding({ left: 16, right: 16, top: 8 })
       }
 
       // ── 列表 / 三态 ──
@@ -203,7 +213,7 @@ struct LibBorrowPage {
             Text('图书馆会话未建立。登录后即可查看在借图书。')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').padding(16)
             Button('去图书馆登录')
-              .fontSize(13).margin({ top: 8 })
+              .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 8 })
               .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 router.pushUrl({ url: 'pages/LibLoginPage' }).catch((e: Error) => {
@@ -214,7 +224,9 @@ struct LibBorrowPage {
             // 取不到：如实说取不到，给重试 —— **绝不显示成「0 本」**
             Text('⚠️ 暂时取不到借阅数据：' + this.failReason())
               .fontSize(12).fontColor(this.tk().error).width('100%').padding(16)
-            Button('重试').fontSize(13).margin({ top: 8 })
+            Button('重试')
+              .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 8 })
+              .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 this.refresh();
               })
@@ -227,7 +239,7 @@ struct LibBorrowPage {
             ForEach(this.shownRecords(), (rec: BorrowRecord) => {
                 Column() {
                   Text(rec.title.length > 0 ? rec.title : '（无题名）')
-                    .fontSize(14).fontWeight(FontWeight.Medium).layoutWeight(1)
+                    .fontSize(15).fontWeight(FontWeight.Medium).layoutWeight(1)
                     .fontColor(this.tk().onSurface)
                   Text((rec.author.length > 0 ? rec.author + ' · ' : '') +
                     (rec.location.length > 0 ? rec.location : ''))
@@ -235,21 +247,23 @@ struct LibBorrowPage {
                     .width('100%').margin({ top: 2 })
                   Row() {
                     Text('应还 ' + dueText(rec))
-                      .fontSize(11).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
+                      .fontSize(11).fontColor(this.tk().onSurfaceVariant).fontFeature('tnum')
+                      .layoutWeight(1)
                     Text(statusText(rec, this.now()))
                       .fontSize(11)
                       .fontColor(this.isOverdue(rec) ? this.tk().error : this.tk().onSurfaceVariant)
                   }
                   .width('100%').margin({ top: 2 })
                 }
-                .width('100%').padding(12).margin({ top: 8 })
+                .width('100%').padding(14).margin({ top: 8 })
                 .backgroundColor(this.tk().surface)
-                .borderRadius(10)
+                .border({ width: 1, color: this.tk().outlineVariant })
+                .borderRadius(12)
                 // 键内容派生：书名 + ISBN + 应还日（接口不给 id）
               }, (rec: BorrowRecord) => rec.key)
             }
         }
-        .width('100%').padding({ left: 12, right: 12 })
+        .width('100%').padding({ left: 16, right: 16, bottom: 16 })
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

@@ -327,28 +327,44 @@ struct OverlayPage {
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
     Column() {
+      // 页头（纸墨重设计 R1）：返回 ‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐、56 高；
+      // 右上「新增 / 取消」改文字钮（13/500 primary、44 高热区），点击行为与文案一字未动。
       Row() {
-        Button('‹ 返回')
-          .onClick(() => {
-            router.back();
-          })
-        Text('手动改课表').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Button(this.editorOpen ? '取消' : '新增')
-          .fontSize(13)
-          .onClick(() => {
-            if (this.editorOpen) {
-              this.closeEditor();
-            } else {
-              this.openAdd();
-            }
-          })
-      }.width('100%').padding(12)
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('手动改课表')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+          .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        Column() {
+          Text(this.editorOpen ? '取消' : '新增')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+        }
+        .height(44).padding({ left: 12, right: 4 }).justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          if (this.editorOpen) {
+            this.closeEditor();
+          } else {
+            this.openAdd();
+          }
+        })
+      }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       if (this.toast.length > 0) {
         Text(this.toast)
           .fontSize(12).fontColor(this.tk().onSurfaceVariant)
-          .width('100%').padding({ left: 12, right: 12, bottom: 6 })
+          .width('100%').padding({ left: 16, right: 16, bottom: 6 })
       }
 
       if (this.editorOpen) {
@@ -356,12 +372,14 @@ struct OverlayPage {
         Scroll() {
           Column() {
             Text(this.edKind === 'ADD' ? '新增一节课' : '修改这节课')
-              .fontSize(13).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-              .width('100%').padding({ top: 4, bottom: 8 })
+              .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
+              .width('100%').padding({ top: 4, bottom: 10 })
 
             Text('课名').fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%')
+            // 输入框按纸墨 R6：surface2 底、r8、高 44、无边框、14 号字。
             TextInput({ text: this.edName, placeholder: '如：高等数学' })
-              .fontSize(13).width('100%')
+              .fontSize(14).width('100%').height(44)
+              .backgroundColor(this.tk().surface2).borderRadius(8)
               .onChange((v: string) => {
                 this.edName = v;
               })
@@ -369,12 +387,14 @@ struct OverlayPage {
             Text('教师 / 教室').fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 8 })
             Row() {
               TextInput({ text: this.edTeacher, placeholder: '教师' })
-                .fontSize(13).layoutWeight(1)
+                .fontSize(14).height(44).layoutWeight(1)
+                .backgroundColor(this.tk().surface2).borderRadius(8)
                 .onChange((v: string) => {
                   this.edTeacher = v;
                 })
               TextInput({ text: this.edClassroom, placeholder: '教室' })
-                .fontSize(13).layoutWeight(1).margin({ left: 8 })
+                .fontSize(14).height(44).layoutWeight(1).margin({ left: 8 })
+                .backgroundColor(this.tk().surface2).borderRadius(8)
                 .onChange((v: string) => {
                   this.edClassroom = v;
                 })
@@ -385,10 +405,11 @@ struct OverlayPage {
               ForEach(WEEKDAYS, (d: number) => {
                 Text(weekdayCn(d))
                   .fontSize(12).textAlign(TextAlign.Center).layoutWeight(1)
-                  .padding({ top: 6, bottom: 6 })
+                  // 纸墨 R4 筛选 chip：高 32、r8、无描边（选中 primary 底 onPrimary 字）。
+                  .height(32)
                   .fontColor(this.edWeekday === d ? this.tk().onPrimary : this.tk().onSurfaceVariant)
                   .backgroundColor(this.edWeekday === d ? this.tk().primary : this.tk().surface2)
-                  .borderRadius(6)
+                  .borderRadius(8)
                   .margin({ left: 2, right: 2 })
                   .onClick(() => {
                     this.edWeekday = d;
@@ -399,7 +420,8 @@ struct OverlayPage {
             Text('节次（开始 / 结束）').fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 8 })
             Row() {
               TextInput({ text: String(this.edStart) })
-                .type(InputType.Number).fontSize(13).layoutWeight(1)
+                .type(InputType.Number).fontSize(14).height(44).layoutWeight(1)
+                .backgroundColor(this.tk().surface2).borderRadius(8)
                 .onChange((v: string) => {
                   const n: number = Number(v);
                   if (Number.isFinite(n) && n >= 1 && n <= 13) {
@@ -408,7 +430,8 @@ struct OverlayPage {
                 })
               Text(' 至 ').fontSize(12).fontColor(this.tk().onSurfaceVariant)
               TextInput({ text: String(this.edEnd) })
-                .type(InputType.Number).fontSize(13).layoutWeight(1)
+                .type(InputType.Number).fontSize(14).height(44).layoutWeight(1)
+                .backgroundColor(this.tk().surface2).borderRadius(8)
                 .onChange((v: string) => {
                   const n: number = Number(v);
                   if (Number.isFinite(n) && n >= 1 && n <= 13) {
@@ -423,10 +446,11 @@ struct OverlayPage {
                 (w: number) => {
                   Text(String(w))
                     .fontSize(11).textAlign(TextAlign.Center)
-                    .width(30).height(26)
+                    // 纸墨 R4 筛选 chip：高 32、r8。
+                    .width(34).height(32)
                     .fontColor(this.weekSelected(w) ? this.tk().onPrimary : this.tk().onSurfaceVariant)
                     .backgroundColor(this.weekSelected(w) ? this.tk().primary : this.tk().surface2)
-                    .borderRadius(5).margin(2)
+                    .borderRadius(8).margin(2)
                     .onClick(() => {
                       this.toggleWeek(w);
                     })
@@ -435,19 +459,23 @@ struct OverlayPage {
 
             Row() {
               Button('保存')
-                .height(32).fontSize(13)
+                .height(44).fontSize(14).fontWeight(FontWeight.Medium).borderRadius(10)
                 .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
                 .onClick(() => {
                   this.save();
                 })
-              Button('取消')
-                .height(32).fontSize(13).margin({ left: 8 })
-                .onClick(() => {
-                  this.closeEditor();
-                })
+              // 取消 → 文字钮（纸墨 R7：onSurfaceVariant 13/500，44 高热区）。
+              Column() {
+                Text('取消')
+                  .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+              }
+              .height(44).padding({ left: 12, right: 12 }).justifyContent(FlexAlign.Center)
+              .onClick(() => {
+                this.closeEditor();
+              })
             }.margin({ top: 12 })
           }
-          .width('100%').padding({ left: 12, right: 12 })
+          .width('100%').padding({ left: 16, right: 16 })
         }
         .layoutWeight(1)
         // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）
@@ -457,72 +485,91 @@ struct OverlayPage {
         Scroll() {
           Column() {
             if (this.overlays.length > 0) {
+              // 栏目名按纸墨 R3：11vp 淡墨 + letterSpacing 0.6。
               Text('我的修改（' + this.overlayCountText() + '）')
-                .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').padding({ top: 4, bottom: 6 })
+                .fontSize(11).letterSpacing(0.6).fontColor(this.tk().textPlaceholder)
+                .width('100%').padding({ top: 4, bottom: 6 })
               ForEach(this.overlays, (o: CourseOverlay) => {
                 Row() {
                   Text(this.overlayText(o))
-                    .fontSize(12).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
-                  Button('恢复')
-                    .height(26).fontSize(11)
-                    .onClick(() => {
-                      this.restore(o);
-                    })
+                    .fontSize(13).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
+                  // 「恢复」→ 文字钮（13/500 primary，44 高热区），回调不变。
+                  Column() {
+                    Text('恢复')
+                      .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+                  }
+                  .height(44).padding({ left: 12, right: 12 }).justifyContent(FlexAlign.Center)
+                  .onClick(() => {
+                    this.restore(o);
+                  })
                 }
-                .width('100%').padding(10).margin({ bottom: 6 })
-                .backgroundColor(this.tk().surface).borderRadius(8)
+                .width('100%').padding({ left: 14, right: 4, top: 4, bottom: 4 }).margin({ bottom: 6 })
+                .backgroundColor(this.tk().surface).borderRadius(12)
+                .border({ width: 1, color: this.tk().outlineVariant })
               }, (o: CourseOverlay) => 'ov' + o.id)
             }
 
             Text(this.loading ? '读取课表…' : ('本学期课程（' + this.rows.length + ' 节，点「改」编辑）'))
-              .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').padding({ top: 8, bottom: 6 })
+              .fontSize(11).letterSpacing(0.6).fontColor(this.tk().textPlaceholder)
+              .width('100%').padding({ top: 8, bottom: 6 })
 
             ForEach(this.rows, (row: MergedCourse) => {
               Column() {
                 Row() {
                   Text(row.KCM.length > 0 ? row.KCM : '（无课名）')
-                    .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
+                    .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
                     .layoutWeight(1)
                   if (this.rowMark(row).length > 0) {
                     Text(this.rowMark(row))
-                      .fontSize(10).fontColor(this.tk().primary)
+                      .fontSize(11).fontColor(this.tk().primary)
                   }
                 }.width('100%')
                 Text(weekdayCn(row.SKXQ) + ' 第' + row.KSJC + '-' + row.JSJC + ' 节' +
                   (row.JASMC.length > 0 ? ' · ' + row.JASMC : '') +
                   (row.SKJS.length > 0 ? ' · ' + row.SKJS : ''))
-                  .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                  .fontSize(12).fontColor(this.tk().onSurfaceVariant)
                   .width('100%').margin({ top: 2 })
                 Row() {
-                  Button('改')
-                    .height(26).fontSize(11)
-                    .onClick(() => {
-                      this.openEdit(row);
-                    })
-                  if (row.localId < 0) {
-                    Button('删')
-                      .height(26).fontSize(11).margin({ left: 8 })
-                      .onClick(() => {
-                        const o: CourseOverlay | null = findOverlayById(this.overlays, -row.localId);
-                        if (o !== null) {
-                          this.restore(o);
-                        }
-                      })
-                  } else {
-                    Button('藏')
-                      .height(26).fontSize(11).margin({ left: 8 })
-                      .onClick(() => {
-                        this.hide(row);
-                      })
+                  // 「改 / 删 / 藏」→ 文字钮（13/500，44 高热区）；点击行为与文案不变。
+                  Column() {
+                    Text('改')
+                      .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
                   }
-                }.margin({ top: 6 })
+                  .height(44).padding({ left: 12, right: 12 }).justifyContent(FlexAlign.Center)
+                  .onClick(() => {
+                    this.openEdit(row);
+                  })
+                  if (row.localId < 0) {
+                    Column() {
+                      Text('删')
+                        .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+                    }
+                    .height(44).padding({ left: 12, right: 12 }).justifyContent(FlexAlign.Center)
+                    .onClick(() => {
+                      const o: CourseOverlay | null = findOverlayById(this.overlays, -row.localId);
+                      if (o !== null) {
+                        this.restore(o);
+                      }
+                    })
+                  } else {
+                    Column() {
+                      Text('藏')
+                        .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurfaceVariant)
+                    }
+                    .height(44).padding({ left: 12, right: 12 }).justifyContent(FlexAlign.Center)
+                    .onClick(() => {
+                      this.hide(row);
+                    })
+                  }
+                }.margin({ top: 2 })
               }
-              .width('100%').padding(10).margin({ bottom: 6 })
-              .backgroundColor(this.tk().surface).borderRadius(8)
+              .width('100%').padding({ left: 14, right: 14, top: 12, bottom: 4 }).margin({ bottom: 6 })
+              .backgroundColor(this.tk().surface).borderRadius(12)
+              .border({ width: 1, color: this.tk().outlineVariant })
               .alignItems(HorizontalAlign.Start)
             }, (row: MergedCourse) => row.XNXQDM + '|' + row.KCH + '|' + row.SKXQ + '|' + row.KSJC)
           }
-          .width('100%').padding({ left: 12, right: 12, bottom: 24 })
+          .width('100%').padding({ left: 16, right: 16, bottom: 24 })
         }
         .layoutWeight(1)
         // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

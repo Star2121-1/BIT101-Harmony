@@ -161,19 +161,30 @@ struct NetPage {
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手）
     Column() {
+      // ── 页头（纸墨重设计 2026-12-19）：‹ 24 号放 44×44 热区 + 24/700 左对齐标题 + 文字钮 ──
       Row() {
-        Button('‹ 返回')
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('校园网').fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Text('刷新')
+          .fontSize(13).fontWeight(FontWeight.Medium)
+          .fontColor(this.busy ? this.tk().textDisabled : this.tk().primary)
+          .height(44).padding({ left: 10, right: 6 }).textAlign(TextAlign.Center)
           .onClick(() => {
-            router.back();
+            if (!this.busy) {
+              this.refresh();
+            }
           })
-        Text('校园网').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Button('刷新').fontSize(13)
-          .enabled(!this.busy)
-          .onClick(() => {
-            this.refresh();
-          })
-      }.width('100%').padding(12)
+      }.width('100%').height(56).padding({ left: 16, right: 8 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
@@ -183,10 +194,11 @@ struct NetPage {
           } else if (this.stateKind() === 'online') {
             // ── 本月流量（官方口径：按计费周期累计） ──
             Text('本月流量')
-              .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%')
+              .fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6).width('100%')
               .padding({ left: 16, right: 16, top: 8 })
             Text(this.usedLine())
               .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+              .fontFeature('tnum')
               .width('100%').padding({ left: 16, right: 16, top: 2 })
             Text(this.forecastLine())
               .fontSize(12).fontColor(this.tk().onSurfaceVariant)
@@ -196,25 +208,25 @@ struct NetPage {
             Column() {
               Row() {
                 Text('今日用量').fontSize(13).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
-                Text(this.todayLine()).fontSize(13).fontColor(this.tk().onSurface)
+                Text(this.todayLine()).fontSize(13).fontColor(this.tk().onSurface).fontFeature('tnum')
               }.width('100%').padding({ top: 10 })
 
               Row() {
                 Text('在线时长').fontSize(13).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
                 Text(this.durationLine())
-                  .fontSize(13).fontColor(this.tk().onSurface)
+                  .fontSize(13).fontColor(this.tk().onSurface).fontFeature('tnum')
               }.width('100%').padding({ top: 10 })
 
               Row() {
                 Text('本次上线').fontSize(13).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
                 Text(this.loginLine())
-                  .fontSize(13).fontColor(this.tk().onSurface)
+                  .fontSize(13).fontColor(this.tk().onSurface).fontFeature('tnum')
               }.width('100%').padding({ top: 10 })
 
               Row() {
                 Text('账户余额').fontSize(13).fontColor(this.tk().onSurfaceVariant).layoutWeight(1)
                 Text(this.balanceLine())
-                  .fontSize(13).fontColor(this.tk().onSurface)
+                  .fontSize(13).fontColor(this.tk().onSurface).fontFeature('tnum')
               }.width('100%').padding({ top: 10 })
 
               Row() {
@@ -223,8 +235,10 @@ struct NetPage {
                   .fontSize(13).fontColor(this.tk().onSurface)
               }.width('100%').padding({ top: 10 })
             }
-            .width('100%').padding(12).margin({ top: 12 })
-            .backgroundColor(this.tk().surface).borderRadius(10)
+            .width('100%').padding(16).margin({ top: 12 })
+            .backgroundColor(this.tk().surface)
+            .border({ width: 1, color: this.tk().outlineVariant })
+            .borderRadius(12)
 
             Text('数据来自 10.0.0.55 内网接口；只在校园网内可查。限速阈值 300 GB。')
               .fontSize(11).fontColor(this.tk().onSurfaceVariant)
@@ -236,7 +250,7 @@ struct NetPage {
             Text('多半是还没在校园网认证页登录过。登录后回到本页刷新即可。')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').padding({ left: 16, right: 16 })
             Button('去认证页登录')
-              .fontSize(13).margin({ top: 12 })
+              .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 12 })
               .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 router.pushUrl({ url: 'pages/WebShellPage', params: { url: NET_AUTH_URL } })
@@ -250,7 +264,9 @@ struct NetPage {
               .fontSize(13).fontColor(this.tk().error).width('100%').padding(16)
             Text('该接口只在校园网内可访问。请确认已连上校园 Wi-Fi（或校园网 VPN）后重试。')
               .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').padding({ left: 16, right: 16 })
-            Button('重试').fontSize(13).margin({ top: 12 })
+            Button('重试')
+              .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10).margin({ top: 12 })
+              .backgroundColor(this.tk().primary).fontColor(this.tk().onPrimary)
               .onClick(() => {
                 this.refresh();
               })
@@ -259,7 +275,7 @@ struct NetPage {
               .fontSize(12).fontColor(this.tk().onSurfaceVariant).width('100%').padding(16)
           }
         }
-        .width('100%').padding({ left: 12, right: 12 })
+        .width('100%').padding({ left: 16, right: 16, bottom: 16 })
       }
       .layoutWeight(1)
       // ⚠️ 顶对齐必须挂 Scroll 自身：加在内层 Column 上不生效（内容不足一屏会被垂直居中）

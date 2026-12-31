@@ -105,11 +105,16 @@ struct AppearanceSettingsPage {
   build() {
     Column() {
       Row() {
-        Text('‹ 返回').fontSize(14).fontColor(this.p().primary).onClick(() => { router.back(); })
-        Text('外观设置').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
-      }.width('100%').padding({ left: 12, right: 12, top: 10, bottom: 4 })
+        Column() {
+          Text('‹').fontSize(24).fontColor(this.p().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => { router.back(); })
+        Text('外观设置').fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: 2 }).textAlign(TextAlign.Start)
+      }
+      .width('100%').height(56).padding({ left: 16, right: 16 }).alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {

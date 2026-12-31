@@ -14,10 +14,10 @@
  * | 元素 | 原版 | 本页 |
  * |---|---|---|
  * | 页头 | **没有**（页签即页头），无标题、无刷新钮 | 同（`isEmbedded` 时整行不渲染） |
- * | 卡片底 | `colorScheme.secondaryContainer`（warm 亮 = 薄荷 #D5E9DF） | `tk().secondaryContainer` |
+ * | 卡片底 | `colorScheme.secondaryContainer`（warm 亮 = 薄荷 #D5E9DF） | **纸墨重设计 2026-12-19**：`surface` + 1vp `outlineVariant`（不再整卡染色） |
  * | 卡片外形 | `padding(10dp, 5dp)` + `clip(shapes.medium=12dp)` + 内 `padding(10dp)` | 同 |
  * | 类型标签 | **恒** `primaryContainer` 底 + `primary` 字（不按类型染色） | 同 |
- * | 标题 | `bodyMedium`/Medium，`onSecondaryContainer`，2 行省略 | 14sp，2 行省略 |
+ * | 标题 | `bodyMedium`/Medium，`onSecondaryContainer`，2 行省略 | 15sp/Medium `onSurface`，2 行省略 |
  * | 副行 | `课程名 · 相对时间`（空项过滤后 `joinToString(" · ")`） | `subLine()` |
  * | 刷新 | 下拉刷新（PullToRefreshContainer） | ArkUI 内置 `Refresh` 容器 |
  * | FAB | 只有 ⚙ 一颗（`:164`） | 同 |
@@ -159,9 +159,9 @@ export struct EclassActivityPage {
           .padding({ left: 6, right: 6, top: 2, bottom: 2 })
           .borderRadius(6)
         Text(a.title)
-          .fontSize(14)
+          .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.tk().onSecondaryContainer)
+          .fontColor(this.tk().onSurface)
           .layoutWeight(1)
           .margin({ left: 6 })
           .maxLines(2)
@@ -170,19 +170,20 @@ export struct EclassActivityPage {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
+      // 副行「课程名 · 相对时间」：纸墨去淡字（原 onSecondaryContainer + .opacity(0.75) 可读性差）→ 实色 13
       Text(this.subLine(a))
-        .fontSize(12)
-        .fontColor(this.tk().onSecondaryContainer)
-        .opacity(0.75)
+        .fontSize(13)
+        .fontColor(this.tk().onSurfaceVariant)
         .width('100%')
         .margin({ top: 4 })
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .width('100%')
-    .padding(10)
+    .padding(14)
     .margin({ top: 5, bottom: 5 })
-    .backgroundColor(this.tk().secondaryContainer)
+    .backgroundColor(this.tk().surface)
+    .border({ width: 1, color: this.tk().outlineVariant })
     .borderRadius(12)
     .onClick(() => {
       this.openActivity(a);
@@ -193,20 +194,24 @@ export struct EclassActivityPage {
   @Builder
   emptyCard() {
     Column() {
+      // 纸墨空态（R9）：去整块 secondaryContainer 染色 → 纸面透明 + 居中文字 + 主按钮 44 r10
       Text(this.emptyTitle())
-        .fontSize(14)
-        .fontColor(this.tk().onSecondaryContainer)
+        .fontSize(15)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.tk().onSurface)
+        .textAlign(TextAlign.Center)
       Text(this.emptySub())
-        .fontSize(12)
-        .fontColor(this.tk().onSecondaryContainer)
-        .opacity(0.75)
+        .fontSize(13)
+        .fontColor(this.tk().onSurfaceVariant)
         .textAlign(TextAlign.Center)
         .margin({ top: 6 })
       Row() {
         if (!this.hasSession) {
           Button('去登录')
-            .fontSize(13)
-            .height(34)
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .height(44)
+            .borderRadius(10)
             .backgroundColor(this.tk().primary)
             .fontColor(this.tk().onPrimary)
             .onClick(() => {
@@ -216,17 +221,20 @@ export struct EclassActivityPage {
             })
         } else {
           // 对齐 Android：已登录空态给「打开延河课堂 + 刷新」两颗
-          Button('打开延河课堂')
-            .fontSize(13).height(34).margin({ right: 8 })
-            .backgroundColor(this.tk().secondaryContainer)
-            .fontColor(this.tk().onSecondaryContainer)
+          // 纸墨：次按钮改文字钮（primary 13/500 高 44），主按钮 44 r10
+          Text('打开延河课堂')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+            .height(44).padding({ left: 10, right: 10 }).textAlign(TextAlign.Center)
+            .margin({ right: 8 })
             .onClick(() => {
               router.pushUrl({ url: 'pages/WebShellPage', params: { url: 'https://zy-eclass.bit.edu.cn/' } })
                 .catch((e: Error) => warn('activity -> eclass web fail: ' + JSON.stringify(e)));
             })
           Button('刷新')
-            .fontSize(13)
-            .height(34)
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .height(44)
+            .borderRadius(10)
             .backgroundColor(this.tk().primary)
             .fontColor(this.tk().onPrimary)
             .onClick(() => {
@@ -234,13 +242,12 @@ export struct EclassActivityPage {
             })
         }
       }
-      .margin({ top: 10 })
+      .margin({ top: 14 })
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
-    .padding(12)
-    .margin({ top: 5, bottom: 5 })
-    .backgroundColor(this.tk().secondaryContainer)
-    .borderRadius(12)
+    .padding({ left: 16, right: 16, top: 40, bottom: 16 })
+    .alignItems(HorizontalAlign.Center)
   }
 
   /** 空态三态标题：故障(UNAVAILABLE) / 未登录(NEEDS_LOGIN) / 正常(ALIVE)。 */
@@ -277,25 +284,27 @@ export struct EclassActivityPage {
       Column() {
         // 页头只在「被 push 进来」时才有：原版是 pager 页签，页签即页头。
         if (!this.isEmbedded) {
+          // 页头（纸墨重设计 2026-12-19）：‹ 24 号放 44×44 热区 + 24/700 左对齐标题（去掉居中占位）
           Row() {
-            Button('‹ 返回')
-              .backgroundColor(Color.Transparent)
-              .fontColor(this.tk().primary)
-              .onClick(() => {
-                router.back();
-              })
+            Column() {
+              Text('‹').fontSize(24).fontColor(this.tk().primary)
+            }
+            .width(44).height(44).justifyContent(FlexAlign.Center)
+            .accessibilityText('返回')
+            .onClick(() => {
+              router.back();
+            })
             Text('课程动态')
-              .fontSize(16)
+              .fontSize(24)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.tk().onSurface)
               .layoutWeight(1)
-              .textAlign(TextAlign.Center)
-            // 占位：让标题在视觉上居中（左右等宽）
-            Text('')
-              .width(64)
+              .margin({ left: 2 })
+              .textAlign(TextAlign.Start)
           }
-          .width('100%')
-          .padding(12)
+          .width('100%').height(56)
+          .padding({ left: 16, right: 16 })
+          .alignItems(VerticalAlign.Center)
         }
 
         if (this.statusIsProblem()) {
@@ -303,7 +312,7 @@ export struct EclassActivityPage {
             .fontSize(11)
             .fontColor(this.tk().error)
             .width('100%')
-            .padding({ left: 12, right: 12, top: 4, bottom: 4 })
+            .padding({ left: 16, right: 16, top: 4, bottom: 4 })
         }
 
         // 下拉刷新（原版 PullToRefreshContainer）
@@ -328,7 +337,7 @@ export struct EclassActivityPage {
               }
             }
             .width('100%')
-            .padding({ left: 10, right: 10, bottom: 88 })
+            .padding({ left: 16, right: 16, bottom: 88 })
           }
           .width('100%')
           .height('100%')

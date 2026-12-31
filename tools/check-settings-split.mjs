@@ -274,7 +274,10 @@ const SPLIT_PAGES = ['SettingsPage', 'AccountSettingsPage', 'AppearanceSettingsP
   for (const name of newPages) {
     const body = page(name);
     ok(body.includes('router.back()'), 'G-6 ' + name + ' 有返回动作');
-    ok(body.includes('‹ 返回'), 'G-6 ' + name + ' 有返回栏');
+    // 2026-12-31 纸墨第三轮：返回栏从 Text('‹ 返回') 改为 ‹ 24 号放 44×44 热区 + a11y「返回」，
+    // 断言改成查「热区 + 读屏文案」，不再钉旧字面量（否则注释里写旧文案就能骗过守卫）。
+    ok(body.includes("Text('‹')") && body.includes("accessibilityText('返回')"),
+      'G-6 ' + name + ' 有返回栏（‹ 44 热区 + a11y 返回）');
   }
   const allPages = readdirSync(ROOT).filter((f) => f.endsWith('.ets'));
   for (const file of allPages) {

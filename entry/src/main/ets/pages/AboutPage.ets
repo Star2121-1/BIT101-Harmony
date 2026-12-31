@@ -141,19 +141,26 @@ export struct AboutPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 2026-12-26）：返回 ‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐（不再 16 居中），去掉右侧占位 Text。返回动作 router.back() 原样保留。
       Row() {
-        Text('‹ 返回')
-          .fontSize(14).fontColor(this.tk().primary)
-          .onClick(() => {
-            router.back();
-          })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('关于')
-          .fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        Text('    ').fontSize(14)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
       }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 10, bottom: 4 })
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column() {
@@ -170,10 +177,13 @@ export struct AboutPage {
               .width('100%').margin({ top: 6 })
 
             Row() {
+              // 纸墨重设计 2026-12-26：默认灰底胶囊按钮 → 主按钮（primary 底 onPrimary 字，高 44，r10，14/Medium）。
               Button(this.checking ? '检查中…' : '检查更新')
-                .fontSize(12).height(32).padding({ left: 12, right: 12 })
-                .backgroundColor(this.tk().surface2)
-                .fontColor(this.tk().onSurface)
+                .fontSize(14).fontWeight(FontWeight.Medium).height(44)
+                .padding({ left: 12, right: 12 })
+                .backgroundColor(this.tk().primary)
+                .fontColor(this.tk().onPrimary)
+                .borderRadius(10)
                 .enabled(!this.checking)
                 .onClick(() => { this.doCheckUpdate(); })
             }.width('100%').margin({ top: 10 })
@@ -181,7 +191,8 @@ export struct AboutPage {
             // G07-09：自动检查更新开关（默认开；关闭后进页不发 /version 请求）
             Row() {
               Text('自动检查更新')
-                .fontSize(12).fontColor(this.tk().onSurface).layoutWeight(1)
+                .fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.tk().onSurface).layoutWeight(1)
               Toggle({ type: ToggleType.Checkbox, isOn: this.autoCheck })
                 .selectedColor(this.tk().primary)
                 .onChange((v: boolean) => {
@@ -208,7 +219,7 @@ export struct AboutPage {
                   .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 5 })
               }
               .width('100%').padding(10).margin({ top: 8 })
-              .backgroundColor(this.tk().secondaryContainer).borderRadius(8)
+              .backgroundColor(this.tk().surface2).borderRadius(8)
               .alignItems(HorizontalAlign.Start)
             } else if (this.updateDecision !== null && !this.updateDecision.checked) {
               Text('检查失败（网络或服务不可用），请稍后重试')
@@ -220,8 +231,9 @@ export struct AboutPage {
                 .width('100%').margin({ top: 6 })
             }
           }
-          .width('100%').padding(14).margin({ top: 6 })
+          .width('100%').padding(16).margin({ top: 6 })
           .backgroundColor(this.tk().surface).borderRadius(12)
+          .border({ width: 1, color: this.tk().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           if (this.note.length > 0) {
@@ -238,7 +250,7 @@ export struct AboutPage {
           // ── 更新说明 ──
           if (this.notes.length > 0) {
             Text('更新说明')
-              .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+              .fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6)
               .width('100%').padding({ top: 18, bottom: 6 })
 
             ForEach(this.notes, (n: ChangelogEntry) => {
@@ -248,29 +260,32 @@ export struct AboutPage {
 
           // ── 开源与许可 ──
           Text('开源与许可')
-            .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+            .fontSize(11).fontColor(this.tk().textPlaceholder).letterSpacing(0.6)
             .width('100%').padding({ top: 18, bottom: 6 })
 
           Column() {
             Row() {
-              Text('许可证').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+              Text('许可证').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.tk().onSurface).layoutWeight(1)
               Text('AGPL-3.0').fontSize(13).fontColor(this.tk().onSurfaceVariant)
             }
             .width('100%').padding({ bottom: 8 })
 
             // G07-11：从原设置页组13「关于」迁入的唯一新增行。
             Row() {
-              Text('网页服务').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
-              Text('校园常用网站').fontSize(11).fontColor(this.tk().onSurfaceVariant)
-              Text(' ›').fontSize(13).fontColor(this.tk().onSurfaceVariant)
+              Text('网页服务').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.tk().onSurface).layoutWeight(1)
+              Text('校园常用网站').fontSize(11).fontColor(this.tk().textPlaceholder)
+              Text(' ›').fontSize(13).fontColor(this.tk().textPlaceholder)
             }
             .width('100%').padding({ bottom: 8 })
             .onClick(() => { this.openWebServices(); })
 
             Row() {
-              Text('项目主页').fontSize(14).fontColor(this.tk().onSurface).layoutWeight(1)
+              Text('项目主页').fontSize(15).fontWeight(FontWeight.Medium)
+                .fontColor(this.tk().onSurface).layoutWeight(1)
               Text('github.com/Star2121-1/BIT101-Harmony')
-                .fontSize(11).fontColor(this.tk().onSurfaceVariant)
+                .fontSize(11).fontColor(this.tk().textPlaceholder)
             }
             .width('100%').padding({ bottom: 8 })
 
@@ -278,14 +293,15 @@ export struct AboutPage {
               .fontSize(11).fontColor(this.tk().onSurfaceVariant)
               .width('100%')
           }
-          .width('100%').padding(12)
-          .backgroundColor(this.tk().secondaryContainer).borderRadius(12)
+          .width('100%').padding(16)
+          .backgroundColor(this.tk().surface).borderRadius(12)
+          .border({ width: 1, color: this.tk().outlineVariant })
           .alignItems(HorizontalAlign.Start)
 
           Text('')
             .height(24)
         }
-        .width('100%').padding({ left: 12, right: 12 })
+        .width('100%').padding({ left: 16, right: 16 })
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
@@ -321,8 +337,9 @@ export struct AboutPage {
           .margin({ top: idx === 0 ? 6 : 4 })
       }, (it: string) => n.version + '|' + it)
     }
-    .width('100%').padding(12).margin({ bottom: 8 })
+    .width('100%').padding(14).margin({ bottom: 8 })
     .backgroundColor(this.tk().surface).borderRadius(12)
+    .border({ width: 1, color: this.tk().outlineVariant })
     .alignItems(HorizontalAlign.Start)
   }
 }

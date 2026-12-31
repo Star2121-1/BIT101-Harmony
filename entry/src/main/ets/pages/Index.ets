@@ -290,7 +290,8 @@ struct Index {
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-    .backgroundColor(this.tk().secondaryContainer)
+    .backgroundColor(this.tk().surface2)
+    .border({ width: { bottom: 1 }, color: this.tk().outlineVariant })
     .accessibilityText('贴纸指向 ' + this.nfcStickerLabel() + '，点前往或忽略')
   }
 

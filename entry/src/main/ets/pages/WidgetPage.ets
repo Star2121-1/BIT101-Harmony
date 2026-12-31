@@ -243,7 +243,9 @@ struct WidgetPage {
   /** 一行的背景色（按高亮态；普通方法才能写分支语句，@Builder 里只放 UI 语法）。 */
   private lineBg(line: WidgetLine): string {
     if (line.highlight === ClassState.ONGOING) {
-      return this.tk().secondaryContainer;
+      // 纸墨三改（2026-12-27）：这是卡片自己的真实配色，不是页面壳 —— 只把旧名 `secondaryContainer`
+      // 换成取值完全相同的 `surface2`（亮 #EDEAE3 / 暗 #26231F 两档逐值一致），视觉零变化。
+      return this.tk().surface2;
     }
     if (line.highlight === ClassState.UPCOMING) {
       return this.tk().tertiaryContainer;

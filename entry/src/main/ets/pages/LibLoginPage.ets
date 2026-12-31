@@ -16,17 +16,29 @@ import { router } from '@kit.ArkUI';
 import { Context } from '@kit.AbilityKit';
 import { LOGIN_URL, PAGE_URL, LibBorrowService, LibBorrowResult } from '../service/LibBorrowService.ts';
 import { info, warn } from '../core/log/BitLog.ts';
-import { STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET } from '../data/ThemeStore.ts';
+import { gridTokens } from '../core/theme/GridTokens.ts';
+import type { GridTokens } from '../core/theme/GridTokens.ts';
+import {
+  STORAGE_DARK, STORAGE_PALETTE, getPalette,
+  STORAGE_TOP_INSET, STORAGE_BOTTOM_INSET, STORAGE_LEFT_INSET, STORAGE_RIGHT_INSET
+} from '../data/ThemeStore.ts';
 
 @Entry
 @Component
 struct LibLoginPage {
+  @StorageLink(STORAGE_DARK) isDark: boolean = false;
+  @StorageLink(STORAGE_PALETTE) paletteName: string = 'brand';
   @State status: string = '加载图书馆登录页…';
   @State detail: string = '';
   @State busy: boolean = false;
   /** 已验证成功过（成功过就不再自动重复验证）。 */
   private verified: boolean = false;
   private controller: webview.WebviewController = new webview.WebviewController();
+
+  /** 纸墨重设计 2026-12-26：本页原先没有取色函数（全是默认灰底控件），补一个 p() 给页头/白卡/按钮取色用。 */
+  private p(): GridTokens {
+    return gridTokens(this.isDark, getPalette(this.paletteName));
+  }
 
   /** 抽 cookie + 用 user-info 验一次（同步入口）。 */
   private async syncAndVerify(): Promise<void> {
@@ -95,33 +107,62 @@ struct LibLoginPage {
   build() {
     // ⚠️ build() 根部不声明局部变量（编译器只认根节点起手，2026-10-21 踩过）
     Column() {
+      // 页头（纸墨重设计 2026-12-26）：改 ‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐；右侧「验证」默认胶囊 → 文字钮。syncAndVerify / busy 语义原样不动。
       Row() {
-        Button('‹ 返回')
-          .onClick(() => {
-            router.back();
-          })
-        Text('图书馆登录').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Button('验证').fontSize(13)
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.p().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
+        Text('图书馆登录')
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.p().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Button('验证')
+          .fontSize(13).fontWeight(FontWeight.Medium).height(44)
+          .backgroundColor(Color.Transparent)
+          .fontColor(this.busy ? this.p().textDisabled : this.p().primary)
           .enabled(!this.busy)
           .onClick(() => {
             this.syncAndVerify();
           })
-      }.width('100%').padding(12)
-
-      Text(this.status).fontSize(13).width('100%').padding({ left: 12, right: 12 })
-
-      if (this.detail.length > 0) {
-        Text(this.detail).fontSize(12).fontColor('#1A7F37')
-          .width('100%').padding({ left: 12, right: 12, top: 4 })
       }
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
-      Button('同步 cookie 并验证').fontSize(13)
-        .enabled(!this.busy)
-        .margin({ left: 12, top: 8 })
-        .onClick(() => {
-          this.syncAndVerify();
-        })
+      // 状态白卡（纸墨重设计 2026-12-26）：surface + 1vp outlineVariant + r12 + padding 14；左右留 16。
+      Column() {
+        Column() {
+          Text(this.status).fontSize(13).fontColor(this.p().onSurfaceVariant).width('100%')
+
+          if (this.detail.length > 0) {
+            Text(this.detail).fontSize(13).fontColor(this.p().success)
+              .width('100%').margin({ top: 4 })
+          }
+
+          // 「同步 cookie 并验证」是主 CTA → 主按钮（primary 底 onPrimary 字，高 44，r10，14/Medium）。
+          Button('同步 cookie 并验证')
+            .fontSize(14).fontWeight(FontWeight.Medium).height(44).borderRadius(10)
+            .width('100%').margin({ top: 10 })
+            .backgroundColor(this.p().primary)
+            .fontColor(this.p().onPrimary)
+            .enabled(!this.busy)
+            .onClick(() => {
+              this.syncAndVerify();
+            })
+        }
+        .width('100%').padding(14)
+        .backgroundColor(this.p().surface).borderRadius(12)
+        .border({ width: 1, color: this.p().outlineVariant })
+        .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%').padding({ left: 16, right: 16, top: 4 })
 
       Web({
         src: LOGIN_URL,
@@ -139,6 +180,7 @@ struct LibLoginPage {
         .layoutWeight(1)
     }
     .width('100%').height('100%')
+    .backgroundColor(this.p().background)
     .padding(this.safePadding())
     .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }

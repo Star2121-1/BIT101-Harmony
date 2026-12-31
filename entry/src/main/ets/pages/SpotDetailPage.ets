@@ -98,37 +98,46 @@ struct SpotDetailPage {
 
   build() {
     Column() {
-      // 顶部
+      // 页头（纸墨重设计 2026-12-26）：返回 ‹ 24 号 primary 放 44×44 热区 + a11y「返回」；
+      // 标题 24/700 左对齐（不再 16 居中），去掉右侧占位 Text。返回动作 router.back() 原样保留。
       Row() {
-        Text('‹ 返回')
-          .fontSize(14).fontColor(this.tk().primary)
-          .onClick(() => {
-            router.back();
-          })
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => {
+          router.back();
+        })
         Text('自习候选')
-          .fontSize(16).fontWeight(FontWeight.Bold)
-          .layoutWeight(1).textAlign(TextAlign.Center)
-        // 占位，让标题真居中
-        Text('    ').fontSize(14)
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
       }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       if (!this.hasResult) {
         Column() {
           Text('还没有算过')
-            .fontSize(15).fontWeight(FontWeight.Medium).margin({ top: 40 })
+            .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
+            .margin({ top: 40 })
           Text('请回首页点「算一下」，那里会逐栋查空教室（约 20 秒）')
-            .fontSize(12).fontColor(this.tk().onSurfaceVariant).margin({ top: 6 })
+            .fontSize(13).fontColor(this.tk().onSurfaceVariant).margin({ top: 6 })
+            .textAlign(TextAlign.Center)
         }
         .width('100%').layoutWeight(1).justifyContent(FlexAlign.Start)
+        .padding({ left: 16, right: 16 })
+        .alignItems(HorizontalAlign.Center)
       } else {
         Scroll() {
           Column() {
             // 统计（栋数/间数/耗时），用来确认并发真的生效
             if (this.metaText.length > 0) {
               Text(this.metaText)
-                .fontSize(10).fontColor(this.tk().textPlaceholder).width('100%').margin({ bottom: 6 })
+                .fontSize(11).fontColor(this.tk().textPlaceholder).width('100%').margin({ bottom: 6 })
             }
 
             // 用的是上次课表缓存 ⇒ 必须标注
@@ -146,10 +155,12 @@ struct SpotDetailPage {
             }
 
             // 当前课程（本地课表算出来的，断网也有）
+            // 纸墨重设计 2026-12-26：去染色（原 primaryContainer 底 r8）→ 白卡 surface + 1vp outlineVariant 边 + r12。
             if (this.courseTitle.length > 0) {
               Column() {
                 Text(this.courseTitle)
-                  .fontSize(14).fontWeight(FontWeight.Medium).width('100%')
+                  .fontSize(15).fontWeight(FontWeight.Medium)
+                  .fontColor(this.tk().onSurface).width('100%')
                 if (this.coursePlace.length > 0) {
                   Text('在 ' + this.coursePlace +
                     (this.courseEndsAt.length > 0 ? ' · ' + this.courseEndsAt + ' 下课' : ''))
@@ -157,9 +168,10 @@ struct SpotDetailPage {
                 }
               }
               .width('100%')
-              .padding(12)
-              .backgroundColor(this.tk().primaryContainer)
-              .borderRadius(8)
+              .padding(14)
+              .backgroundColor(this.tk().surface)
+              .border({ width: 1, color: this.tk().outlineVariant })
+              .borderRadius(12)
               .margin({ bottom: 10 })
             }
 
@@ -185,7 +197,8 @@ struct SpotDetailPage {
                     .borderRadius(9)
                   Column() {
                     Text(row.title)
-                      .fontSize(14).fontColor(this.tk().onSurface).width('100%')
+                      .fontSize(15).fontWeight(FontWeight.Medium)
+                      .fontColor(this.tk().onSurface).width('100%')
                     if (row.detail.length > 0) {
                       Text(row.detail)
                         .fontSize(11).fontColor(this.tk().onSurfaceVariant).width('100%').margin({ top: 2 })
@@ -203,10 +216,10 @@ struct SpotDetailPage {
 
             // 口径说明：候选是怎么筛出来的（避免用户以为这是全部空教室）
             Text('口径：只看连续空闲 ≥ 2 节的教室，每栋楼最多取 2 间、总数最多 8 个，按「能坐多久」排序。')
-              .fontSize(10).fontColor(this.tk().textPlaceholder).width('100%').margin({ top: 14, bottom: 20 })
+              .fontSize(11).fontColor(this.tk().textPlaceholder).width('100%').margin({ top: 14, bottom: 20 })
           }
           .width('100%')
-          .padding({ left: 12, right: 12 })
+          .padding({ left: 16, right: 16 })
           .alignItems(HorizontalAlign.Start)
         }
         .layoutWeight(1)

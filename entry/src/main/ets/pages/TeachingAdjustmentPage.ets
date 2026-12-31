@@ -62,9 +62,31 @@ export struct TeachingAdjustmentPage {
 
   @Builder
   sectionTitle(text: string) {
+    // 纸墨 R3 栏目名：11vp 淡墨 + letterSpacing 0.6（原 12 primary）。
     Text(text)
-      .fontSize(12).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+      .fontSize(11).fontWeight(FontWeight.Medium).letterSpacing(0.6)
+      .fontColor(this.tk().textPlaceholder)
       .width('100%').padding({ top: 16, bottom: 6 })
+  }
+
+  /**
+   * 条目卡描边（纸墨重设计）：**不再整块染色**。
+   * 补课/调课 → 白卡 + 左缘 3vp `error` 竖条（真正需要警示的那一类）；其余三边 1vp `outlineVariant`。
+   * 放假 → 纯 1vp `outlineVariant` 细线白卡。区分靠「竖条 + 文字层级」，不靠整卡铺色。
+   */
+  private itemBorder(item: AdjustmentItem): BorderOptions {
+    if (item.isMakeUp) {
+      return {
+        width: { left: 3, top: 1, right: 1, bottom: 1 },
+        color: {
+          left: this.tk().error,
+          top: this.tk().outlineVariant,
+          right: this.tk().outlineVariant,
+          bottom: this.tk().outlineVariant
+        }
+      };
+    }
+    return { width: 1, color: this.tk().outlineVariant };
   }
 
   @Builder
@@ -72,24 +94,25 @@ export struct TeachingAdjustmentPage {
     Row() {
       Column() {
         Text(item.dateLabel)
-          .fontSize(13).fontColor(this.tk().onSurface)
+          .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().onSurface)
         Text(item.title)
-          .fontSize(12)
+          .fontSize(13)
           .fontColor(item.isMakeUp ? this.tk().error : this.tk().onSurfaceVariant)
           .margin({ top: 2 })
       }
       .layoutWeight(1).alignItems(HorizontalAlign.Start)
       Text(item.isMakeUp ? '补课' : '放假')
-        .fontSize(10)
-        .fontColor(item.isMakeUp ? this.tk().onError : this.tk().onSecondaryContainer)
-        .backgroundColor(item.isMakeUp ? this.tk().error : this.tk().secondaryContainer)
-        .borderRadius(4).padding({ left: 6, right: 6, top: 2, bottom: 2 })
+        .fontSize(10).fontWeight(FontWeight.Medium)
+        .fontColor(item.isMakeUp ? this.tk().error : this.tk().onSurfaceVariant)
+        .backgroundColor(this.tk().surface2)
+        .borderRadius(6).padding({ left: 8, right: 8, top: 3, bottom: 3 })
     }
     .width('100%')
-    .padding(12)
+    .padding({ left: 14, right: 14, top: 14, bottom: 14 })
     .margin({ bottom: 8 })
     .backgroundColor(this.tk().surface)
-    .borderRadius(10)
+    .borderRadius(12)
+    .border(this.itemBorder(item))
     .accessibilityText(item.dateLabel + '，' + item.title)
   }
 
@@ -106,30 +129,39 @@ export struct TeachingAdjustmentPage {
 
   build() {
     Column() {
+      // 页头（纸墨重设计 R1）：返回 ‹ 24 号 primary 放 44×44 热区；标题 24/700 左对齐、56 高；
+      // 「刷新」改文字钮（13/500 primary，44 高热区），不再用默认灰底胶囊按钮。
       Row() {
-        Text('‹')
-          .fontSize(28).fontColor(this.tk().onSurface).width(40)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('返回')
-          .onClick(() => router.back())
+        Column() {
+          Text('‹')
+            .fontSize(24).fontColor(this.tk().primary)
+        }
+        .width(44).height(44).justifyContent(FlexAlign.Center)
+        .accessibilityText('返回')
+        .onClick(() => router.back())
         Text('教学安排调整')
-          .fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
-          .layoutWeight(1)
-        Text('刷新')
-          .fontSize(13).fontColor(this.tk().primary)
-          .padding({ left: 10, right: 14 })
-          .accessibilityText('刷新教学调整')
-          .onClick(() => {
-            if (!this.busy) {
-              this.load(true);
-            }
-          })
+          .fontSize(24).fontWeight(FontWeight.Bold).fontColor(this.tk().onSurface)
+          .layoutWeight(1).margin({ left: 2 })
+          .textAlign(TextAlign.Start)
+        Column() {
+          Text('刷新')
+            .fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.tk().primary)
+        }
+        .height(44).padding({ left: 12, right: 4 }).justifyContent(FlexAlign.Center)
+        .accessibilityText('刷新教学调整')
+        .onClick(() => {
+          if (!this.busy) {
+            this.load(true);
+          }
+        })
       }
-      .width('100%').height(52)
+      .width('100%').height(56)
+      .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
 
       Text(this.status)
         .fontSize(11).fontColor(this.tk().onSurfaceVariant)
-        .width('100%').padding({ left: 14, right: 14, bottom: 4 })
+        .width('100%').padding({ left: 16, right: 16, bottom: 4 })
 
       Scroll() {
         Column() {
@@ -161,7 +193,7 @@ export struct TeachingAdjustmentPage {
           }
         }
         .width('100%')
-        .padding({ left: 14, right: 14 })
+        .padding({ left: 16, right: 16 })
       }
       .layoutWeight(1)
       .align(Alignment.Top)

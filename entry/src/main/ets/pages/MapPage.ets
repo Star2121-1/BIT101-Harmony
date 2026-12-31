@@ -150,6 +150,7 @@ export struct MapPage {
         .onPageEnd(() => this.onPageEnd())
 
       // ── 左上 FAB 列（对齐 Android：设置 + 4 校区，50vp / 间距 10vp）──
+      // 纸墨：浮在地图上的控件用白面 + 1vp 细线（不再铺 primaryContainer 整块染色）；选中仍用 primary 实底。
       Column({ space: 10 }) {
         Stack() {
           Image($rawfile('icons/ic_settings.svg'))
@@ -157,7 +158,8 @@ export struct MapPage {
             .fillColor(this.tk().primary)
         }
         .width(50).height(50).borderRadius(25)
-        .backgroundColor(this.tk().primaryContainer)
+        .backgroundColor(this.tk().surface)
+        .border({ width: 1, color: this.tk().outlineVariant })
         .onClick(() => { this.showBottomBar = !this.showBottomBar; })
 
         ForEach(CAMPUSES, (c: CampusCenter) => {
@@ -165,7 +167,11 @@ export struct MapPage {
             .width(50).height(50).borderRadius(25)
             .fontSize(18).fontWeight(FontWeight.Medium)
             .fontColor(c.name === this.currentCampus ? this.tk().onPrimary : this.tk().primary)
-            .backgroundColor(c.name === this.currentCampus ? this.tk().primary : this.tk().primaryContainer)
+            .backgroundColor(c.name === this.currentCampus ? this.tk().primary : this.tk().surface)
+            .border({
+              width: 1,
+              color: c.name === this.currentCampus ? this.tk().primary : this.tk().outlineVariant
+            })
             .onClick(() => this.gotoCampus(c.name))
         }, (c: CampusCenter) => c.name)
       }
@@ -177,23 +183,25 @@ export struct MapPage {
       // 定位最稳，且底栏是原生层不在 WebView 内，署名 bottom 抬离底栏即可。
 
       // ── 切换提示条（对齐 Android snackbar：底部居中）──
+      // 纸墨 R9：条状提示 = surface2 底、无描边、r8、padding 10（不再铺 secondaryContainer 卡）。
       if (this.tip.length > 0) {
         Text(this.tip)
           .fontSize(13)
-          .fontColor(this.tk().onSecondaryContainer)
-          .backgroundColor(this.tk().secondaryContainer)
-          .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+          .fontColor(this.tk().onSurface)
+          .backgroundColor(this.tk().surface2)
+          .padding({ left: 14, right: 14, top: 10, bottom: 10 })
           .borderRadius(8)
           .position({ x: '50%', y: '100%' })
           .markAnchor({ x: '50%', y: 80 })
       }
 
       // ── 底部设置栏（缩放滑杆，对齐 Android 上滑面板）──
+      // 纸墨：底部面板 = surface 底 + 顶部圆角 16 + 顶边 1vp 细线（不再用 surfaceElevated）。
       if (this.showBottomBar) {
         Column() {
           Row() {
             Text('缩放倍率 ' + this.mapScale.toFixed(1))
-              .fontSize(16).fontWeight(FontWeight.Medium)
+              .fontSize(15).fontWeight(FontWeight.Medium)
               .fontColor(this.tk().onSurface)
               .layoutWeight(1)
             Text('×')
@@ -215,7 +223,8 @@ export struct MapPage {
         }
         .width('100%')
         .padding(20)
-        .backgroundColor(this.tk().surfaceElevated)
+        .backgroundColor(this.tk().surface)
+        .border({ width: { top: 1 }, color: this.tk().outlineVariant })
         .borderRadius({ topLeft: 16, topRight: 16 })
         // G07-05：锚点取面板自身右下角（markAnchor 百分比按组件自身尺寸解析），
         // 令面板底边贴齐 MapPage 内容区底边、整体向上展开；BottomNavBar 是 Index
