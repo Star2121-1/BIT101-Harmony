@@ -4,7 +4,7 @@
  * #84 UI 迁移（对齐原版 BIT101，基准见 harmony/ui-ref/MIGRATION-BASELINE.md）：
  * - 配色从 AppColors.palette() 切到 GridTokens（Warm 默认皮肤，真机实证）；
  * - 今日列 = primaryContainer@0.5α 复合底（原版 CourseScheduleCalendar.kt:263，实测 #FAEBE0）；
- * - 列头 = secondaryContainer→透明渐变；放假列 = surfaceVariant@0.35α + 文字转灰；
+ * - 列头 = secondaryContainer→透明渐变；放假列 = outlineVariant@0.30α 淡灰 + 文字转灰；
  * - 课程块 = 12 色板（fnv1a32(课名)%12）+ 左缘 4px ink 竖条 + 圆角 6；
  * - 调休 tint（corelogic/ScheduleTint.ts）：放假→整套块灰调（照常显示不藏）、
  *   补课→第三色 tint（ScheduleItemColor.kt 的 HOLIDAY_TINT 0.85 / MAKEUP_TINT 0.6）。
@@ -899,7 +899,7 @@ export struct SchedulePage {
   /**
    * 列背景（照搬原版 CourseScheduleCalendar.kt 的列底色规则）：
    * - 今日列：整列 `primaryContainer @ 0.5α` 复合背景（实测 #FAEBE0）；
-   * - 放假列：整列 `surfaceVariant @ 0.35α` 复合背景（原版只给头部渐变，这里整列淡灰，
+   * - 放假列：整列 `outlineVariant @ 0.30α` 复合背景（原版只给头部渐变，这里整列淡灰，
    *   配合灰调课程块，「这天不上」一眼可辨）；
    * - 补课列：**不换列底色**（原版如此）——区别靠课程块的第三色 tint + 列头角标；
    * - 普通列：透明（头部另有 secondaryContainer→透明渐变，见 headerCell）。
@@ -1002,7 +1002,7 @@ export struct SchedulePage {
   /**
    * 列头（照搬原版 CourseScheduleCalendar.kt 的头部处理）：
    * - 普通列：`secondaryContainer → 透明` 的竖向渐变（angle 180 = 从上往下）；
-   * - 放假列：`surfaceVariant@0.35α 复合底 → 透明`，文字整体转灰（「这天不作数」）；
+   * - 放假列：`outlineVariant@0.30α 复合底 → 透明`，文字整体转灰（「这天不作数」）；
    * - 今日列：整列统一 todayColumnBg 底色（列身已铺，这里实底对齐），文字照常深色。
    *
    * ⚠️ @Builder 内禁局部变量（ArkTS 铁律）：派生值全部走私有方法行内取。
@@ -1081,10 +1081,16 @@ export struct SchedulePage {
     return mixHex(t.primaryContainer, t.background, 0.42);
   }
 
-  /** 放假列头底色：`surfaceVariant @ 0.35α` 复合背景（原版同款，仅头部渐变用）。 */
+  /**
+   * 放假列头/整列底色（纸墨，2027-01-02）：`outlineVariant @ 0.30α` 复合纸底 ——
+   * 中性「淡灰」而不是旧 `surfaceVariant`（纸墨里 surfaceVariant 已折叠成 surface2，
+   * 混 0.35α 后与纸底色差只剩 9，肉眼几乎看不见放假日）；
+   * 30% 后色差 ≈21（亮）/ ≈21（暗），与今日列 primaryContainer@0.42 的 ≈20 同级，
+   * 「今日」是主色淡染、「放假」是中性淡灰，两者互不抢。对比度：列头星期 onSurfaceVariant ≥6.2:1。
+   */
   private holidayColumnBg(): string {
     const t = this.p();
-    return mixHex(t.surfaceVariant, t.background, 0.35);
+    return mixHex(t.outlineVariant, t.background, 0.30);
   }
 
   /** 某一列的调休档（决定课程块用哪套 tint 色）。放假照常显示课（灰调），不藏。 */

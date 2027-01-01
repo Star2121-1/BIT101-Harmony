@@ -15,6 +15,7 @@
 import { mixHex, withAlpha } from '../entry/src/main/ets/core/theme/colorUtil.ts';
 import { tintedScheduleColors, HOLIDAY_TINT, MAKEUP_TINT } from '../entry/src/main/ets/corelogic/ScheduleTint.ts';
 import { gridTokens } from '../entry/src/main/ets/core/theme/GridTokens.ts';
+import { readFileSync } from 'node:fs';
 
 let failed = 0;
 let passed = 0;
@@ -59,6 +60,25 @@ const diffOf = (x, y) => Math.abs(parseInt(x.slice(1, 3), 16) - parseInt(y.slice
   Math.abs(parseInt(x.slice(5, 7), 16) - parseInt(y.slice(5, 7), 16));
 ok(diffOf(todayBg, light.background) > 8 && diffOf(todayBg, light.background) < 80,
   '今日列底色与纸底可区分但仍是浅染（色差 ' + diffOf(todayBg, light.background) + '）');
+
+// 放假列底色（课表，2027-01-02 修正）：mixHex(outlineVariant, background, 0.30)。
+// 旧写法 `mixHex(surfaceVariant, background, 0.35)` 在纸墨折叠后 surfaceVariant=surface2(#EDEAE3)，
+// 混 0.35 与纸底 #F5F2EC 色差只剩 9，放假列肉眼几乎看不见（布局语义丢了）。
+// 断言两件事：① 页面确实用新公式、不再引 surfaceVariant；② 明暗色差落在 12~60
+//（看得出是一列、但不抢今日列 primaryContainer@0.42 的 ≈20）。
+{
+  const page = readFileSync('entry/src/main/ets/pages/SchedulePage.ets', 'utf8');
+  ok(page.includes('mixHex(t.outlineVariant, t.background, 0.30)'),
+    '放假列底色公式 = mixHex(outlineVariant, background, 0.30)');
+  ok(!page.includes('t.surfaceVariant'), '课表页不再引用 surfaceVariant（纸墨折叠后的旧别名）');
+  const dk = gridTokens(true, 'brand');
+  const holL = mixHex(light.outlineVariant, light.background, 0.30);
+  const holD = mixHex(dk.outlineVariant, dk.background, 0.30);
+  ok(diffOf(holL, light.background) >= 12 && diffOf(holL, light.background) <= 60,
+    'light 放假列底色与纸底可区分且不抢眼（色差 ' + diffOf(holL, light.background) + '）');
+  ok(diffOf(holD, dk.background) >= 12 && diffOf(holD, dk.background) <= 60,
+    'dark 放假列底色与纸底可区分且不抢眼（色差 ' + diffOf(holD, dk.background) + '）');
+}
 
 console.log('\n=== mixHex 与独立参照实现交叉验证（明暗 × 多档 ratio）===');
 const tks = [gridTokens(false), gridTokens(true)];
