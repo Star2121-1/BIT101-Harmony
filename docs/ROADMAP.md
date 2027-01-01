@@ -10,7 +10,8 @@
 > - 守卫修正：`tools/check-settings-split.mjs` G-6 由 `body.includes('‹ 返回')` 改为 `Text('‹') && accessibilityText('返回')`（旧断言钉旧文案，被「往注释里写旧文案」绕过）。
 > - 坑：Windows 上 Python 文本模式写文件 → 22 个页面变 CRLF（仓库 `eol=lf`），`test-p1batch` / `test-weektext` 静态断言匹配 `\n` 假红；统一回 LF 后恢复。**以后写仓库文件用二进制或 `newline='\n'`**。
 > - 提交：`e8827f9` alpha.81 + `319cb2b` 班车下划线改 Text 底边 + `4d2ca26` 第二轮 + `8089c4a` 第三轮 + `e8ab449` 第三轮补漏 + `d2c3f07` README 标 HarmonyOS 7 · API 26。
-> - 门：全测 **120/120 套件 6525 断言**、hvigor BUILD SUCCESSFUL；QA 两轮独立验收 PASS；静态扫描 pages（剥注释）`secondaryContainer / surfaceElevated / withAlpha( / '‹ 返回'` = 0，`surfaceVariant` 仅 `SchedulePage:1087`（放假列底色混色，有意保留）。
+> - 门：全测 **120/120 套件 6529 断言**、hvigor BUILD SUCCESSFUL；QA 两轮独立验收 PASS；静态扫描 pages（剥注释）`secondaryContainer / surfaceVariant / surfaceElevated / withAlpha( / '‹ 返回'` 全部 = 0。
+> - `f458c20` 收尾：课表放假列底色 `surfaceVariant@0.35` → `outlineVariant@0.30`（surfaceVariant 折叠成 surface2 后混 0.35 与纸底色差只剩 9、看不见放假列；新配方亮/暗色差 ≈21，与今日列 ≈20 同级）；`test-scheduletint` 加 4 条守卫并拆红验证。
 > - ⚠️ **真机未验**：设备全程未接入（`hdc list targets` 空），alpha.81~83 无一张截图；R1 观感、44 热区手感、窄屏下划线分段与徽标并排、对比度实测均待上机。落地记录 `ui-review/redesign/IMPLEMENTED.md`。
 
 > **2026-12-18 alpha.80（versionCode 79→80）子组件响应式修复：chip 高亮不跟随 + `@Builder` 值参数不刷新（全仓排查，真机验）**：
