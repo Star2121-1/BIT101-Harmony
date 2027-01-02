@@ -169,27 +169,27 @@ eq(withAlpha('#D5E9DF', 1), '#FFD5E9DF', 'α=1 = 首字节 FF（渲染等同 6 �
 eq(withAlpha('#D5E9DF', 0), '#00D5E9DF', 'α=0 = 首字节 00（全透明）');
 
 console.log('\n=== 13. cardColors（1:1 Android DDLScheduleItem）===');
+// 纸墨（2027-01-02）：原 surfaceVariant / secondaryContainer → surface2，onSecondaryContainer → onSurface
 const ddlTokens = {
-  surfaceVariant: '#F4EFE8', errorContainer: '#FBE0DC',
+  surface2: '#EDEAE3', errorContainer: '#FBE0DC',
   onSurfaceVariant: '#5F564E', onErrorContainer: '#8C1D18',
-  secondaryContainer: '#D5E9DF', onSecondaryContainer: '#0F4A38'
+  onSurface: '#1F1D1A'
 };
-// 未完成 + 时间充裕（>7 天）⇒ ratio=1 ⇒ 纯 surfaceVariant / onSurfaceVariant
+// 未完成 + 时间充裕（>7 天）⇒ ratio=1 ⇒ 纯 surface2 / onSurfaceVariant
 const cc1 = cardColors(entry('eclass:1', 110, 0, false), { day: 100, minutes: 0 }, ddlTokens);
-eq(cc1.bg, '#F4EFE8', '充裕卡底 = surfaceVariant');
+eq(cc1.bg, '#EDEAE3', '充裕卡底 = surface2');
 eq(cc1.fg, '#5F564E', '充裕卡字 = onSurfaceVariant');
 // 未完成 + 已过 ⇒ ratio=0 ⇒ 纯 errorContainer / onErrorContainer
 const cc2 = cardColors(entry('eclass:1', 99, 0, false), { day: 100, minutes: 0 }, ddlTokens);
 eq(cc2.bg, '#FBE0DC', '逾期卡底 = errorContainer');
 eq(cc2.fg, '#8C1D18', '逾期卡字 = onErrorContainer');
-// 未完成 + 半程（3.5 天）⇒ 各半混色：R=(244+251)/2=247.5→248=0xF8，
-// G=(239+224)/2=231.5→232=0xE8，B=(232+220)/2=226=0xE2
+// 未完成 + 半程（3.5 天）⇒ 各半混色：mixHex('#EDEAE3','#FBE0DC',0.5) = #F4E5E0
 const cc3 = cardColors(entry('eclass:1', 100, 5040, false), { day: 100, minutes: 0 }, ddlTokens);
-eq(cc3.bg, '#F8E8E2', '半程卡底 = 混色（四舍五入口径）');
-// 已完成 ⇒ secondaryContainer@0.5 + onSecondaryContainer（不随紧急度变）
+eq(cc3.bg, '#F4E5E0', '半程卡底 = 混色（四舍五入口径）');
+// 已完成 ⇒ surface2@0.5 + onSurface（不随紧急度变）
 const cc4 = cardColors(entry('eclass:1', 99, 0, true), { day: 100, minutes: 0 }, ddlTokens);
-eq(cc4.bg, '#80D5E9DF', '已完成卡底 = 80D5E9DF（secondaryContainer@0.5，alpha 在前）');
-eq(cc4.fg, '#0F4A38', '已完成卡字 = onSecondaryContainer');
+eq(cc4.bg, '#80EDEAE3', '已完成卡底 = 80EDEAE3（surface2@0.5，alpha 在前）');
+eq(cc4.fg, '#1F1D1A', '已完成卡字 = onSurface');
 // 守卫：完成卡即使已逾期也不许混入 errorContainer（防回归到「统一按紧急度」）
 eq(cc4.bg.indexOf('FB') < 0, true, '已完成卡不掺 errorContainer 色相');
 

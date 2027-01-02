@@ -6,7 +6,7 @@
  *    平板实测采样值 #FAEBE0（源码 CourseScheduleCalendar.kt:263 primaryContainer@0.5α
  *    复合渲染）；空教室页背景 mixHex(surface, primaryContainer, 0.25) 必须等于实测 #FBE6D9。
  * 2. **独立参照实现**：测试内另写一份直白 float 混色（第二条路），与 mixHex 逐格对照。
- * 3. **tint 档位语义**：normal=恒等；holiday 朝 surfaceVariant/onSurfaceVariant 靠 0.85；
+ * 3. **tint 档位语义**：normal=恒等；holiday 朝 surface2/onSurfaceVariant 靠 0.85（纸墨：surfaceVariant 已折叠为 surface2）；
  *    makeup 朝 tertiaryContainer/onTertiaryContainer 靠 0.6（常数照搬源码）。
  *
  * 跑法：node --experimental-transform-types --experimental-loader ./tools/node-loader.mjs tools/test-scheduletint.mjs
@@ -88,7 +88,7 @@ for (const t of tks) {
   const pairs = [
     [t.primaryContainer, t.background],
     [t.surface, t.primaryContainer],
-    [t.secondaryContainer, t.surfaceVariant],
+    [t.surface2, t.outlineVariant],
     [t.tertiaryContainer, t.surface],
   ];
   for (const [c1, c2] of pairs) {
@@ -135,8 +135,8 @@ for (const dark of [false, true]) {
     : { fill: '#E7ECF3', ink: '#3D5573', mark: '#5B7BA6' };
   eq(tintedScheduleColors(dark, 'normal').fill, base.fill, (dark ? 'dark' : 'light') + ' normal.fill = legacy 权威色');
   eq(tintedScheduleColors(dark, 'normal').ink, base.ink, (dark ? 'dark' : 'light') + ' normal.ink = legacy 权威 ink');
-  // holiday：fill 朝 surfaceVariant 靠 0.85；ink 朝 onSurfaceVariant 靠 0.85
-  eq(tintedScheduleColors(dark, 'holiday').fill, refMix(t.surfaceVariant, base.fill, HOLIDAY_TINT),
+  // holiday：fill 朝 surface2 靠 0.85（纸墨：原 surfaceVariant 折叠为 surface2）；ink 朝 onSurfaceVariant 靠 0.85
+  eq(tintedScheduleColors(dark, 'holiday').fill, refMix(t.surface2, base.fill, HOLIDAY_TINT),
     (dark ? 'dark' : 'light') + ' holiday.fill');
   eq(tintedScheduleColors(dark, 'holiday').ink, refMix(t.onSurfaceVariant, base.ink, HOLIDAY_TINT),
     (dark ? 'dark' : 'light') + ' holiday.ink');

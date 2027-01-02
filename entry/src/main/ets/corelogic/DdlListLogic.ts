@@ -25,12 +25,13 @@ export const DDL_BEFORE_DAY: number = 7;
 
 /** 卡片配色用到的 token 子集（页面传 gridTokens()，测试传字面量）。 */
 export interface DdlCardTokens {
-  surfaceVariant: string;
+  /** 纸墨（2027-01-02）：原 `surfaceVariant` 与 `secondaryContainer` 均折叠为 `surface2`，只收真名。 */
+  surface2: string;
   errorContainer: string;
   onSurfaceVariant: string;
   onErrorContainer: string;
-  secondaryContainer: string;
-  onSecondaryContainer: string;
+  /** 纸墨：原 `onSecondaryContainer` 折叠为 `onSurface`。 */
+  onSurface: string;
 }
 
 /** 卡片底/字色（bg 可能是 8 位带 alpha hex）。 */
@@ -80,9 +81,12 @@ export function doneList(entries: DdlEntry[]): DdlEntry[] {
 
 /**
  * 卡片底/字色（Android DDLScheduleItem 的 Surface color/contentColor）：
- *  done ⇒ bg = secondaryContainer@0.5、fg = onSecondaryContainer；
- *  否则 ⇒ bg = mixHex(surfaceVariant, errorContainer, ratio)、
+ *  done ⇒ bg = surface2@0.5、fg = onSurface；
+ *  否则 ⇒ bg = mixHex(surface2, errorContainer, ratio)、
  *         fg = mixHex(onSurfaceVariant, onErrorContainer, ratio)。
+ * ⚠️ 纸墨（2027-01-02）：原 secondaryContainer / surfaceVariant / onSecondaryContainer
+ *    均已折叠成 surface2 / onSurface，这里改叫真名（值不变）。本函数现仅供单测对照，
+ *    DdlPage 已改「白卡 + 左缘 3vp 紧急度竖条」。
  */
 export function cardColors(
   entry: DdlEntry,
@@ -91,11 +95,11 @@ export function cardColors(
   beforeDay: number = DDL_BEFORE_DAY
 ): DdlCardColors {
   if (entry.done) {
-    return { bg: withAlpha(t.secondaryContainer, 0.5), fg: t.onSecondaryContainer };
+    return { bg: withAlpha(t.surface2, 0.5), fg: t.onSurface };
   }
   const ratio: number = remainTimeRatio(deadlineOf(entry), now, beforeDay);
   return {
-    bg: mixHex(t.surfaceVariant, t.errorContainer, ratio),
+    bg: mixHex(t.surface2, t.errorContainer, ratio),
     fg: mixHex(t.onSurfaceVariant, t.onErrorContainer, ratio)
   };
 }

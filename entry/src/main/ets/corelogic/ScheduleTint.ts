@@ -59,7 +59,9 @@ export function tintedScheduleColors(isDark: boolean, tint: ScheduleTint,
   let onContainer: string;
   if (tint === 'holiday') {
     ratio = HOLIDAY_TINT;
-    container = t.surfaceVariant;
+    // 纸墨（2027-01-02）：holiday 去饱和朝 `surface2` 靠 —— 原 `surfaceVariant` 已折叠成
+    // `surface2`（逐值相同），改叫真名，避免以后又有人把别名当独立语义去用。
+    container = t.surface2;
     onContainer = t.onSurfaceVariant;
   } else {
     ratio = MAKEUP_TINT;
